@@ -122,6 +122,10 @@ export const useObjectClips = ({
       case 'play': {
         const a = actions.get(action.clip);
         if (!a) return;
+        // Clips share bones, so two at full weight would average their poses.
+        for (const [name, other] of actions) {
+          if (name !== action.clip) other.fadeOut(action.fadeInSec);
+        }
         a.reset();
         a.loop = action.loop ? THREE.LoopRepeat : THREE.LoopOnce;
         a.fadeIn(action.fadeInSec);

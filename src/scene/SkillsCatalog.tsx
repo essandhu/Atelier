@@ -7,6 +7,7 @@ import * as THREE from 'three';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { TAB_ORDER } from '@/interaction/tab-order';
+import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
 import { POSES } from '@/interaction/camera-dock/poses';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
@@ -166,21 +167,14 @@ export const SkillsCatalog = (): React.ReactElement => {
           position={[0, 0, d / 2 + 0.001]}
         >
           {showDiegeticBody ? (
-            <group scale={w / POSES.skillsCatalog.domSize.w}>
-              <Html
-                transform
-                occlude={false}
-                pointerEvents="auto"
-                style={{
-                  width: `${POSES.skillsCatalog.domSize.w}px`,
-                  height: `${POSES.skillsCatalog.domSize.h}px`,
-                }}
-              >
-                <SkillsCatalogPanel
-                  onClose={() => sceneStore.getState().close()}
-                />
-              </Html>
-            </group>
+            <DiegeticSurface
+              domSize={POSES.skillsCatalog.domSize}
+              worldWidth={w}
+            >
+              <SkillsCatalogPanel
+                onClose={() => sceneStore.getState().close()}
+              />
+            </DiegeticSurface>
           ) : null}
         </group>
       </group>

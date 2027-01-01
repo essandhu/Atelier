@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
 import { POSES, type DockableKind } from '@/interaction/camera-dock/poses';
 import type { ReadingPose } from '@/interaction/camera-dock/pose';
 
@@ -37,22 +38,28 @@ describe('camera-dock POSES table', () => {
     expect(pose.domSize.h).toBeGreaterThan(0);
   });
 
-  it('project-book and contact-card share the "held at chest" pose distance', () => {
-    // Both docks present a card-sized surface tilted toward the viewer;
-    // the X magnitude (off-centre offset) is allowed to differ, but the Z
-    // distance — how close to the camera the object lands — matches so
-    // the shared "held at chest" mental model reads consistently.
-    expect(POSES.projectBook.position[2]).toBeCloseTo(
-      POSES.contactCard.position[2],
-      2,
-    );
+  // The camera rests at (0, 1.5, 2.2) looking at (0, 0.9, 0). Content that is
+  // edge-on or outside the view is unreadable however it is styled.
+  const camera = new THREE.Vector3(0, 1.5, 2.2);
+  const view = new THREE.Vector3(0, 0.9, 0).sub(camera).normalize();
+  const READING_NORMAL: Record<DockableKind, THREE.Vector3> = {
+    projectBook: new THREE.Vector3(0, 1, 0),
+    heroBook: new THREE.Vector3(0, 1, 0),
+    contactCard: new THREE.Vector3(0, 1, 0),
+    skillsCatalog: new THREE.Vector3(0, 0, 1),
+  };
+
+  it.each(ALL_KINDS)('pose %s turns its reading face to the camera', (kind) => {
+    const normal = READING_NORMAL[kind]
+      .clone()
+      .applyEuler(new THREE.Euler(...POSES[kind].rotation));
+    expect(normal.dot(view)).toBeLessThan(-0.99);
   });
 
-  it('hero-book pose is shallower (smaller tilt) than project-book pose', () => {
-    // The hero book is already open; it does not need as aggressive a
-    // tilt toward the viewer as a freshly-docked project book.
-    const heroTilt = Math.abs(POSES.heroBook.rotation[0]);
-    const projectTilt = Math.abs(POSES.projectBook.rotation[0]);
-    expect(heroTilt).toBeLessThan(projectTilt);
+  it.each(ALL_KINDS)('pose %s sits within arm\'s reach, near centre', (kind) => {
+    const offset = new THREE.Vector3(...POSES[kind].position).sub(camera);
+    expect(offset.length()).toBeGreaterThan(0.3);
+    expect(offset.length()).toBeLessThan(0.65);
+    expect(offset.normalize().dot(view)).toBeGreaterThan(0.98);
   });
 });

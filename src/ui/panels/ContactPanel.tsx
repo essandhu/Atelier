@@ -14,7 +14,7 @@ const kickerStyle: React.CSSProperties = {
   fontSize: '0.75rem',
   textTransform: 'uppercase',
   letterSpacing: '0.08em',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.55)',
   margin: 0,
 };
 
@@ -22,7 +22,7 @@ const sectionLabel: React.CSSProperties = {
   fontSize: '0.75rem',
   textTransform: 'uppercase',
   letterSpacing: '0.08em',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.55)',
   marginBottom: '0.35rem',
 };
 
@@ -43,7 +43,7 @@ const bodyColumn: React.CSSProperties = {
 const quietLinkStyle: React.CSSProperties = {
   color: 'var(--color-ink)',
   textDecoration: 'underline',
-  textDecorationColor: 'rgba(232, 226, 212, 0.28)',
+  textDecorationColor: 'rgb(var(--panel-ink-rgb) / 0.28)',
   textUnderlineOffset: '0.25em',
 };
 
@@ -100,7 +100,7 @@ export const ContactPanel = ({
           style={{
             ...bodyStyle,
             marginTop: '0.25rem',
-            color: 'rgba(232, 226, 212, 0.7)',
+            color: 'rgb(var(--panel-ink-rgb) / 0.7)',
           }}
         >
           {profile.role}

@@ -13,6 +13,8 @@ import { usePrefsStore } from '@/store/prefs-store';
 import { durations, easings } from '@/ui/motion/tokens';
 import { Button } from '@/ui/primitives/button';
 import { useIsNarrowViewport } from '@/lib/use-narrow-viewport';
+import { ObjectPanelFrame } from '@/ui/panels/ObjectPanelFrame';
+import { usePanelSurface } from '@/ui/panels/panel-surface';
 
 export interface PanelFrameProps {
   children: ReactNode;
@@ -44,7 +46,18 @@ const stopScrollPropagation = (e: React.WheelEvent) => {
   e.stopPropagation();
 };
 
-export const PanelFrame = ({
+/**
+ * Panel chrome. Renders as a viewport dialog by default, or in place when the
+ * body is mounted on a 3D object (see `DiegeticSurface`).
+ */
+export const PanelFrame = (props: PanelFrameProps): React.ReactElement =>
+  usePanelSurface() === 'object' ? (
+    <ObjectPanelFrame {...props} />
+  ) : (
+    <DialogPanelFrame {...props} />
+  );
+
+const DialogPanelFrame = ({
   children,
   titleId,
   ariaLabel,
@@ -134,7 +147,7 @@ export const PanelFrame = ({
                 borderRadius: narrow ? 0 : '0.375rem',
                 border: narrow
                   ? 'none'
-                  : '1px solid rgba(232, 226, 212, 0.18)',
+                  : '1px solid rgb(var(--panel-ink-rgb) / 0.18)',
                 backgroundColor: 'rgba(15, 12, 10, 0.92)',
                 color: 'var(--color-ink)',
                 boxShadow: narrow ? 'none' : '0 12px 48px rgba(0,0,0,0.45)',

@@ -3,6 +3,10 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { ModelBoundary } from '@/asset/ModelBoundary';
+import { SHIPPED_MODELS } from '@/asset/shipped-models';
+import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
+import { ProjectBookModel } from '@/scene/project-books/ProjectBookModel';
 import * as THREE from 'three';
 import type { Project } from '@/content/projects/schemas';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
@@ -23,10 +27,11 @@ const HOVER_LIFT = 0.003;
 const PULL_Z = 0.03;
 const HOVER_GLOW = 0.1;
 // Cover flip pivots on the spine edge at z = -halfD (back edge of the
-// book's page-width axis) and rotates around world X. Flipping by +π
-// swings the cover from lying on the top face (closed book) to hanging
+// book's page-width axis) and rotates around world X. Flipping by -π
+// lifts the cover up and over, away from the pages (+π would swing it down
+// through them). It swings the cover from lying on the top face (closed book) to hanging
 // below the spine — pages are visible above where the cover used to be.
-const COVER_FLIP = Math.PI;
+const COVER_FLIP = -Math.PI;
 
 export interface ProjectBookProps {
   project: Project;
@@ -191,58 +196,73 @@ export const ProjectBook = ({
     sceneStore.getState().open({ kind: 'project', id: project.id });
   };
 
-  const halfW = dims.width / 2;
   const halfD = dims.depth / 2;
+
+  const placeholder = (
+    <>
+      {/* Pages block (thickest interior). */}
+      <mesh castShadow receiveShadow>
+        <boxGeometry
+          args={[dims.width * 0.9, dims.height * 0.98, dims.depth * 0.95]}
+        />
+        <meshStandardMaterial color="#f2ead8" roughness={0.95} />
+      </mesh>
+
+      {/* Cover pivot at the spine hinge — the −Z edge of the book's
+          top face. Rotating around local X swings the cover from
+          lying on top of the pages (closed) to hanging behind the
+          spine (open), which is the motion a real hardcover makes
+          when opened flat on a desk. */}
+      <group ref={coverPivotRef} position={[0, 0, -halfD]}>
+        <mesh
+          castShadow
+          receiveShadow
+          position={[0, dims.height * 0.5 + 0.001, halfD]}
+        >
+          <boxGeometry args={[dims.width, dims.height * 0.4, dims.depth]} />
+          <meshStandardMaterial
+            color={project.spine.color}
+            roughness={baseSpineParams.roughness}
+            metalness={baseSpineParams.metalness}
+          />
+        </mesh>
+        {/* Spine stripe — sits on the cover's trailing edge (the −Z
+            side of the cover as authored, which is the spine). */}
+        <mesh
+          position={[0, dims.height * 0.5 + 0.001, 0.001]}
+          castShadow
+        >
+          <boxGeometry
+            args={[dims.width * 1.02, dims.height * 0.4, 0.002]}
+          />
+          <meshStandardMaterial
+            ref={spineMatRef}
+            color={project.spine.color}
+            roughness={baseSpineParams.roughness}
+            metalness={baseSpineParams.metalness}
+            emissive={baseSpineParams.emissive}
+            emissiveIntensity={baseSpineParams.emissiveIntensity}
+          />
+        </mesh>
+      </group>
+    </>
+  );
 
   return (
     <group ref={dockRef} position={position} rotation={stackRotation}>
       <group ref={outerRef}>
         <group {...handlers}>
-          {/* Pages block (thickest interior). */}
-          <mesh castShadow receiveShadow>
-            <boxGeometry
-              args={[dims.width * 0.9, dims.height * 0.98, dims.depth * 0.95]}
-            />
-            <meshStandardMaterial color="#f2ead8" roughness={0.95} />
-          </mesh>
-
-          {/* Cover pivot at the spine hinge — the −Z edge of the book's
-              top face. Rotating around local X swings the cover from
-              lying on top of the pages (closed) to hanging behind the
-              spine (open), which is the motion a real hardcover makes
-              when opened flat on a desk. */}
-          <group ref={coverPivotRef} position={[0, 0, -halfD]}>
-            <mesh
-              castShadow
-              receiveShadow
-              position={[0, dims.height * 0.5 + 0.001, halfD]}
-            >
-              <boxGeometry args={[dims.width, dims.height * 0.4, dims.depth]} />
-              <meshStandardMaterial
-                color={project.spine.color}
-                roughness={baseSpineParams.roughness}
-                metalness={baseSpineParams.metalness}
+          {SHIPPED_MODELS.has('projectBook') ? (
+            <ModelBoundary fallback={placeholder}>
+              <ProjectBookModel
+                spine={baseSpineParams}
+                isActive={isActive}
+                spineMaterialRef={spineMatRef}
               />
-            </mesh>
-            {/* Spine stripe — sits on the cover's trailing edge (the −Z
-                side of the cover as authored, which is the spine). */}
-            <mesh
-              position={[0, dims.height * 0.5 + 0.001, 0.001]}
-              castShadow
-            >
-              <boxGeometry
-                args={[dims.width * 1.02, dims.height * 0.4, 0.002]}
-              />
-              <meshStandardMaterial
-                ref={spineMatRef}
-                color={project.spine.color}
-                roughness={baseSpineParams.roughness}
-                metalness={baseSpineParams.metalness}
-                emissive={baseSpineParams.emissive}
-                emissiveIntensity={baseSpineParams.emissiveIntensity}
-              />
-            </mesh>
-          </group>
+            </ModelBoundary>
+          ) : (
+            placeholder
+          )}
         </group>
 
         {/* Named page-surface group. Origin sits above the pages block on
@@ -255,24 +275,16 @@ export const ProjectBook = ({
           position={[0, dims.height / 2 + 0.0005, 0]}
         >
           {showDiegeticBody ? (
-            <group
-              rotation={[-Math.PI / 2, 0, 0]}
-              scale={dims.width / POSES.projectBook.domSize.w}
-            >
-              <Html
-                transform
-                occlude={false}
-                pointerEvents="auto"
-                style={{
-                  width: `${POSES.projectBook.domSize.w}px`,
-                  height: `${POSES.projectBook.domSize.h}px`,
-                }}
+            <group rotation={[-Math.PI / 2, 0, 0]}>
+              <DiegeticSurface
+                domSize={POSES.projectBook.domSize}
+                worldWidth={dims.width * 0.95}
               >
                 <ProjectPanel
                   project={project}
                   onClose={() => sceneStore.getState().close()}
                 />
-              </Html>
+              </DiegeticSurface>
             </group>
           ) : null}
         </group>

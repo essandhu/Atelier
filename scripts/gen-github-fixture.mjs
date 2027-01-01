@@ -86,7 +86,7 @@ const snapshot = {
   username: USERNAME,
   contributions,
   events,
-  avatarUrl: `https://github.com/${encodeURIComponent(USERNAME)}.png?size=460`,
+  avatarUrl: 'https://avatars.githubusercontent.com/octocat?size=460',
   topRepo: { nameWithOwner: 'octocat/atelier', stars: 321 },
   publicRepos: REPOS.length,
 };

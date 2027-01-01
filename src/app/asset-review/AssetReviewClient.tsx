@@ -5,6 +5,7 @@ import Link from 'next/link';
 import { Canvas, useFrame } from '@react-three/fiber';
 import { OrbitControls, useGLTF } from '@react-three/drei';
 import * as THREE from 'three';
+import { DRACO_DECODER_PATH } from '@/asset/useSceneModel';
 import {
   INTERACTIVE_ASSET_CONTRACTS,
   INTERACTIVE_ASSET_KINDS,
@@ -122,7 +123,7 @@ const AssetWithClips = ({
   url: string;
   kind: InteractiveAssetKind;
 }): React.ReactElement => {
-  const gltf = useGLTF(url) as unknown as LoadedAsset;
+  const gltf = useGLTF(url, DRACO_DECODER_PATH) as unknown as LoadedAsset;
   const mixerRef = useRef<THREE.AnimationMixer | null>(null);
 
   const mixer = useMemo(() => {

@@ -94,6 +94,9 @@ test.describe('pinboard', () => {
       const title = await card.getAttribute('title');
       expect(ariaLabel ?? '').toMatch(re);
       expect(title ?? '').toMatch(re);
+      // The card must be drawn at card size, not as a speck.
+      const box = await card.boundingBox();
+      expect(box?.width ?? 0).toBeGreaterThan(50);
     }
   });
 

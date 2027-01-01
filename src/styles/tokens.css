@@ -19,6 +19,8 @@
   --accent-fg: #0a0806;
 
   --color-ink: #e8e2d4;
+  /* Same ink as channels, for translucent text and rules inside panels. */
+  --panel-ink-rgb: 232 226 212;
   --color-surface: #0f0c0a;
 
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;

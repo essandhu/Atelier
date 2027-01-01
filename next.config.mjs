@@ -2,11 +2,14 @@ import { withSentryConfig } from '@sentry/nextjs';
 
 const isDev = process.env.NODE_ENV !== 'production';
 
+// 'wasm-unsafe-eval' lets the self-hosted Draco and Basis decoders compile.
+// connect-src blob: lets GLTFLoader read the textures embedded in a GLB,
+// which it fetches through blob: URLs.
 // Next.js HMR + R3F shader compilation rely on eval in dev; production builds
 // do not. Phase 5 tightens `'unsafe-inline'` (dev tooling still needs it).
 const scriptSrc = isDev
-  ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://vercel.live https://va.vercel-scripts.com"
-  : "script-src 'self' 'unsafe-inline' https://vercel.live https://va.vercel-scripts.com";
+  ? "script-src 'self' 'unsafe-inline' 'unsafe-eval' 'wasm-unsafe-eval' https://vercel.live https://va.vercel-scripts.com"
+  : "script-src 'self' 'unsafe-inline' 'wasm-unsafe-eval' https://vercel.live https://va.vercel-scripts.com";
 
 const cspDirectives = [
   "default-src 'self'",
@@ -14,7 +17,7 @@ const cspDirectives = [
   "style-src 'self' 'unsafe-inline'",
   "img-src 'self' data: blob: https://github.com https://*.githubusercontent.com",
   "font-src 'self' data:",
-  "connect-src 'self' https://api.github.com https://*.vercel-insights.com https://*.sentry.io",
+  "connect-src 'self' blob: https://api.github.com https://*.vercel-insights.com https://*.sentry.io",
   "frame-ancestors 'none'",
   "worker-src 'self' blob:",
   "base-uri 'self'",

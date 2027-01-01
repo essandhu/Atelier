@@ -2,12 +2,18 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
+import { HTML_UNIT_DISTANCE_FACTOR } from '@/interaction/camera-dock/html-scale';
+import { ACCENT_FALLBACK_HEX } from '@/ui/controls/accent';
 import {
   PINBOARD_POSITION,
   PINBOARD_SIZE,
 } from '@/scene/background/positions';
 import { ContributionGrid } from '@/scene/live-activity/ContributionGrid';
-import { sceneStore, useSceneStore } from '@/store/scene-store';
+import {
+  isDockableKind,
+  sceneStore,
+  useSceneStore,
+} from '@/store/scene-store';
 import { TAB_ORDER } from '@/interaction/tab-order';
 import type { ActivityStats, ContributionDay } from '@/data/github/types';
 import type { TimeOfDayState } from '@/time-of-day/types';
@@ -352,6 +358,11 @@ const PinboardCard = ({
   onHoverLeave,
 }: PinboardCardProps): React.ReactElement => {
   const [ox, oy] = card.offset;
+  // DOM text ignores scene depth, so it would show through an object docked in
+  // front of the board.
+  const isObjectDocked = useSceneStore(
+    (s) => s.activePanel !== null && isDockableKind(s.activePanel),
+  );
 
   return (
     <group position={[ox, oy, CARD_FORWARD_OFFSET]}>
@@ -368,7 +379,7 @@ const PinboardCard = ({
       <mesh position={[0, CARD_HEIGHT / 2 - 0.01, PIN_FORWARD_OFFSET]}>
         <sphereGeometry args={[0.004, 12, 8]} />
         <meshStandardMaterial
-          color={pulse ? 'var(--accent)' : '#c9a063'}
+          color={pulse ? ACCENT_FALLBACK_HEX : '#c9a063'}
           roughness={0.4}
           metalness={0.3}
         />
@@ -395,7 +406,11 @@ const PinboardCard = ({
         position={[0, 0, CARD_THICKNESS / 2 + 0.0005]}
         scale={HTML_SCALE}
       >
-        <Html transform occlude={false}>
+        <Html
+          transform
+          occlude={false}
+          distanceFactor={HTML_UNIT_DISTANCE_FACTOR}
+        >
           <div
             data-testid={`pinboard-card-${card.kind}`}
             data-pulse={pulse ? 'true' : 'false'}
@@ -404,6 +419,7 @@ const PinboardCard = ({
             aria-label={card.tooltip}
             title={card.tooltip}
             style={{
+              visibility: isObjectDocked ? 'hidden' : 'visible',
               width: `${CARD_DOM_WIDTH}px`,
               height: `${CARD_DOM_HEIGHT}px`,
               padding: '18px 20px 16px',

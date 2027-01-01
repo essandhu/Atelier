@@ -30,3 +30,9 @@ export const HERO_BOOK_SIZE: [number, number, number] = [0.42, 0.008, 0.27];
 // Page-fan tilt off the desk plane (radians). ~10° reads as an open
 // book rather than a closed hardcover laid flat.
 export const HERO_PAGE_FAN_RAD = (10 * Math.PI) / 180;
+
+// Z-rotation that lifts a page's outer edge off the desk. The left page
+// extends toward -X and the right page toward +X, so the signs differ; the
+// wrong sign buries the page in the desk.
+export const heroPageTilt = (side: 'left' | 'right'): number =>
+  side === 'left' ? -HERO_PAGE_FAN_RAD : HERO_PAGE_FAN_RAD;

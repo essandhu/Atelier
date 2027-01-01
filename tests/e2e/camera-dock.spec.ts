@@ -58,6 +58,15 @@ const focusedTestId = (page: Page): Promise<string | null> =>
 // pure-math settle is <1 s, but useFrame only ticks at ~1 fps in CI.
 const DOCK_SETTLE_TIMEOUT = 45_000;
 
+// The panel sits on the object, not in the viewport dialog, and is large
+// enough on screen to read.
+const expectReadableOnObject = async (page: Page): Promise<void> => {
+  await expect(page.getByTestId('panel-frame')).toHaveCount(0);
+  const box = await page.getByTestId('object-panel-frame').boundingBox();
+  expect(box?.width ?? 0).toBeGreaterThan(200);
+  expect(box?.height ?? 0).toBeGreaterThan(250);
+};
+
 test.describe('camera-dock — reduced motion (single-frame snap)', () => {
   test('HeroBook: Enter under reducedMotion mounts the 2D ProjectPanel immediately', async ({
     browser,
@@ -146,6 +155,7 @@ test.describe('camera-dock — full-spring flow', () => {
     await expect(page.getByTestId('project-panel-atelier')).toBeAttached({
       timeout: 5000,
     });
+    await expectReadableOnObject(page);
 
     await page.keyboard.press('Escape');
 
@@ -180,6 +190,7 @@ test.describe('camera-dock — full-spring flow', () => {
     await expect(page.getByTestId('contact-panel')).toBeAttached({
       timeout: 5000,
     });
+    await expectReadableOnObject(page);
 
     await page.keyboard.press('Escape');
     await expect

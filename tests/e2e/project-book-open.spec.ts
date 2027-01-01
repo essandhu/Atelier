@@ -100,18 +100,7 @@ test.describe('project book open flow', () => {
         // <VisuallyHiddenPrimitive.Root> wrap in PanelFrame) but Radix's
         // title-registration check races with React Strict Mode double-
         // invoke in dev. Production build does not emit this warning.
-        !/DialogContent.*requires a `DialogTitle`/i.test(msg) &&
-        // CSP blocks the avatar redirect-entry URL
-        // `https://github.com/<user>.png?size=460` because the policy only
-        // whitelists `https://*.githubusercontent.com` (the eventual 302
-        // target). `WallPiece.tsx` owns the failover; the panel-open flow
-        // does not depend on the avatar, so filter the CSP report here.
-        // Chromium emits the report with the blocked URL *before* the
-        // `Content Security Policy` phrase (`Loading the image 'https://
-        // github.com/…' violates the following Content Security Policy
-        // directive…`), so the regex anchors on both tokens without
-        // assuming order.
-        !(/Content Security Policy/i.test(msg) && /github\.com/i.test(msg)),
+        !/DialogContent.*requires a `DialogTitle`/i.test(msg),
     );
     expect(nonResourceErrors).toEqual([]);
   });
