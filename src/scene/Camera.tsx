@@ -1,33 +1,66 @@
 'use client';
 
-import { useRef } from 'react';
+import { useMemo, useRef } from 'react';
 import { PerspectiveCamera } from '@react-three/drei';
-import { useFrame } from '@react-three/fiber';
+import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { useIsNarrowViewport } from '@/lib/use-narrow-viewport';
 import { parallaxStore } from '@/store/parallax-store';
 
 interface CameraProps {
   parallaxOffset?: THREE.Vector3;
 }
 
-const BASE_POSITION: [number, number, number] = [0, 1.5, 2.2];
-const LOOK_AT: [number, number, number] = [0, 0.9, 0];
-const NARROW_Z_SCALE = 0.88; // pulls ~12% closer
-const BASE_FOV = 35;
-const NARROW_FOV = 39; // +4° on narrow viewports
+type Vec3 = [number, number, number];
+
+export interface Framing {
+  position: Vec3;
+  lookAt: Vec3;
+  fov: number;
+}
+
+// The reading poses in `camera-dock/poses.ts` are placed for this view.
+const LANDSCAPE: Framing = {
+  position: [0, 1.5, 2.2],
+  lookAt: [0, 0.9, 0],
+  fov: 35,
+};
+// A phone held upright. Stepping back keeps the globe, the lamp and the book
+// stack in view; with the landscape view only the hero book fits.
+const PORTRAIT: Framing = {
+  position: [0, 1.75, 3.2],
+  lookAt: [0, 1.03, 0],
+  fov: 50,
+};
+const PORTRAIT_ASPECT = 0.46;
+
+/** Square and wider views are all alike; narrower ones ease to portrait. */
+export const framingFor = (aspect: number): Framing => {
+  const t = THREE.MathUtils.clamp((1 - aspect) / (1 - PORTRAIT_ASPECT), 0, 1);
+  const mix = (a: number, b: number): number => THREE.MathUtils.lerp(a, b, t);
+  const mix3 = (a: Vec3, b: Vec3): Vec3 => [
+    mix(a[0], b[0]),
+    mix(a[1], b[1]),
+    mix(a[2], b[2]),
+  ];
+  return {
+    position: mix3(LANDSCAPE.position, PORTRAIT.position),
+    lookAt: mix3(LANDSCAPE.lookAt, PORTRAIT.lookAt),
+    fov: mix(LANDSCAPE.fov, PORTRAIT.fov),
+  };
+};
+
 const OFFSET_LERP = 0.18; // per-frame low-pass; hides source jitter at 60 fps
 
-const _lookAtTarget = new THREE.Vector3(LOOK_AT[0], LOOK_AT[1], LOOK_AT[2]);
-
 export const Camera = ({ parallaxOffset }: CameraProps): React.ReactElement => {
-  const narrow = useIsNarrowViewport();
-  const basePosition: [number, number, number] = narrow
-    ? [BASE_POSITION[0], BASE_POSITION[1], BASE_POSITION[2] * NARROW_Z_SCALE]
-    : BASE_POSITION;
+  const aspect = useThree((s) => s.size.width / Math.max(s.size.height, 1));
+  const {
+    position: basePosition,
+    lookAt,
+    fov,
+  } = useMemo(() => framingFor(aspect), [aspect]);
   // Prop wins when supplied (test-drive / legacy); otherwise store feeds the
   // per-frame useFrame loop. Mutually exclusive by construction.
-  const staticPosition: [number, number, number] | undefined = parallaxOffset
+  const staticPosition: Vec3 | undefined = parallaxOffset
     ? [
         basePosition[0] + parallaxOffset.x,
         basePosition[1] + parallaxOffset.y,
@@ -54,7 +87,7 @@ export const Camera = ({ parallaxOffset }: CameraProps): React.ReactElement => {
       basePosition[1] + appliedOffset.current.y,
       basePosition[2] + appliedOffset.current.z,
     );
-    cam.lookAt(_lookAtTarget);
+    cam.lookAt(...lookAt);
   });
 
   return (
@@ -62,10 +95,10 @@ export const Camera = ({ parallaxOffset }: CameraProps): React.ReactElement => {
       ref={cameraRef}
       makeDefault
       position={staticPosition ?? basePosition}
-      fov={narrow ? NARROW_FOV : BASE_FOV}
+      fov={fov}
       near={0.1}
       far={50}
-      onUpdate={(cam) => cam.lookAt(..._lookAtTarget.toArray())}
+      onUpdate={(cam) => cam.lookAt(...lookAt)}
     />
   );
 };

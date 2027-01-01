@@ -3,69 +3,90 @@
 import { createContext, useContext, useEffect, useState } from 'react';
 import { useThree } from '@react-three/fiber';
 import * as THREE from 'three';
-import { KTX2Loader } from 'three/examples/jsm/loaders/KTX2Loader.js';
+import { RGBELoader } from 'three/examples/jsm/loaders/RGBELoader.js';
+import { lightmapIntensity } from '@/scene/room/layout';
 import { presets } from '@/time-of-day/presets';
 import type { TimeOfDayState } from '@/time-of-day/types';
 
-const LightmapContext = createContext<THREE.Texture | null>(null);
+/**
+ * Baked light for one time of day, made by `scripts/blender/room.py`.
+ * `texture` is the soft light on the room and desk. The matching
+ * surroundings image lights and reflects in everything that can move.
+ */
+export interface BakedLight {
+  texture: THREE.Texture;
+  intensity: number;
+}
 
-export const useLightmap = (): THREE.Texture | null =>
-  useContext(LightmapContext);
+const LightmapContext = createContext<BakedLight | null>(null);
+
+export const useLightmap = (): BakedLight | null => useContext(LightmapContext);
 
 export interface LightmapsProps {
   state: TimeOfDayState;
   children?: React.ReactNode;
 }
 
-const BASIS_TRANSCODER_PATH = '/basis/';
+interface Loaded extends BakedLight {
+  environment: THREE.DataTexture;
+}
+
+const load = async (state: TimeOfDayState): Promise<Loaded> => {
+  const [texture, environment] = await Promise.all([
+    new THREE.TextureLoader().loadAsync(presets[state].lightmap),
+    new RGBELoader().loadAsync(presets[state].environment),
+  ]);
+  texture.colorSpace = THREE.SRGBColorSpace;
+  // glTF texture coordinates start at the top left.
+  texture.flipY = false;
+  texture.channel = 1;
+  texture.anisotropy = 4;
+  environment.mapping = THREE.EquirectangularReflectionMapping;
+  return { texture, environment, intensity: lightmapIntensity(state) };
+};
 
 export const Lightmaps = ({
   state,
   children,
 }: LightmapsProps): React.ReactElement => {
-  const url = presets[state].lightmap;
-  const gl = useThree((s) => s.gl);
-  const [texture, setTexture] = useState<THREE.Texture | null>(null);
+  const scene = useThree((s) => s.scene);
+  const [baked, setBaked] = useState<Loaded | null>(null);
 
+  // The previous bake stays up until the next one has arrived, so changing
+  // the time of day never flashes through the unbaked fallback.
   useEffect(() => {
     let cancelled = false;
-    let loadedTexture: THREE.Texture | null = null;
-    let loader: KTX2Loader | null = null;
-
-    const load = async (): Promise<void> => {
-      const head = await fetch(url, { method: 'HEAD' }).catch(() => null);
-      if (!head || !head.ok) {
-        if (process.env.NODE_ENV !== 'production') {
-          console.warn(
-            `[Lightmaps] ${url} not present — rendering without lightmap.`,
-          );
+    load(state).then(
+      (next) => {
+        if (cancelled) {
+          next.texture.dispose();
+          next.environment.dispose();
+          return;
         }
-        return;
-      }
-      loader = new KTX2Loader()
-        .setTranscoderPath(BASIS_TRANSCODER_PATH)
-        .detectSupport(gl);
-      const next = await loader.loadAsync(url);
-      if (cancelled) {
-        next.dispose();
-        return;
-      }
-      next.flipY = false;
-      next.channel = 1;
-      loadedTexture = next;
-      setTexture(next);
-    };
-
-    void load();
+        setBaked(next);
+      },
+      (error: unknown) => {
+        console.warn(`[Lightmaps] no baked light for ${state}`, error);
+        if (!cancelled) setBaked(null);
+      },
+    );
     return () => {
       cancelled = true;
-      loader?.dispose();
-      loadedTexture?.dispose();
     };
-  }, [url, gl]);
+  }, [state]);
+
+  useEffect(() => {
+    if (!baked) return;
+    scene.environment = baked.environment;
+    return () => {
+      scene.environment = null;
+      baked.texture.dispose();
+      baked.environment.dispose();
+    };
+  }, [baked, scene]);
 
   return (
-    <LightmapContext.Provider value={texture}>
+    <LightmapContext.Provider value={baked}>
       {children}
     </LightmapContext.Provider>
   );

@@ -13,6 +13,9 @@ import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation'
 import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockPhaseTimers } from '@/interaction/camera-dock/phase-timers';
 import { ProjectPanel } from '@/ui/panels/ProjectPanel';
+import { BookRest } from '@/scene/hero-book/BookRest';
+import { RibbonSway } from '@/scene/ambient/RibbonSway';
+import { ContactShadow } from '@/scene/lighting/ContactShadow';
 import {
   HERO_BOOK_POSITION,
   HERO_BOOK_ROTATION,
@@ -123,121 +126,123 @@ export const HeroBook = ({
   };
 
   return (
-    <group
-      ref={groupRef}
-      position={HERO_BOOK_POSITION}
-      rotation={HERO_BOOK_ROTATION}
-      name="heroBook"
-    >
-      <group {...handlers}>
-        {/* Back cover — lies on the desk, spine along the local Y axis
+    <>
+      <BookRest />
+      <ContactShadow
+        at={[HERO_BOOK_POSITION[0], HERO_BOOK_POSITION[2]]}
+        size={[bookWidth - 0.04, bookDepth - 0.03]}
+        yaw={HERO_BOOK_ROTATION[1]}
+        lifted={isActive}
+      />
+      <group
+        ref={groupRef}
+        position={HERO_BOOK_POSITION}
+        rotation={HERO_BOOK_ROTATION}
+        name="heroBook"
+      >
+        <group {...handlers}>
+          {/* Back cover — lies on the desk, spine along the local Y axis
             (thin vertical dimension matches the spine orientation). */}
-        <mesh
-          position={[0, -COVER_THICKNESS / 2, 0]}
-          receiveShadow
-          castShadow
-        >
-          <boxGeometry args={[bookWidth, COVER_THICKNESS, bookDepth]} />
-          <meshStandardMaterial
-            color={COVER_COLOR}
-            roughness={0.55}
-            metalness={0.08}
-          />
-        </mesh>
-
-        {/* Spine strip — narrow vertical box running along local Y,
-            bridging the two pages. */}
-        <mesh position={[0, 0, 0]} receiveShadow>
-          <boxGeometry args={[SPINE_WIDTH, PAGE_THICKNESS * 2, pageDepth]} />
-          <meshStandardMaterial color={SPINE_COLOR} roughness={0.7} />
-        </mesh>
-
-        {/* Left page — pivots on the +X edge of its local frame (the
-            spine hinge) and tilts up by HERO_PAGE_FAN_RAD to fan open. */}
-        <group
-          position={[-SPINE_WIDTH / 2, 0, 0]}
-          rotation={[0, 0, heroPageTilt('left')]}
-        >
           <mesh
-            position={[-halfPage, 0, 0]}
+            position={[0, -COVER_THICKNESS / 2, 0]}
             receiveShadow
+            castShadow
           >
-            <boxGeometry args={[pageWidth, PAGE_THICKNESS, pageDepth]} />
+            <boxGeometry args={[bookWidth, COVER_THICKNESS, bookDepth]} />
             <meshStandardMaterial
-              color={PAGE_COLOR}
-              roughness={0.9}
-              metalness={0}
+              color={COVER_COLOR}
+              roughness={0.55}
+              metalness={0.08}
             />
           </mesh>
-        </group>
 
-        {/* Right page — symmetric mirror of the left page. Named so the
+          {/* Spine strip — narrow vertical box running along local Y,
+            bridging the two pages. */}
+          <mesh position={[0, 0, 0]} receiveShadow>
+            <boxGeometry args={[SPINE_WIDTH, PAGE_THICKNESS * 2, pageDepth]} />
+            <meshStandardMaterial color={SPINE_COLOR} roughness={0.7} />
+          </mesh>
+
+          <RibbonSway />
+
+          {/* Left page — pivots on the +X edge of its local frame (the
+            spine hinge) and tilts up by HERO_PAGE_FAN_RAD to fan open. */}
+          <group
+            position={[-SPINE_WIDTH / 2, 0, 0]}
+            rotation={[0, 0, heroPageTilt('left')]}
+          >
+            <mesh position={[-halfPage, 0, 0]} receiveShadow>
+              <boxGeometry args={[pageWidth, PAGE_THICKNESS, pageDepth]} />
+              <meshStandardMaterial
+                color={PAGE_COLOR}
+                roughness={0.9}
+                metalness={0}
+              />
+            </mesh>
+          </group>
+
+          {/* Right page — symmetric mirror of the left page. Named so the
             camera-dock surface helper can resolve `heroBook:page` and
             mount the `<Html transform>` reading surface. */}
-        <group
-          position={[SPINE_WIDTH / 2, 0, 0]}
-          rotation={[0, 0, heroPageTilt('right')]}
-          name="heroBook:page"
-        >
-          <mesh
-            position={[halfPage, 0, 0]}
-            receiveShadow
+          <group
+            position={[SPINE_WIDTH / 2, 0, 0]}
+            rotation={[0, 0, heroPageTilt('right')]}
+            name="heroBook:page"
           >
-            <boxGeometry args={[pageWidth, PAGE_THICKNESS, pageDepth]} />
-            <meshStandardMaterial
-              color={PAGE_COLOR}
-              roughness={0.9}
-              metalness={0}
-            />
-          </mesh>
+            <mesh position={[halfPage, 0, 0]} receiveShadow>
+              <boxGeometry args={[pageWidth, PAGE_THICKNESS, pageDepth]} />
+              <meshStandardMaterial
+                color={PAGE_COLOR}
+                roughness={0.9}
+                metalness={0}
+              />
+            </mesh>
 
-          {/* Diegetic reading surface — hosts the same `ProjectPanel` body
+            {/* Diegetic reading surface — hosts the same `ProjectPanel` body
               the 2D fallback renders, so the a11y tree is identical across
               paths. Mounted flat on the page (rotated to lie on top of the
               fanned page plane, +Y is "out" of the page), scaled so the
               authored POSES DOM width fits the world-space page width. */}
-          {showDiegeticBody ? (
-            <group
-              position={[halfPage, PAGE_THICKNESS / 2 + 0.0005, 0]}
-              rotation={[-Math.PI / 2, 0, 0]}
-            >
-              <DiegeticSurface
-                pose={POSES.heroBook}
-                worldWidth={pageWidth}
+            {showDiegeticBody ? (
+              <group
+                position={[halfPage, PAGE_THICKNESS / 2 + 0.0005, 0]}
+                rotation={[-Math.PI / 2, 0, 0]}
               >
-                <ProjectPanel
-                  project={project}
-                  onClose={() => sceneStore.getState().close()}
-                />
-              </DiegeticSurface>
-            </group>
-          ) : null}
+                <DiegeticSurface pose={POSES.heroBook} worldWidth={pageWidth}>
+                  <ProjectPanel
+                    project={project}
+                    onClose={() => sceneStore.getState().close()}
+                  />
+                </DiegeticSurface>
+              </group>
+            ) : null}
+          </group>
         </group>
-      </group>
 
-      {/* Hotspot — zero-size DOM anchor that carries testid, tabIndex,
+        {/* Hotspot — zero-size DOM anchor that carries testid, tabIndex,
           keyboard handler, and focus ring. Mirrors the ProjectBook /
           Globe / SkillsCatalog pattern so focus restoration runs off
           the same scene-store phase machine. */}
-      <Html center>
-        <div
-          ref={anchorRef}
-          tabIndex={tabIndex}
-          role="button"
-          aria-haspopup="dialog"
-          aria-label={`Open ${project.title}`}
-          data-testid="hero-book"
-          // Dockable hotspot metadata — read by `interaction/keyboard.ts`
-          // `dockableFromFocus()` to route Shift+Enter into the 2D panel
-          // form. Without these datasets the Shift+Enter branch is a no-op.
-          data-dockable="true"
-          data-panel-kind="project"
-          data-panel-id={project.id}
-          className="scene-focus-ring"
-          onKeyDown={onKeyDown}
-          style={{ width: 0, height: 0, opacity: 0 }}
-        />
-      </Html>
-    </group>
+        <Html center>
+          <div
+            ref={anchorRef}
+            tabIndex={tabIndex}
+            role="button"
+            aria-haspopup="dialog"
+            aria-label={`Open ${project.title}`}
+            data-testid="hero-book"
+            // Dockable hotspot metadata — read by `interaction/keyboard.ts`
+            // `dockableFromFocus()` to route Shift+Enter into the 2D panel
+            // form. Without these datasets the Shift+Enter branch is a no-op.
+            data-dockable="true"
+            data-panel-kind="project"
+            data-panel-id={project.id}
+            className="scene-focus-ring"
+            onKeyDown={onKeyDown}
+            style={{ width: 0, height: 0, opacity: 0 }}
+          />
+        </Html>
+      </group>
+    </>
   );
 };

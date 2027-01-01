@@ -27,19 +27,19 @@ const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 // Adding a new file must be accompanied by adding it here — the final test
 // asserts every scanned file matched at least one primitive.
 const SCANNED_FILES = [
-  'src/scene/Desk.tsx',
   'src/scene/Lamp.tsx',
-  'src/scene/Window.tsx',
   'src/scene/Globe.tsx',
   'src/scene/SkillsCatalog.tsx',
   'src/scene/ambient/CoffeeCup.tsx',
   'src/scene/ambient/Pen.tsx',
   'src/scene/ambient/Plant.tsx',
   'src/scene/ambient/ContactCard.tsx',
-  'src/scene/background/Bookshelf.tsx',
   'src/scene/background/WallPiece.tsx',
+  'src/scene/hero-book/BookRest.tsx',
   'src/scene/hero-book/HeroBook.tsx',
   'src/scene/project-books/ProjectBook.tsx',
+  'src/scene/room/Room.tsx',
+  'src/scene/room/WindowView.tsx',
 ];
 
 interface GeometryHit {
@@ -105,8 +105,8 @@ describe('Scene geometry budget (P9-02)', () => {
 
   it('scans every listed source file', () => {
     // Sanity: the scan produced hits for every file that ships primitive
-    // geometry in the segmentable set. Files like Desk / ContactCard /
-    // Window are box/plane-only and produce zero segmentable hits — that's
+    // geometry in the segmentable set. Files like ContactCard and
+    // Room are box/plane-only and produce zero segmentable hits — that's
     // fine, they're in the scan list only to guarantee the audit is
     // exhaustive.
     expect(allHits.length).toBeGreaterThan(0);

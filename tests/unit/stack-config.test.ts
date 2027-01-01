@@ -16,9 +16,9 @@ import {
  * expectations.
  */
 describe('stack-config (P10-10 vertical stack)', () => {
-  it('centres the stack at (0.50, ~, 0.15) — front-right empty desk space', () => {
-    expect(STACK_CENTER_X).toBeCloseTo(0.5);
-    expect(STACK_Z).toBeCloseTo(0.15);
+  it('centres the stack right of the hero book, in the lamp light', () => {
+    expect(STACK_CENTER_X).toBeCloseTo(0.47);
+    expect(STACK_Z).toBeCloseTo(0.34);
   });
 
   it('exposes BOOK_THICKNESS = 0.022 m (brief §5.3)', () => {

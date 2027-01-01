@@ -75,7 +75,9 @@ export const DustMotes = ({ state }: DustMotesProps): React.ReactElement => {
     return { geometry: geo, sprite: buildSpriteTexture(), phases: phaseArr };
   }, []);
 
-  useFrame((_, delta) => {
+  useFrame((_, frameDelta) => {
+    // A long frame, such as after switching tabs, would bunch every particle.
+    const delta = Math.min(frameDelta, 0.05);
     const points = ref.current;
     if (!points) return;
     const attr = points.geometry.attributes.position as THREE.BufferAttribute;
@@ -100,7 +102,7 @@ export const DustMotes = ({ state }: DustMotesProps): React.ReactElement => {
     <points ref={ref} geometry={geometry} frustumCulled={false}>
       <pointsMaterial
         map={sprite}
-        size={0.025}
+        size={0.012}
         sizeAttenuation
         transparent
         opacity={opacity}

@@ -13,5 +13,7 @@
  * to the base. Every consumer MUST import from this module rather than
  * hard-coding coordinates.
  */
-export const LAMP_BASE_POSITION: [number, number, number] = [0.65, 0.79, -0.25];
-export const LAMP_BULB_POSITION: [number, number, number] = [0.65, 1.3, -0.1];
+export {
+  LAMP_BASE as LAMP_BASE_POSITION,
+  LAMP_BULB as LAMP_BULB_POSITION,
+} from '@/scene/room/layout';

@@ -8,6 +8,7 @@ import {
   WALL_PIECE_POSITION,
   WALL_PIECE_SIZE,
 } from '@/scene/background/positions';
+import { BACK_WALL_Z } from '@/scene/room/layout';
 
 describe('background positions (Phase 7)', () => {
   it('keeps the bookshelf behind the background Z ceiling', () => {
@@ -36,8 +37,12 @@ describe('background positions (Phase 7)', () => {
 });
 
 describe('Phase 10 wall piece — square avatar frame', () => {
-  it('anchors the wall piece at the Phase 10 brief §5.6 position', () => {
-    expect(WALL_PIECE_POSITION).toEqual([0, 1.5, -2.35]);
+  it('hangs between the window bay and the bookshelf', () => {
+    const halfWidth = WALL_PIECE_SIZE[0] / 2;
+    expect(WALL_PIECE_POSITION[0] - halfWidth).toBeGreaterThan(-0.48);
+    expect(WALL_PIECE_POSITION[0] + halfWidth).toBeLessThan(
+      BOOKSHELF_POSITION[0] - BOOKSHELF_SIZE[0] / 2,
+    );
   });
 
   it('uses a square 0.4 × 0.4 m size', () => {
@@ -48,14 +53,14 @@ describe('Phase 10 wall piece — square avatar frame', () => {
 
 describe('Phase 10 pinboard anchor', () => {
   it('sits below the wall piece on the back wall', () => {
-    expect(PINBOARD_POSITION).toEqual([0, 1.0, -2.3]);
-    expect(PINBOARD_POSITION[1]).toBeLessThan(WALL_PIECE_POSITION[1]);
+    expect(PINBOARD_POSITION[1] + PINBOARD_SIZE[1] / 2).toBeLessThan(
+      WALL_PIECE_POSITION[1] - WALL_PIECE_SIZE[1] / 2,
+    );
   });
 
   it('is behind the background Z ceiling and in front of the wall', () => {
     expect(PINBOARD_POSITION[2]).toBeLessThan(BACKGROUND_Z_CEILING);
-    // Pinboard sits 5 cm in front of the wall piece (which hugs the wall).
-    expect(PINBOARD_POSITION[2]).toBeGreaterThan(WALL_PIECE_POSITION[2]);
+    expect(PINBOARD_POSITION[2]).toBeGreaterThan(BACK_WALL_Z);
   });
 
   it('has an 0.8 × 0.5 × 0.02 m corkboard volume', () => {

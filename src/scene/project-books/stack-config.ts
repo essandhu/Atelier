@@ -1,3 +1,4 @@
+import { DESK_TOP_Y } from '@/scene/room/layout';
 import { TAB_ORDER } from '@/interaction/tab-order';
 
 /**
@@ -23,14 +24,11 @@ export const MAX_BOOKS =
 export const BOOK_GAP = 0.004; // legacy 4 mm between spines (unused in P10-10)
 export const BOOK_THICKNESS = 0.022;
 
-// Desk centre at [0, 0.75, 0] with top surface at y ≈ 0.79. The stack sits
-// in the front-right empty desk space, clear of the skills-catalog drawer
-// (rear-of-centre at (0.45, _, -0.15)) and the lamp base at (0.65, _, -0.25).
-// The front-forward position also reads as intentionally placed at the
-// reading edge of the desk — same reading logic as the contact card row.
-export const STACK_CENTER_X = 0.5;
-export const STACK_Z = 0.15;
-export const STACK_BOTTOM_Y = 0.79;
+// Right of the hero book, in the lamp light, with the skills catalog and the
+// lamp behind it.
+export const STACK_CENTER_X = 0.47;
+export const STACK_Z = 0.34;
+export const STACK_BOTTOM_Y = DESK_TOP_Y;
 
 /**
  * Yaw pattern: alternating +YAW/-YAW per book. Uniform yaw would hide every

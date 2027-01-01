@@ -1,13 +1,15 @@
 'use client';
 
-import { useMemo } from 'react';
+import { useEffect, useMemo } from 'react';
+import { useThree } from '@react-three/fiber';
 import {
   Bloom,
   ChromaticAberration,
   EffectComposer,
   Noise,
+  ToneMapping,
 } from '@react-three/postprocessing';
-import { BlendFunction } from 'postprocessing';
+import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { ColorGrade } from '@/scene/post-processing/ColorGrade';
 import { effectsParamsFor } from '@/scene/post-processing/effects-tuning';
@@ -27,6 +29,10 @@ export const Effects = ({
     () => new THREE.Vector2(params.caOffset[0], params.caOffset[1]),
     [params.caOffset],
   );
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    gl.toneMappingExposure = 2 ** params.exposure;
+  }, [gl, params.exposure]);
   return (
     <EffectComposer>
       <Bloom
@@ -41,6 +47,7 @@ export const Effects = ({
         modulationOffset={0}
         blendFunction={BlendFunction.NORMAL}
       />
+      <ToneMapping mode={ToneMappingMode.AGX} />
       <Noise
         opacity={params.noiseOpacity}
         blendFunction={BlendFunction.OVERLAY}

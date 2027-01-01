@@ -14,8 +14,7 @@ import { GLOBE_POSITION } from '@/scene/globe/positions';
 
 /**
  * P10-14 desk rebalance — verifies every desk-surface anchor exported from a
- * per-object positions module matches the brief §5.3 / architecture §8
- * coordinates and doesn't collide with siblings.
+ * per-object positions module matches the agreed layout and doesn't collide with siblings.
  */
 describe('desk anchors (P10-14)', () => {
   it('Lamp base sits on the back-right of the desk surface', () => {
@@ -30,11 +29,11 @@ describe('desk anchors (P10-14)', () => {
     expect(LAMP_BULB_POSITION[2]).toBeCloseTo(-0.1);
   });
 
-  it('Coffee cup sits on the front-left of the desk surface', () => {
-    expect(COFFEE_CUP_POSITION[0]).toBeCloseTo(-0.3);
+  it('Coffee cup sits left of the hero book', () => {
+    expect(COFFEE_CUP_POSITION[0]).toBeCloseTo(-0.36);
     // Cup origin: cylinder half-height above desk surface (0.79 + 0.035).
     expect(COFFEE_CUP_POSITION[1]).toBeGreaterThanOrEqual(0.79);
-    expect(COFFEE_CUP_POSITION[2]).toBeCloseTo(-0.05);
+    expect(COFFEE_CUP_POSITION[2]).toBeCloseTo(0.02);
   });
 
   it('Globe is clear of the lamp by > 0.5 m in world XZ plane', () => {
@@ -65,10 +64,10 @@ describe('desk anchors (P10-14)', () => {
     expect(PEN_POSITION[1]).toBeGreaterThanOrEqual(0.79);
   });
 
-  it('Contact card is placed at the brief §5.3 card row anchor', () => {
-    expect(CONTACT_CARD_POSITION[0]).toBeCloseTo(0.18);
+  it('Contact card lies in front of the stack, on the lit side', () => {
+    expect(CONTACT_CARD_POSITION[0]).toBeCloseTo(0.27);
     expect(CONTACT_CARD_POSITION[1]).toBeCloseTo(0.79);
-    expect(CONTACT_CARD_POSITION[2]).toBeCloseTo(0.22);
+    expect(CONTACT_CARD_POSITION[2]).toBeCloseTo(0.56);
   });
 
   it('Contact card footprint is ~0.10 × 0.15 m, 3–4 mm thick', () => {

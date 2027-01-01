@@ -105,7 +105,7 @@ export const INTERACTIVE_ASSET_CONTRACTS: Readonly<
     requiredClips: ['open', 'close'],
     optionalClips: ['idle', 'pageFlip', 'ribbonSway'],
     // Authored open; bbox is the spread width × thickness × depth.
-    dimensions: { x: 0.32, y: 0.02, z: 0.24, tolerance: 0.02 },
+    dimensions: { x: 0.44, y: 0.02, z: 0.29, tolerance: 0.02 },
     maxBones: 24,
   },
   skillsCatalog: {
