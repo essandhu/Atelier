@@ -9,9 +9,11 @@
 //   a = (target - x) / τ² − (2 · v) / τ
 //   v_new = v + a · dt
 //   x_new = x + v_new · dt
-// This form is stable for any dt ≤ ~2τ; we still cap dt at 100 ms as a
-// defensive measure (backgrounded-tab resume otherwise ships a single huge
-// dt the first frame).
+// This form is only stable for small dt, so a long frame is split into short
+// steps that add up to the time that really passed. A slow device then shows
+// fewer frames of the same move, not a longer move.
+// Time beyond 3 s (a tab coming back from the background) is dropped: the
+// spring has settled by then.
 //
 // Rotation is driven with the same spring, component-wise on Euler angles.
 // We do not interpolate as a quaternion — dock targets are small (<±30°)
@@ -45,7 +47,8 @@ export interface DockTarget {
 // Spring constants — τ = 0.2 s, damping ratio = 1 (critically damped).
 const TAU_SECONDS = 0.2;
 const EPSILON = 0.001; // metres (and radians) for both distance + velocity
-const DT_CAP_MS = 100; // clamp extremely large frame gaps
+const MAX_STEP_MS = 34; // one step per frame down to 30 fps
+const MAX_ELAPSED_MS = 3000; // the spring settles well inside this
 
 // Which phases drive the spring. `docking` heads toward the pose; `closing`
 // heads toward the home state (caller supplies the target). Other phases
@@ -105,35 +108,11 @@ const distance3 = (
   return Math.hypot(dx, dy, dz);
 };
 
-/**
- * Pure-math integration. Freezes state when `phase` is supplied but not in
- * {docking, closing}; a consumer that wants to always integrate can omit it.
- */
-export const step = (
+const integrate = (
   state: DockState,
-  dtMs: number,
+  dtSec: number,
   target: DockTarget,
-  reducedMotion: boolean,
-  phase?: PanelPhase,
 ): DockState => {
-  if (phase !== undefined && !DRIVING_PHASES.includes(phase)) {
-    return cloneState(state);
-  }
-
-  if (reducedMotion) {
-    return {
-      position: [target.position[0], target.position[1], target.position[2]],
-      rotation: [target.rotation[0], target.rotation[1], target.rotation[2]],
-      velocityPosition: [0, 0, 0],
-      velocityRotation: [0, 0, 0],
-      settled: true,
-    };
-  }
-
-  if (dtMs <= 0) return cloneState(state);
-
-  const dtSec = Math.min(dtMs, DT_CAP_MS) / 1000;
-
   const [px, pvx] = stepAxis(
     state.position[0],
     state.velocityPosition[0],
@@ -198,6 +177,44 @@ export const step = (
     velocityRotation: settled ? [0, 0, 0] : velocityRotation,
     settled,
   };
+};
+
+/**
+ * Pure-math integration. Freezes state when `phase` is supplied but not in
+ * {docking, closing}; a consumer that wants to always integrate can omit it.
+ */
+export const step = (
+  state: DockState,
+  dtMs: number,
+  target: DockTarget,
+  reducedMotion: boolean,
+  phase?: PanelPhase,
+): DockState => {
+  if (phase !== undefined && !DRIVING_PHASES.includes(phase)) {
+    return cloneState(state);
+  }
+
+  if (reducedMotion) {
+    return {
+      position: [target.position[0], target.position[1], target.position[2]],
+      rotation: [target.rotation[0], target.rotation[1], target.rotation[2]],
+      velocityPosition: [0, 0, 0],
+      velocityRotation: [0, 0, 0],
+      settled: true,
+    };
+  }
+
+  if (dtMs <= 0) return cloneState(state);
+
+  const elapsedMs = Math.min(dtMs, MAX_ELAPSED_MS);
+  const steps = Math.ceil(elapsedMs / MAX_STEP_MS);
+  const dtSec = elapsedMs / steps / 1000;
+  let next = state;
+  for (let i = 0; i < steps; i++) {
+    next = integrate(next, dtSec, target);
+    if (next.settled) break;
+  }
+  return next;
 };
 
 // --- R3F hook (thin shell over `step`) -------------------------------------
