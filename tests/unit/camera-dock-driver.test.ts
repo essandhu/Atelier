@@ -3,8 +3,8 @@
 // Spring model: critically-damped harmonic oscillator with τ (tau) ≈ 0.2 s
 // so that ~97% of the settle has occurred inside the §5.4
 // `durations.cameraDock = 700 ms` window. Integrator is symplectic Euler
-// with an internal dtMs cap of 100 ms (to keep a backgrounded-tab resume
-// from exploding the spring).
+// that splits a long frame into short steps, so the move takes the same real
+// time at any frame rate and a huge dt cannot explode the spring.
 //
 // The driver's pure `step()` is phase-agnostic when `phase` is omitted; when
 // supplied, it no-ops on phases that do not drive (`closed`, `docked`,
@@ -76,15 +76,15 @@ describe('camera-dock driver / step()', () => {
     const state = makeInitialState(HOME_POSITION, HOME_ROTATION);
     const target = makeTarget([0, 1.3, 1.6]);
     const d0 = distance(state.position, target.position);
-    // dtMs beyond the internal cap — driver must clamp so we don't blow up.
+    // A huge frame gap must not blow up the spring.
     const next = step(state, 5000, target, false, 'docking');
-    // With critically-damped spring + clamp, |pos - target| must remain bounded
+    // With a critically-damped spring, |pos - target| must remain bounded
     // and strictly less than the initial distance.
     const d1 = distance(next.position, target.position);
     expect(Number.isFinite(d1)).toBe(true);
     expect(d1).toBeLessThan(d0);
     // An *absolute* overshoot bound: a critically-damped spring should not
-    // exceed the initial distance even with a large dt (clamped).
+    // exceed the initial distance even with a large dt.
     expect(d1).toBeLessThan(d0);
   });
 
@@ -100,6 +100,22 @@ describe('camera-dock driver / step()', () => {
     expect(distance(state.position, target.position)).toBeLessThan(0.001);
     expect(vecLen(state.velocityPosition)).toBeLessThan(0.001);
   });
+
+  it.each([16, 100, 700, 2500])(
+    'takes the same real time with %i ms frames',
+    (frameMs) => {
+      let state = makeInitialState(HOME_POSITION, HOME_ROTATION);
+      const target = makeTarget([0, 1.3, 1.6], [-0.26, 0, 0]);
+      let elapsed = 0;
+      while (!state.settled && elapsed < 60_000) {
+        state = step(state, frameMs, target, false, 'docking');
+        elapsed += frameMs;
+      }
+      expect(state.settled).toBe(true);
+      // Settles within 3 s, plus at most the frame it settles in.
+      expect(elapsed).toBeLessThanOrEqual(3000 + frameMs);
+    },
+  );
 
   it('reduced-motion path snaps to target in one step and marks settled', () => {
     const state = makeInitialState(HOME_POSITION, HOME_ROTATION);
@@ -140,12 +156,10 @@ describe('camera-dock driver / step()', () => {
     expect(next.velocityRotation).toEqual(state.velocityRotation);
   });
 
-  it('very large dtMs is clamped — result remains finite and bounded', () => {
+  it('very large dtMs — result remains finite and bounded', () => {
     const state = makeInitialState(HOME_POSITION, HOME_ROTATION);
     const target = makeTarget([0, 1.3, 1.6]);
     const next = step(state, 100_000, target, false, 'docking');
-    // With clamp at ≤100ms per integration, a single call can only progress
-    // the spring by one clamped step — velocity + position must be finite.
     expect(Number.isFinite(next.position[0])).toBe(true);
     expect(Number.isFinite(next.position[1])).toBe(true);
     expect(Number.isFinite(next.position[2])).toBe(true);
