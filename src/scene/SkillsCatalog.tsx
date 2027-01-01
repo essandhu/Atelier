@@ -1,9 +1,10 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { useReturnFocus } from '@/interaction/return-focus';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { TAB_ORDER } from '@/interaction/tab-order';
@@ -39,24 +40,12 @@ export const SkillsCatalog = (): React.ReactElement => {
   const [w, h, d] = SKILLS_CATALOG_SIZE;
   const accent = getAccent();
 
-  // Focus restoration (P9-08 parity with ProjectBook.tsx). Radix Dialog's
-  // built-in restoration loses the opener when the trigger is portaled
-  // through drei `<Html>`, so we drive it explicitly from the phase machine.
   const phase = useSceneStore((s) => s.phase);
   const activePanel = useSceneStore((s) => s.activePanel);
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
   const presentation = useDiegeticPresentation();
   const isSkillsActive = activePanel?.kind === 'skills';
-  const wasActiveRef = useRef(false);
-  useEffect(() => {
-    if (isSkillsActive && (phase === 'docked' || phase === 'opening')) {
-      wasActiveRef.current = true;
-    }
-    if (phase === 'closed' && wasActiveRef.current) {
-      anchorRef.current?.focus();
-      wasActiveRef.current = false;
-    }
-  }, [phase, isSkillsActive]);
+  useReturnFocus({ kind: 'skills' }, anchorRef);
 
   // Dock driver on the outer group. Home = the at-rest desk anchor, target
   // = the shared `POSES.skillsCatalog` "drawer-extended" composition.

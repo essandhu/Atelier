@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { useReturnFocus } from '@/interaction/return-focus';
 import { ModelBoundary } from '@/asset/ModelBoundary';
 import type { Project } from '@/content/projects/schemas';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
@@ -64,7 +65,6 @@ export const HeroBook = ({
   const isPointedOut = useSceneStore(
     (s) => (s.focusedObject ?? s.hoveredObject) === project.id,
   );
-  const wasActiveRef = useRef(false);
 
   // <Html transform> mount gate: the diegetic surface only hosts the panel
   // body while (a) this object owns the active panel, (b) the visitor is
@@ -83,19 +83,7 @@ export const HeroBook = ({
   // object owns the active diegetic panel.
   useDockPhaseTimers(isActive && presentation === 'diegetic');
 
-  // Focus restoration: when the panel closes, return focus to the hero
-  // hotspot (mirrors ProjectBook.tsx / SkillsCatalog.tsx). Driven off
-  // the scene-store phase so Radix Dialog's own restoration doesn't
-  // race with the portal teardown.
-  useEffect(() => {
-    if (isActive && (phase === 'docked' || phase === 'opening')) {
-      wasActiveRef.current = true;
-    }
-    if (phase === 'closed' && wasActiveRef.current) {
-      anchorRef.current?.focus();
-      wasActiveRef.current = false;
-    }
-  }, [phase, isActive]);
+  useReturnFocus({ kind: 'project', id: project.id }, anchorRef);
 
   useDockDriver(
     groupRef,
