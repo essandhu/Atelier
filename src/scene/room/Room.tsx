@@ -1,7 +1,7 @@
 'use client';
 
 import { useEffect, useMemo } from 'react';
-import { useGLTF } from '@react-three/drei';
+import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { DRACO_DECODER_PATH } from '@/asset/useSceneModel';
 import { ModelBoundary } from '@/asset/ModelBoundary';
@@ -28,11 +28,36 @@ export const withoutEnvironmentDiffuse = (fragmentShader: string): string =>
     THREE.ShaderChunk.lights_fragment_maps.replace(ENVIRONMENT_DIFFUSE, ''),
   );
 
+const WALNUT = {
+  map: '/scene/textures/walnut/albedo.webp',
+  normalMap: '/scene/textures/walnut/normal.webp',
+  armMap: '/scene/textures/walnut/arm.webp',
+};
+const WALNUT_RELIEF = 1.4;
+// Oil leaves a softer sheen than varnish. A full-strength reflection of the
+// window greys the wood at midday.
+const WALNUT_REFLECTION = 0.7;
+
+/** Repeat a scan across a surface, laid out the way Blender exports UVs. */
+const asTilingMap = (texture: THREE.Texture, colour = false): void => {
+  texture.wrapS = THREE.RepeatWrapping;
+  texture.wrapT = THREE.RepeatWrapping;
+  texture.flipY = false;
+  // The desk is seen at a shallow angle, where the grain would blur away.
+  texture.anisotropy = 8;
+  if (colour) texture.colorSpace = THREE.SRGBColorSpace;
+  texture.needsUpdate = true;
+};
+
 const RoomModel = (): React.ReactElement => {
   const { scene } = useGLTF(ROOM_MODEL, DRACO_DECODER_PATH);
+  const walnut = useTexture(WALNUT);
   const baked = useLightmap();
 
   const { root, materials } = useMemo(() => {
+    asTilingMap(walnut.map, true);
+    asTilingMap(walnut.normalMap);
+    asTilingMap(walnut.armMap);
     const materials = new Map<string, THREE.MeshStandardMaterial>();
     const root = scene.clone();
     root.traverse((node) => {
@@ -43,6 +68,15 @@ const RoomModel = (): React.ReactElement => {
       let material = materials.get(source.uuid);
       if (!material) {
         material = source.clone();
+        if (source.name === 'walnut') {
+          material.color.set('#ffffff');
+          material.map = walnut.map;
+          material.normalMap = walnut.normalMap;
+          material.normalScale.set(WALNUT_RELIEF, -WALNUT_RELIEF);
+          material.roughnessMap = walnut.armMap;
+          material.roughness = 1;
+          material.envMapIntensity = WALNUT_REFLECTION;
+        }
         material.onBeforeCompile = (shader) => {
           if (!material!.lightMap) return;
           shader.fragmentShader = withoutEnvironmentDiffuse(
@@ -56,7 +90,7 @@ const RoomModel = (): React.ReactElement => {
       node.material = material;
     });
     return { root, materials: [...materials.values()] };
-  }, [scene]);
+  }, [scene, walnut]);
 
   useEffect(() => {
     for (const material of materials) {
@@ -112,3 +146,4 @@ export const Room = (): React.ReactElement => (
 );
 
 useGLTF.preload(ROOM_MODEL, DRACO_DECODER_PATH);
+useTexture.preload(Object.values(WALNUT));

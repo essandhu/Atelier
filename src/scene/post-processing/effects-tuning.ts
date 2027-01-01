@@ -12,8 +12,10 @@ export interface EffectsParams {
   exposure: number;
 }
 
-/* Base CA offset for evening/night. Morning and day taper to ~40%. */
-const CA_BASE: [number, number] = [0.0002, 0.0003];
+/* Base CA offset for evening/night. Morning and day taper to ~40%. Mostly
+   sideways: the desk's joints run across, and a vertical offset turns those
+   thin dark lines magenta. */
+const CA_BASE: [number, number] = [0.0003, 0.00006];
 
 const caScaleFor = (state: TimeOfDayState): number => {
   if (state === 'morning' || state === 'day') return 0.4;
