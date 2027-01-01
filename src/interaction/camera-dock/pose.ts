@@ -18,5 +18,6 @@ export interface ReadingPose {
   // DOM pixel size of the rendered surface. Capped so legibility wins
   // over metaphor — the panel body is the authoritative a11y tree
   // regardless of presentation.
+  /** Largest DOM size; see `fitDomSize` for smaller screens. */
   domSize: { w: number; h: number };
 }

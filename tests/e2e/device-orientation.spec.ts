@@ -53,12 +53,12 @@ test.describe('mobile device orientation', () => {
     });
 
     const toggle = page.getByTestId('device-orientation-toggle');
-    await expect(toggle).toBeVisible({ timeout: 10_000 });
+    await expect(toggle).toBeVisible({ timeout: 15_000 });
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true', {
-      timeout: 5_000,
+      timeout: 15_000,
     });
 
     // First dispatch seeds the baseline (no offset written).

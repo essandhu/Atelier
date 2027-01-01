@@ -12,7 +12,7 @@ const sectionLabel: React.CSSProperties = {
   fontSize: '0.75rem',
   textTransform: 'uppercase',
   letterSpacing: '0.08em',
-  color: 'rgb(var(--panel-ink-rgb) / 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
   marginBottom: '0.25rem',
 };
 
@@ -128,7 +128,7 @@ export const ProjectPanel = ({
                     <figcaption
                       style={{
                         fontSize: '0.75rem',
-                        color: 'rgb(var(--panel-ink-rgb) / 0.55)',
+                        color: 'rgb(var(--panel-ink-rgb) / 0.74)',
                         marginTop: '0.25rem',
                       }}
                     >

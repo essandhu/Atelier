@@ -1,12 +1,14 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
-import { XIcon } from 'lucide-react';
+import { useEffect, useRef, useState } from 'react';
+import { ChevronDownIcon, XIcon } from 'lucide-react';
 import type { PanelFrameProps } from '@/ui/panels/PanelFrame';
 import { Button } from '@/ui/primitives/button';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
+
+const PAPER = '#f2ead8';
 
 // Dark ink on paper. Panel bodies read these variables, so the same content
 // stays legible on the dark dialog and on a cream page.
@@ -15,6 +17,38 @@ const paperVars = {
   '--color-ink': '#1f1510',
   '--accent': '#8a4a17',
 } as React.CSSProperties;
+
+const LINE_PX = 48;
+
+// The surface's transform changes every frame while the camera moves, which
+// can cancel the browser's own animated key scrolling, so keys set the
+// position directly. Returns null for keys that do not scroll.
+const scrollTargetFor = (
+  event: React.KeyboardEvent,
+  el: HTMLElement,
+): number | null => {
+  const page = el.clientHeight * 0.85;
+  switch (event.key) {
+    case 'ArrowDown':
+      return el.scrollTop + LINE_PX;
+    case 'ArrowUp':
+      return el.scrollTop - LINE_PX;
+    case 'PageDown':
+      return el.scrollTop + page;
+    case 'PageUp':
+      return el.scrollTop - page;
+    case 'Home':
+      return 0;
+    case 'End':
+      return el.scrollHeight;
+    case ' ':
+      // Space activates a focused button or link; only the page itself scrolls.
+      if (event.target !== el) return null;
+      return el.scrollTop + (event.shiftKey ? -page : page);
+    default:
+      return null;
+  }
+};
 
 /**
  * Panel chrome for content that sits on a 3D object. Radix's Dialog always
@@ -30,11 +64,37 @@ export const ObjectPanelFrame = ({
 }: PanelFrameProps): React.ReactElement => {
   const ref = useRef<HTMLDivElement>(null);
 
+  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
   }, []);
 
+  const updateScrollCue = (): void => {
+    const el = ref.current;
+    if (!el) return;
+    setHasMoreBelow(el.scrollHeight - el.clientHeight - el.scrollTop > 8);
+  };
+
+  // The page is resized with the window, which changes what fits.
+  useEffect(() => {
+    const el = ref.current;
+    if (!el || typeof ResizeObserver === 'undefined') return;
+    const observer = new ResizeObserver(updateScrollCue);
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, []);
+
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
+    const el = ref.current;
+    if (el && !event.ctrlKey && !event.metaKey && !event.altKey) {
+      const top = scrollTargetFor(event, el);
+      if (top !== null) {
+        event.preventDefault();
+        el.scrollTop = top;
+        return;
+      }
+    }
     if (event.key !== 'Tab' || !ref.current) return;
     const items = Array.from(
       ref.current.querySelectorAll<HTMLElement>(FOCUSABLE),
@@ -58,18 +118,24 @@ export const ObjectPanelFrame = ({
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
-      tabIndex={-1}
+      // Focusable, so arrow keys and Page Down scroll it.
+      tabIndex={0}
       data-testid="object-panel-frame"
       data-title-id={titleId}
       onKeyDown={onKeyDown}
+      onScroll={updateScrollCue}
       onWheel={(e) => e.stopPropagation()}
       style={{
         ...paperVars,
         width: '100%',
         height: '100%',
         overflowY: 'auto',
+        overscrollBehavior: 'contain',
+        touchAction: 'pan-y',
+        scrollbarWidth: 'thin',
+        scrollbarColor: 'rgb(var(--panel-ink-rgb) / 0.5) transparent',
         padding: '1.5rem 1.75rem',
-        backgroundColor: '#f2ead8',
+        backgroundColor: PAPER,
         color: 'var(--color-ink)',
         outline: 'none',
         textAlign: 'left',
@@ -80,6 +146,7 @@ export const ObjectPanelFrame = ({
           position: 'sticky',
           top: 0,
           height: 0,
+          zIndex: 1,
           display: 'flex',
           justifyContent: 'flex-end',
         }}
@@ -89,11 +156,31 @@ export const ObjectPanelFrame = ({
           size="icon"
           aria-label="Close panel"
           onClick={onClose}
+          style={{ backgroundColor: PAPER }}
         >
           <XIcon />
         </Button>
       </div>
       {children}
+      <div
+        aria-hidden
+        data-testid="scroll-cue"
+        style={{
+          position: 'sticky',
+          bottom: '-1.5rem',
+          height: '3.5rem',
+          margin: '-3.5rem -1.75rem 0',
+          display: 'flex',
+          alignItems: 'flex-end',
+          justifyContent: 'center',
+          paddingBottom: '0.25rem',
+          background: `linear-gradient(transparent, ${PAPER} 75%)`,
+          pointerEvents: 'none',
+          visibility: hasMoreBelow ? 'visible' : 'hidden',
+        }}
+      >
+        <ChevronDownIcon size={20} />
+      </div>
     </div>
   );
 };

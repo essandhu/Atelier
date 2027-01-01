@@ -202,7 +202,7 @@ export const HeroBook = ({
               rotation={[-Math.PI / 2, 0, 0]}
             >
               <DiegeticSurface
-                domSize={POSES.heroBook.domSize}
+                pose={POSES.heroBook}
                 worldWidth={pageWidth}
               >
                 <ProjectPanel

@@ -2,7 +2,10 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook } from '@testing-library/react';
 import { prefsStore } from '@/store/prefs-store';
-import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
+import {
+  CRAMPED_VIEWPORT_QUERY,
+  useDiegeticPresentation,
+} from '@/interaction/camera-dock/presentation';
 
 // Stub matchMedia once per test so the narrow-viewport hook can observe it.
 interface MqlHandle {
@@ -13,6 +16,7 @@ const installMatchMedia = (
   initialMatches: Partial<{
     reducedMotion: boolean;
     narrow: boolean;
+    cramped: boolean;
   }> = {},
 ): { reducedMotion: MqlHandle; narrow: MqlHandle } => {
   const listenersFor = new Map<string, Set<(e: { matches: boolean }) => void>>();
@@ -22,6 +26,7 @@ const installMatchMedia = (
     Boolean(initialMatches.reducedMotion),
   );
   matchesFor.set('(max-width: 480px)', Boolean(initialMatches.narrow));
+  matchesFor.set(CRAMPED_VIEWPORT_QUERY, Boolean(initialMatches.cramped));
 
   const make = (media: string) => ({
     get matches() {
@@ -109,6 +114,12 @@ describe('useDiegeticPresentation', () => {
 
   it("falls back to 'panel' on auto + narrow viewport", () => {
     installMatchMedia({ reducedMotion: false, narrow: true });
+    const { result } = renderHook(() => useDiegeticPresentation());
+    expect(result.current).toBe('panel');
+  });
+
+  it("falls back to 'panel' when a docked object would not fit the window", () => {
+    installMatchMedia({ cramped: true });
     const { result } = renderHook(() => useDiegeticPresentation());
     expect(result.current).toBe('panel');
   });

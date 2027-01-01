@@ -81,6 +81,41 @@ test.describe('Accessibility — root route', () => {
   }
 });
 
+test.describe('Accessibility — page on a 3D object', () => {
+  test('open book page is readable, scrolls by keyboard and wheel, and passes axe', async ({
+    page,
+  }) => {
+    await dismissIntro(page);
+    await page.goto('/?time=night');
+    await waitForScene(page);
+    await page.getByTestId('hero-book').focus();
+    await page.keyboard.press('Enter');
+    const surface = page.getByTestId('object-panel-frame');
+    await expect(surface).toBeVisible({ timeout: 90_000 });
+
+    // Size as drawn: the 3D transform must not shrink text.
+    await expect
+      .poll(() =>
+        surface.evaluate(
+          (el) => el.getBoundingClientRect().width / (el as HTMLElement).offsetWidth,
+        ),
+      )
+      .toBeGreaterThan(0.98);
+
+    const scrollTop = (): Promise<number> =>
+      surface.evaluate((el) => el.scrollTop);
+    await expect(page.getByTestId('scroll-cue')).toBeVisible();
+    await surface.hover();
+    await page.mouse.wheel(0, 100);
+    await expect.poll(scrollTop).toBeGreaterThan(50);
+    await page.keyboard.press('End');
+    await expect(page.getByTestId('scroll-cue')).toBeHidden();
+    expect(await scrollTop()).toBeGreaterThan(200);
+
+    await runAxe(page, 'page on the open hero book');
+  });
+});
+
 test.describe('Accessibility — panels', () => {
   // P10-16 wires these panels through `useDockDriver`; under SwiftShader
   // the dock spring takes ~15 s to settle, so the Enter→panel-visible wait

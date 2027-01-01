@@ -56,7 +56,7 @@ const focusedTestId = (page: Page): Promise<string | null> =>
 
 // Headless SwiftShader rendering is the rate-limiter here — the spring's
 // pure-math settle is <1 s, but useFrame only ticks at ~1 fps in CI.
-const DOCK_SETTLE_TIMEOUT = 45_000;
+const DOCK_SETTLE_TIMEOUT = 90_000;
 
 // The panel sits on the object, not in the viewport dialog, and is large
 // enough on screen to read.
@@ -86,12 +86,12 @@ test.describe('camera-dock — reduced motion (single-frame snap)', () => {
 
     // §11.5: reduced-motion → 2D panel path, one-frame snap through docking.
     const frame = page.getByTestId('panel-frame');
-    await expect(frame).toBeVisible({ timeout: 10_000 });
+    await expect(frame).toBeVisible({ timeout: 15_000 });
     await expect(frame).toHaveAttribute('data-reduced-motion', 'true');
     await expect(page.getByTestId('project-panel-atelier')).toBeVisible();
 
     await page.keyboard.press('Escape');
-    await expect(frame).toBeHidden({ timeout: 5000 });
+    await expect(frame).toBeHidden({ timeout: 15_000 });
     await context.close();
   });
 
@@ -112,12 +112,12 @@ test.describe('camera-dock — reduced motion (single-frame snap)', () => {
     await page.keyboard.press('Enter');
 
     const frame = page.getByTestId('panel-frame');
-    await expect(frame).toBeVisible({ timeout: 10_000 });
+    await expect(frame).toBeVisible({ timeout: 15_000 });
     await expect(frame).toHaveAttribute('data-reduced-motion', 'true');
     await expect(page.getByTestId('contact-panel')).toBeVisible();
 
     await page.keyboard.press('Escape');
-    await expect(frame).toBeHidden({ timeout: 5000 });
+    await expect(frame).toBeHidden({ timeout: 15_000 });
     await expect.poll(() => focusedTestId(page)).toBe('contact-card');
     await context.close();
   });
@@ -127,7 +127,7 @@ test.describe('camera-dock — full-spring flow', () => {
   test('HeroBook: dock → on-object surface → close, scene phase progresses docking → open → closed', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
       timeout: 15_000,
@@ -140,7 +140,7 @@ test.describe('camera-dock — full-spring flow', () => {
 
     // §4.3 dockable path: closed → docking.
     await expect
-      .poll(() => readScenePhase(page), { timeout: 5000 })
+      .poll(() => readScenePhase(page), { timeout: 15_000 })
       .toBe('docking');
 
     // Spring settles → settleDock + startOpening → useDockPhaseTimers →
@@ -153,7 +153,7 @@ test.describe('camera-dock — full-spring flow', () => {
     // ProjectPanel body is the same DOM used by the 2D path, so asserting
     // its testid proves the on-object surface reached the docked state.
     await expect(page.getByTestId('project-panel-atelier')).toBeAttached({
-      timeout: 5000,
+      timeout: 15_000,
     });
     await expectReadableOnObject(page);
 
@@ -169,7 +169,7 @@ test.describe('camera-dock — full-spring flow', () => {
   test('ContactCard: dock → on-object surface → close, scene phase progresses docking → open → closed', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
       timeout: 15_000,
@@ -181,14 +181,14 @@ test.describe('camera-dock — full-spring flow', () => {
     await page.keyboard.press('Enter');
 
     await expect
-      .poll(() => readScenePhase(page), { timeout: 5000 })
+      .poll(() => readScenePhase(page), { timeout: 15_000 })
       .toBe('docking');
     await expect
       .poll(() => readScenePhase(page), { timeout: DOCK_SETTLE_TIMEOUT })
       .toBe('open');
 
     await expect(page.getByTestId('contact-panel')).toBeAttached({
-      timeout: 5000,
+      timeout: 15_000,
     });
     await expectReadableOnObject(page);
 
@@ -204,7 +204,7 @@ test.describe('camera-dock — keyboard overrides', () => {
   test('Shift+Enter on a dockable hotspot forces presentationMode=panel', async ({
     page,
   }) => {
-    test.setTimeout(60_000);
+    test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
       timeout: 15_000,
@@ -214,7 +214,7 @@ test.describe('camera-dock — keyboard overrides', () => {
 
     // Precondition: default mode is 'auto'.
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 5000 })
+      .poll(() => readPresentationMode(page), { timeout: 15_000 })
       .toBe('auto');
 
     await hotspot.focus();
@@ -225,7 +225,7 @@ test.describe('camera-dock — keyboard overrides', () => {
     // synchronously before dispatching `open()`. The mode assertion proves
     // the Shift+Enter branch ran (not the plain-Enter fallthrough).
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 5000 })
+      .poll(() => readPresentationMode(page), { timeout: 15_000 })
       .toBe('panel');
 
     // Close — keyboard handler's `armRevertOnClose` restores 'auto' so the
@@ -239,7 +239,7 @@ test.describe('camera-dock — keyboard overrides', () => {
   test('V while a panel is live cycles presentationMode auto → diegetic → panel → auto', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
       timeout: 15_000,
@@ -252,25 +252,25 @@ test.describe('camera-dock — keyboard overrides', () => {
 
     // V handler no-ops on phase ∈ {closed, closing}, so wait for docking.
     await expect
-      .poll(() => readScenePhase(page), { timeout: 5000 })
+      .poll(() => readScenePhase(page), { timeout: 15_000 })
       .toBe('docking');
 
     // auto → diegetic.
     await page.keyboard.press('v');
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 2000 })
+      .poll(() => readPresentationMode(page), { timeout: 15_000 })
       .toBe('diegetic');
 
     // diegetic → panel.
     await page.keyboard.press('v');
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 2000 })
+      .poll(() => readPresentationMode(page), { timeout: 15_000 })
       .toBe('panel');
 
     // panel → auto, completing the cycle.
     await page.keyboard.press('v');
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 2000 })
+      .poll(() => readPresentationMode(page), { timeout: 15_000 })
       .toBe('auto');
 
     await page.keyboard.press('Escape');

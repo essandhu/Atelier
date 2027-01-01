@@ -42,4 +42,18 @@ describe('<PanelFrame> on a 3D object', () => {
     fireEvent.keyDown(close, { key: 'Tab', shiftKey: true });
     expect(document.activeElement).toBe(link);
   });
+
+  it('scrolls with the keyboard, and leaves Space to a focused button', () => {
+    renderOnObject();
+    const dialog = screen.getByRole('dialog');
+    Object.defineProperty(dialog, 'clientHeight', { value: 400 });
+    Object.defineProperty(dialog, 'scrollHeight', { value: 1000 });
+    fireEvent.keyDown(dialog, { key: 'PageDown' });
+    expect(dialog.scrollTop).toBe(340);
+    fireEvent.keyDown(dialog, { key: 'Home' });
+    expect(dialog.scrollTop).toBe(0);
+    const close = screen.getByRole('button', { name: /close/i });
+    fireEvent.keyDown(close, { key: ' ' });
+    expect(dialog.scrollTop).toBe(0);
+  });
 });

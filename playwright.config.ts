@@ -18,6 +18,12 @@ const MOBILE_E2E = process.env.ATELIER_MOBILE_E2E === '1';
 export default defineConfig({
   testDir: './tests/e2e',
   fullyParallel: true,
+  // CI runners have no GPU, so the scene renders in software at a few frames
+  // per second. Waits are generous, and CI runs one page at a time so tests
+  // do not starve each other. Frame rate is measured in tests/e2e/perf.
+  timeout: 120_000,
+  expect: { timeout: 15_000 },
+  workers: process.env.CI ? 1 : undefined,
   reporter: [['list']],
   use: {
     baseURL,

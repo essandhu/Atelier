@@ -138,7 +138,7 @@ export const ContactCard = ({
         {showDiegeticBody ? (
           <group position={[0, 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
             <DiegeticSurface
-              domSize={POSES.contactCard.domSize}
+              pose={POSES.contactCard}
               worldWidth={cardWidth}
             >
               <ContactPanel

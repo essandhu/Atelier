@@ -277,7 +277,7 @@ export const ProjectBook = ({
           {showDiegeticBody ? (
             <group rotation={[-Math.PI / 2, 0, 0]}>
               <DiegeticSurface
-                domSize={POSES.projectBook.domSize}
+                pose={POSES.projectBook}
                 worldWidth={dims.width * 0.95}
               >
                 <ProjectPanel

@@ -34,7 +34,7 @@ test('Tab traversal starts at the skip-to-fallback link', async ({ page }) => {
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 10_000 },
+    { timeout: 15_000 },
   );
 
   await resetFocusToBody(page);
@@ -58,7 +58,7 @@ test('The intro Begin button exposes the documented tabIndex', async ({
 }) => {
   await page.goto('/?time=evening');
   await expect(page.getByTestId('intro-overlay')).toBeAttached({
-    timeout: 10_000,
+    timeout: 15_000,
   });
   const begin = page.getByTestId('intro-begin');
   await expect(begin).toBeVisible();
@@ -71,7 +71,7 @@ test('Tab walks skip → intro Begin → webcam toggle while the intro is visibl
 }) => {
   await page.goto('/?time=evening');
   await expect(page.getByTestId('intro-overlay')).toBeAttached({
-    timeout: 10_000,
+    timeout: 15_000,
   });
   // WebcamToggle is hidden on narrow viewports; this spec uses the default
   // Playwright viewport (1280×720) so it renders.

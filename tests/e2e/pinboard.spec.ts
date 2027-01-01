@@ -33,7 +33,7 @@ test.describe('pinboard', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('events-feed-panel');
-    await expect(panel).toBeVisible({ timeout: 3000 });
+    await expect(panel).toBeVisible({ timeout: 15_000 });
     // Non-dockable parity with globe: 2D PanelFrame hosts the body.
     await expect(page.getByTestId('panel-frame')).toBeVisible();
   });
@@ -51,7 +51,7 @@ test.describe('pinboard', () => {
     await hotspot.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('events-feed-panel')).toBeVisible({
-      timeout: 3000,
+      timeout: 15_000,
     });
 
     const events = await page.evaluate(
@@ -114,7 +114,7 @@ test.describe('pinboard', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.getByTestId('globe-panel')).toBeVisible({
-      timeout: 3000,
+      timeout: 15_000,
     });
     await expect(page.getByTestId('panel-frame')).toBeVisible();
   });

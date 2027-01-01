@@ -168,7 +168,7 @@ export const SkillsCatalog = (): React.ReactElement => {
         >
           {showDiegeticBody ? (
             <DiegeticSurface
-              domSize={POSES.skillsCatalog.domSize}
+              pose={POSES.skillsCatalog}
               worldWidth={w}
             >
               <SkillsCatalogPanel

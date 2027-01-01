@@ -14,6 +14,7 @@ export type DockableKind =
 // square-on.
 const CAMERA_Y = 1.5;
 const CAMERA_Z = 2.2;
+export const HOME_CAMERA_POSITION = [0, CAMERA_Y, CAMERA_Z] as const;
 const VIEW_PITCH = Math.atan2(CAMERA_Y - 0.9, CAMERA_Z);
 
 const onSightLine = (
@@ -34,10 +35,10 @@ const FACE_FRONT_TO_CAMERA = -VIEW_PITCH;
 export const POSES: Record<DockableKind, ReadingPose> = {
   // Aspect matches the 0.19 x 0.15 m page so text stays inside the book.
   projectBook: {
-    position: onSightLine(0.48),
+    position: onSightLine(0.42),
     rotation: [FACE_UP_TO_CAMERA, 0, 0],
     surfaceNode: 'projectBook:page',
-    domSize: { w: 620, h: 486 },
+    domSize: { w: 590, h: 462 },
   },
 
   // Shifted left so the right-hand page, which carries the text, is centred.
@@ -45,7 +46,7 @@ export const POSES: Record<DockableKind, ReadingPose> = {
     position: onSightLine(0.56, -0.08),
     rotation: [FACE_UP_TO_CAMERA, 0, 0],
     surfaceNode: 'heroBook:page',
-    domSize: { w: 480, h: 610 },
+    domSize: { w: 470, h: 598 },
   },
 
   // Small object, so it comes closest. Portrait, like the card itself.
