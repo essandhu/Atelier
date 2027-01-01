@@ -7,7 +7,11 @@ const measure = (text: string): number => text.length;
 describe('breakLines', () => {
   it('fills each line without going over its width', () => {
     const lines = breakLines('aa bb cc dd ee', measure, () => 5);
-    expect(lines.map((l) => l.words.join(' '))).toEqual(['aa bb', 'cc dd', 'ee']);
+    expect(lines.map((l) => l.words.join(' '))).toEqual([
+      'aa bb',
+      'cc dd',
+      'ee',
+    ]);
   });
 
   it('leaves room on the first lines for a large initial', () => {
@@ -22,7 +26,11 @@ describe('breakLines', () => {
 
   it('puts a word wider than the page on its own line', () => {
     const lines = breakLines('a wwwwwwwww b', measure, () => 3);
-    expect(lines.map((l) => l.words.join(' '))).toEqual(['a', 'wwwwwwwww', 'b']);
+    expect(lines.map((l) => l.words.join(' '))).toEqual([
+      'a',
+      'wwwwwwwww',
+      'b',
+    ]);
   });
 
   it('sets nothing for empty text', () => {

@@ -10,7 +10,10 @@ import {
   lightmapIntensity,
   sunDirection,
 } from '@/scene/room/layout';
-import { withoutEnvironmentDiffuse } from '@/scene/room/Room';
+import {
+  sampleInsideEdges,
+  withoutEnvironmentDiffuse,
+} from '@/scene/room/Room';
 import { presets } from '@/time-of-day/presets';
 import type { TimeOfDayState } from '@/time-of-day/types';
 
@@ -66,5 +69,16 @@ describe('withoutEnvironmentDiffuse', () => {
     expect(shader).not.toContain('getIBLIrradiance');
     expect(shader).toContain('getIBLRadiance');
     expect(shader).toContain('lightMapIrradiance');
+  });
+});
+
+describe('sampleInsideEdges', () => {
+  it.each(['vertex', 'fragment'])('changes both %s inputs', (stage) => {
+    // Both stages have to agree, or the shader does not link.
+    const shader = sampleInsideEdges(
+      `#include <uv_pars_${stage}>\n#include <normal_pars_${stage}>`,
+    );
+    expect(shader).toContain('centroid varying vec2 vLightMapUv;');
+    expect(shader).toContain('centroid varying vec3 vNormal;');
   });
 });

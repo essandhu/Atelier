@@ -9,7 +9,8 @@ export interface ProjectPanelProps {
 }
 
 const sectionLabel: React.CSSProperties = {
-  fontSize: '0.75rem',
+  fontFamily: 'var(--panel-title-font, inherit)',
+  fontSize: '0.8rem',
   textTransform: 'uppercase',
   letterSpacing: '0.08em',
   color: 'rgb(var(--panel-ink-rgb) / 0.74)',
@@ -54,7 +55,8 @@ export const ProjectPanel = ({
         <h2
           id={titleId}
           style={{
-            fontSize: '1.75rem',
+            fontFamily: 'var(--panel-title-font, inherit)',
+            fontSize: '1.9rem',
             fontWeight: 600,
             margin: 0,
             letterSpacing: '-0.01em',

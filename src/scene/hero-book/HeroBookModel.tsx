@@ -35,7 +35,8 @@ const isPage = (name: string): name is PageName =>
 // Pointed out, the pages catch a little more light. Open, they are as bright
 // as the text laid over them, so the two read as one sheet of paper.
 const PAGE_GLOW = 0.1;
-const READING_GLOW = 0.45;
+const READING_GLOW = 1.6;
+const READING_SHADE = 0.5;
 const GLOW_RATE = 5;
 const GLOW_COLOUR = '#ffe3b8';
 
@@ -106,6 +107,7 @@ export const HeroBookModel = ({
     for (const page of made.pages) {
       page.emissiveIntensity =
         PAGE_GLOW * hover.current + READING_GLOW * reading.current;
+      page.color.setScalar(1 - READING_SHADE * reading.current);
     }
   });
 

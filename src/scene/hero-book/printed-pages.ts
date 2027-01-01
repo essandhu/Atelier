@@ -263,8 +263,8 @@ export const printPage = (
   draw();
   // The font loads separately, and a canvas does not redraw itself.
   void Promise.all(
-    [font(38), font(50, '500'), font(38, 'italic')].map(
-      (face) => document.fonts?.load(face, project.title),
+    [font(38), font(50, '500'), font(38, 'italic')].map((face) =>
+      document.fonts?.load(face, project.title),
     ),
   )
     .then(() => {

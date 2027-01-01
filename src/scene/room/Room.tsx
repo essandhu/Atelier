@@ -31,6 +31,19 @@ export const withoutEnvironmentDiffuse = (fragmentShader: string): string =>
     THREE.ShaderChunk.lights_fragment_maps.replace(ENVIRONMENT_DIFFUSE, ''),
   );
 
+// On the outline of a shape, smoothing samples a little beyond its edge. There
+// the baked light belongs to something else and highlights flare up, which
+// shows as a dotted line. Sampling inside the edge avoids both.
+export const sampleInsideEdges = (shader: string): string =>
+  shader.replace(
+    /#include <(uv_pars_vertex|uv_pars_fragment|normal_pars_vertex|normal_pars_fragment)>/g,
+    (_, name: keyof typeof THREE.ShaderChunk) =>
+      THREE.ShaderChunk[name].replace(
+        /varying (vec2 vLightMapUv|vec3 vNormal);/,
+        'centroid varying $1;',
+      ),
+  );
+
 const WALNUT = {
   map: '/scene/textures/walnut/albedo.webp',
   normalMap: '/scene/textures/walnut/normal.webp',
@@ -108,7 +121,13 @@ const RoomModel = (): React.ReactElement => {
           material.roughness = 1;
         }
         if (source.name === 'enamel') material.emissive.set(LAMP_COLOR);
+        // The far side of the thin lampshade would glint along its outline.
+        if (source.name === 'enamel' || source.name === 'shade') {
+          material.side = THREE.FrontSide;
+        }
         material.onBeforeCompile = (shader) => {
+          shader.vertexShader = sampleInsideEdges(shader.vertexShader);
+          shader.fragmentShader = sampleInsideEdges(shader.fragmentShader);
           if (!material!.lightMap) return;
           shader.fragmentShader = withoutEnvironmentDiffuse(
             shader.fragmentShader,

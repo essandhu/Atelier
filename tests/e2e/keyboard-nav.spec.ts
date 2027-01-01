@@ -232,9 +232,7 @@ test('Focus restoration — skills panel Escape returns focus to catalog hotspot
 
   // Radix Dialog restores focus to the opener on close; opener was the
   // skills-catalog hotspot.
-  await expect
-    .poll(() => focusedTestId(page))
-    .toBe('skills-catalog-hotspot');
+  await expect.poll(() => focusedTestId(page)).toBe('skills-catalog-hotspot');
 });
 
 test('Focus restoration — globe panel Escape returns focus to globe hotspot', async ({
@@ -258,9 +256,7 @@ test('Focus restoration — globe panel Escape returns focus to globe hotspot', 
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('globe-panel')).not.toBeVisible();
 
-  await expect
-    .poll(() => focusedTestId(page))
-    .toBe('globe-hotspot');
+  await expect.poll(() => focusedTestId(page)).toBe('globe-hotspot');
 });
 
 test('Focus restoration — events panel Escape returns focus to pinboard hotspot', async ({
@@ -287,9 +283,7 @@ test('Focus restoration — events panel Escape returns focus to pinboard hotspo
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('events-feed-panel')).not.toBeVisible();
 
-  await expect
-    .poll(() => focusedTestId(page))
-    .toBe('pinboard-hotspot');
+  await expect.poll(() => focusedTestId(page)).toBe('pinboard-hotspot');
 });
 
 test('Focus-visible renders a visible outline on the focused scene anchor', async ({

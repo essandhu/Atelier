@@ -8,7 +8,7 @@ import { Button } from '@/ui/primitives/button';
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
 
-const PAPER = '#f2ead8';
+const PAPER = '#ecdfc8';
 
 // Dark ink on paper. Panel bodies read these variables, so the same content
 // stays legible on the dark dialog and on a cream page.
@@ -16,6 +16,7 @@ const paperVars = {
   '--panel-ink-rgb': '31 21 16',
   '--color-ink': '#1f1510',
   '--accent': '#8a4a17',
+  '--panel-title-font': 'var(--font-title)',
 } as React.CSSProperties;
 
 const LINE_PX = 48;

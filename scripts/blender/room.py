@@ -280,7 +280,8 @@ wz = L['backWallZ']; H = L['wallHeight']
 E = .002
 box((0, -.01, 0), (10, .02, 10), floor, 0, weight=.10)
 box((1.84, H / 2, wz - .05), (4.72, H, .1), plaster, 0, weight=.7)
-box((-.52, H / 2, (wz - 1.02) / 2), (.08, H, -.98 - wz), plaster, 0, weight=.6)
+# Starts just behind the window wall, so that only one clean corner shows.
+box((-.524, H / 2, (wz - 1.05) / 2), (.08, H, -1.01 - wz), plaster, 0, weight=.6)
 
 # --- window wall, in the window's own frame -----------------------------------
 W = L['window']; pw, ph = W['paneWidth'], W['paneHeight']
@@ -290,9 +291,11 @@ base = -W['position'][1]; roof = H + base
 hw, hh, f = pw / 2, ph / 2, .04
 ox, oy = hw + f, hh + f
 def wb(c, s, m, bevel=.003, weight=1.0): return box(c, s, m, bevel, bay, weight)
-wb((-ox - 1.25 + E / 2, (roof + base) / 2, -.1), (2.5 + E, roof - base, .2), plaster, 0, .6)
-wb((ox + .105 - E / 2, (roof + base) / 2, -.1), (.21 + E, roof - base, .2), plaster, 0)
-wb((0, (roof + oy) / 2, -.1), (2 * ox, roof - oy, .2), plaster, 0, .6)
+# The wall above is one piece from corner to corner. Its lower edge, where it
+# meets the sides, is behind the curtains.
+wb((-ox - 1.25 + E / 2, (oy + base) / 2, -.1), (2.5 + E, oy - base + E, .2), plaster, 0, .6)
+wb((ox + .105 - E / 2, (oy + base) / 2, -.1), (.21 + E, oy - base + E, .2), plaster, 0)
+wb((-1.145, (roof + oy) / 2, -.1), (2 * ox + 2.71, roof - oy, .2), plaster, 0, .6)
 wb((0, (base - oy) / 2, -.1), (2 * ox, -oy - base, .2), plaster, 0, .6)
 for s in (-1, 1):
     wb((s * (hw + f / 2), 0, -.1), (f, ph + 2 * f, .07), trim)
@@ -333,7 +336,7 @@ def curtain(x0, x1, folds, seed):
     for l in o.data.loops: j, i = divmod(l.vertex_index, nx + 1); uv.data[l.index].uv = (i / nx * width, (1 - j / ny) * (y1 - y0))
     return o
 # Wide enough to hide the corner beside the window.
-curtain(hw + .035, hw + .335, 6, 3); curtain(-hw - .335, -hw - .035, 6, 8)
+curtain(hw + .035, hw + .382, 7, 3); curtain(-hw - .335, -hw - .035, 6, 8)
 rod = [np.array([x, hh + .2, .105]) for x in (-hw - .42, 0, hw + .42)]
 c, sn = math.cos(math.radians(W['yawDeg'])), math.sin(math.radians(W['yawDeg']))
 place = lambda q: np.array([W['position'][0] + q[0] * c + q[2] * sn, W['position'][1] + q[1], W['position'][2] - q[0] * sn + q[2] * c])
