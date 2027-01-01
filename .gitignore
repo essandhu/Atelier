@@ -67,3 +67,7 @@ docs/
 
 # Claude Code workspace state (scheduled tasks, worktree metadata, etc.)
 .claude/
+
+# Blender working files written next to an exported model
+*.blend
+*.blend1
