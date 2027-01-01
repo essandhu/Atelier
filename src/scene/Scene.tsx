@@ -56,6 +56,11 @@ const Effects = dynamic(
 );
 import { useGlobalKeyboard } from '@/interaction/keyboard';
 import { usePointerMissed } from '@/interaction/pointer';
+import {
+  ObjectMarker,
+  ObjectMarkerTracker,
+  type MarkerElements,
+} from '@/interaction/marker/ObjectMarker';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { LiveRegion } from '@/ui/a11y/LiveRegion';
 import { IntroOverlay } from '@/ui/intro/IntroOverlay';
@@ -248,10 +253,18 @@ const ResolvedEffects = (): React.ReactElement => {
   return <Effects state={state} reducedMotion={reducedMotion} />;
 };
 
+const useMarkerElements = (): MarkerElements => {
+  const halo = useRef<SVGPathElement>(null);
+  const ring = useRef<SVGPathElement>(null);
+  const label = useRef<HTMLDivElement>(null);
+  return useMemo(() => ({ halo, ring, label }), []);
+};
+
 export const Scene = (props: SceneProps): React.ReactElement => {
   const lampBulbRef = useRef<THREE.Mesh>(null);
   const pageMeshRef = useRef<THREE.Mesh>(null);
   const firedRef = useRef(false);
+  const markerElements = useMarkerElements();
 
   const events = useMemo(
     () => props.githubSnapshot?.events ?? [],
@@ -347,6 +360,7 @@ export const Scene = (props: SceneProps): React.ReactElement => {
         <color attach="background" args={[SURFACE_COLOR]} />
         <Suspense fallback={null}>
           <Camera />
+          <ObjectMarkerTracker elements={markerElements} />
           <ResolvedSceneContent
             lampBulbRef={lampBulbRef}
             pageMeshRef={pageMeshRef}
@@ -357,6 +371,7 @@ export const Scene = (props: SceneProps): React.ReactElement => {
           {!effectsDisabled && <ResolvedEffects />}
         </Suspense>
       </Canvas>
+      <ObjectMarker elements={markerElements} />
       <ResolvedStateMarker />
       <BackgroundAnchors />
       {webcamOptIn && activeStream && !reducedMotion && (

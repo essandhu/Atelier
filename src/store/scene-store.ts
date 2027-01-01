@@ -46,6 +46,8 @@ export interface SceneState {
   phase: PanelPhase;
   activePanel: ActivePanel | null;
   hoveredObject: string | null;
+  /** Object reached with the keyboard. It outranks the one under the pointer. */
+  focusedObject: string | null;
   openedAt: number | null;
   open: (panel: ActivePanel) => void;
   settleDock: () => void;
@@ -54,6 +56,7 @@ export interface SceneState {
   close: () => void;
   markClosed: () => void;
   setHovered: (id: string | null) => void;
+  setFocused: (id: string | null) => void;
 }
 
 const now = (): number =>
@@ -63,6 +66,7 @@ export const sceneStore = createStore<SceneState>((set, get) => ({
   phase: 'closed',
   activePanel: null,
   hoveredObject: null,
+  focusedObject: null,
   openedAt: null,
 
   // At-most-one invariant: only accept `open()` from the `closed` phase.
@@ -120,6 +124,7 @@ export const sceneStore = createStore<SceneState>((set, get) => ({
   },
 
   setHovered: (id) => set({ hoveredObject: id }),
+  setFocused: (id) => set({ focusedObject: id }),
 }));
 
 export const useSceneStore = <T>(selector: (s: SceneState) => T): T =>

@@ -334,3 +334,27 @@ test('Focus-visible renders a visible outline on the focused scene anchor', asyn
   // `!important` markers in `.scene-focus-ring:focus-visible`.
   expect(visible!.opacity).toBe('1');
 });
+
+test('A focused project book is ringed and named on screen', async ({
+  page,
+}) => {
+  await dismissIntro(page);
+  await page.goto('/?time=evening');
+  await expect(page.getByTestId('project-book-sentinel')).toBeAttached({
+    timeout: 15_000,
+  });
+
+  await resetFocusToBody(page);
+  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
+  expect(await focusedTestId(page)).toBe('project-book-sentinel');
+
+  const marker = page.getByTestId('object-marker');
+  await expect(marker).toContainText('Sentinel');
+  // The ring has to have a real size and sit on screen.
+  await expect
+    .poll(async () => {
+      const box = await marker.locator('path').last().boundingBox();
+      return box !== null && box.width > 40 && box.height > 15 && box.x > 0;
+    })
+    .toBe(true);
+});

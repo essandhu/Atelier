@@ -76,12 +76,14 @@ export const ObjectPanelFrame = ({
     setHasMoreBelow(el.scrollHeight - el.clientHeight - el.scrollTop > 8);
   };
 
-  // The page is resized with the window, which changes what fits.
+  // What fits changes with the window, and the text grows or shrinks when its
+  // font arrives, so both are watched.
   useEffect(() => {
     const el = ref.current;
     if (!el || typeof ResizeObserver === 'undefined') return;
     const observer = new ResizeObserver(updateScrollCue);
     observer.observe(el);
+    for (const child of Array.from(el.children)) observer.observe(child);
     return () => observer.disconnect();
   }, []);
 
