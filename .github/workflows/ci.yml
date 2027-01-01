@@ -63,7 +63,8 @@ jobs:
 
   e2e:
     needs: install
-    runs-on: ubuntu-latest
+    # Playwright supports specific Ubuntu releases; `latest` moves past them.
+    runs-on: ubuntu-24.04
     env:
       # Use the real PAT when available; fall back to a dummy token so the dev
       # server can boot in forks (the spec then no-ops the assertion).
@@ -84,7 +85,8 @@ jobs:
   a11y-axe:
     name: A11y — axe-core
     needs: install
-    runs-on: ubuntu-latest
+    # Playwright supports specific Ubuntu releases; `latest` moves past them.
+    runs-on: ubuntu-24.04
     env:
       GITHUB_PAT: ${{ secrets.GITHUB_PAT_READ_USER || 'dummy-ci-token' }}
       GITHUB_USERNAME: ${{ vars.GITHUB_USERNAME || 'octocat' }}

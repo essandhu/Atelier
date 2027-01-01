@@ -15,7 +15,8 @@ env:
 
 jobs:
   visual:
-    runs-on: ubuntu-latest
+    # Playwright supports specific Ubuntu releases; `latest` moves past them.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
