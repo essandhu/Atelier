@@ -38,6 +38,15 @@ const readScenePhase = (page: Page): Promise<string> =>
     return w.__atelier?.scenePhase?.() ?? 'no-hook';
   });
 
+/** Every phase so far, because docking can be over before a poll sees it. */
+const readPhases = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const w = window as unknown as {
+      __atelier?: { scenePhases?: () => string[] };
+    };
+    return w.__atelier?.scenePhases?.() ?? [];
+  });
+
 const readPresentationMode = (page: Page): Promise<string> =>
   page.evaluate(() => {
     const w = window as unknown as {
@@ -140,8 +149,8 @@ test.describe('camera-dock — full-spring flow', () => {
 
     // §4.3 dockable path: closed → docking.
     await expect
-      .poll(() => readScenePhase(page), { timeout: 15_000 })
-      .toBe('docking');
+      .poll(() => readPhases(page), { timeout: 15_000 })
+      .toContain('docking');
 
     // Spring settles → settleDock + startOpening → useDockPhaseTimers →
     // markOpened → phase = 'open'.
@@ -181,8 +190,8 @@ test.describe('camera-dock — full-spring flow', () => {
     await page.keyboard.press('Enter');
 
     await expect
-      .poll(() => readScenePhase(page), { timeout: 15_000 })
-      .toBe('docking');
+      .poll(() => readPhases(page), { timeout: 15_000 })
+      .toContain('docking');
     await expect
       .poll(() => readScenePhase(page), { timeout: DOCK_SETTLE_TIMEOUT })
       .toBe('open');
@@ -252,8 +261,8 @@ test.describe('camera-dock — keyboard overrides', () => {
 
     // V handler no-ops on phase ∈ {closed, closing}, so wait for docking.
     await expect
-      .poll(() => readScenePhase(page), { timeout: 15_000 })
-      .toBe('docking');
+      .poll(() => readPhases(page), { timeout: 15_000 })
+      .toContain('docking');
 
     // auto → diegetic.
     await page.keyboard.press('v');

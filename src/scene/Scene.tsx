@@ -322,6 +322,11 @@ export const Scene = (props: SceneProps): React.ReactElement => {
     ) {
       return;
     }
+    // A fast phase can begin and end between two looks from outside.
+    const phases: string[] = [sceneStore.getState().phase];
+    const stopRecording = sceneStore.subscribe((state, previous) => {
+      if (state.phase !== previous.phase) phases.push(state.phase);
+    });
     (window as unknown as Record<string, unknown>).__atelier = {
       parallaxOffset: () => parallaxStore.getState().offset,
       // Lets screenshots check the scene from the furthest head positions.
@@ -330,10 +335,12 @@ export const Scene = (props: SceneProps): React.ReactElement => {
       // P10-19: expose scene-store phase so e2e specs can wait on phase
       // transitions without racing the dock spring animation tick.
       scenePhase: () => sceneStore.getState().phase,
+      scenePhases: () => phases,
       activePanel: () => sceneStore.getState().activePanel,
       presentationMode: () => prefsStore.getState().presentationMode,
     };
     return () => {
+      stopRecording();
       delete (window as unknown as Record<string, unknown>).__atelier;
     };
   }, []);
