@@ -4,6 +4,11 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
+import { AdaptiveResolution } from '@/scene/AdaptiveResolution';
+import {
+  FULL_RESOLUTION,
+  type Resolution,
+} from '@/scene/adaptive-resolution';
 import { Camera } from '@/scene/Camera';
 import { Lamp } from '@/scene/Lamp';
 import { Room } from '@/scene/room/Room';
@@ -271,6 +276,13 @@ export const Scene = (props: SceneProps): React.ReactElement => {
     setEffectsDisabled(q === 'off');
   }, []);
 
+  // `?resolution=full` keeps screenshots sharp on machines that draw slowly.
+  const [resolution, setResolution] = useState<Resolution>(FULL_RESOLUTION);
+  const lowerResolution = (next: Resolution): void => {
+    const q = new URL(window.location.href).searchParams.get('resolution');
+    if (q !== 'full') setResolution(next);
+  };
+
   const webcamOptIn = usePrefsStore((s) => s.webcamOptIn);
   const deviceOrientationOptIn = usePrefsStore((s) => s.deviceOrientationOptIn);
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
@@ -339,7 +351,7 @@ export const Scene = (props: SceneProps): React.ReactElement => {
     <>
       <Canvas
         shadows="percentage"
-        dpr={[1, 2]}
+        dpr={resolution}
         gl={{
           antialias: true,
           alpha: false,
@@ -354,6 +366,7 @@ export const Scene = (props: SceneProps): React.ReactElement => {
         <color attach="background" args={[SURFACE_COLOR]} />
         <Suspense fallback={null}>
           <Camera />
+          <AdaptiveResolution onChange={lowerResolution} />
           <ResolvedSceneContent
             lampBulbRef={lampBulbRef}
             pageMeshRef={pageMeshRef}

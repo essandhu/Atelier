@@ -94,7 +94,7 @@ const parseArgs = (argv) => {
 const wait = (ms) => new Promise((r) => setTimeout(r, ms));
 
 const captureState = async (page, { baseURL, state, file }) => {
-  const url = `${baseURL}/?time=${state}&effects=off`;
+  const url = `${baseURL}/?time=${state}&effects=off&resolution=full`;
   console.log(`[capture] ${state} → ${url}`);
   // First page hit under Next.js dev can take ~30–60 s to compile; accept
   // that cost on the first state and rely on the intro fixture below so

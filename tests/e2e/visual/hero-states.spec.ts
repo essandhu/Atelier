@@ -30,7 +30,7 @@ for (const state of STATES) {
       !ENABLED || !HAS_BASELINE,
       'visual regression disabled — set ATELIER_VISUAL_REGRESSION=1 and commit baselines',
     );
-    await page.goto(`/?time=${state}`);
+    await page.goto(`/?time=${state}&resolution=full`);
     const wrapper = page.getByTestId('scene-canvas');
     await expect(wrapper).toBeAttached({ timeout: 10_000 });
     await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 10_000 });
