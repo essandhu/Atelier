@@ -36,6 +36,8 @@ PR otherwise.
   by `scripts/blender/room.py`. See `scripts/bake-lightmaps.md`.
 - `models/<object>.glb`: one file per interactive object, each built by a
   script in `scripts/blender/`.
+- `view/<state>.webp`: the blurred view outside the window, made from a CC0
+  panorama by `scripts/blender/window_view.py`.
 - `textures/<material>/`: small WebP maps made from CC0 scans by
   `scripts/blender/textures.py`. Sources are listed in `CREDITS.md`.
 

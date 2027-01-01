@@ -43,10 +43,10 @@ export const POSES: Record<DockableKind, ReadingPose> = {
 
   // Shifted left so the right-hand page, which carries the text, is centred.
   heroBook: {
-    position: onSightLine(0.6, -0.09),
+    position: onSightLine(0.55, -0.1),
     rotation: [FACE_UP_TO_CAMERA, 0, 0],
     surfaceNode: 'heroBook:page',
-    domSize: { w: 450, h: 589 },
+    domSize: { w: 450, h: 688 },
   },
 
   // Small object, so it comes closest. Portrait, like the card itself.

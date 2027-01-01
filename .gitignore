@@ -71,3 +71,4 @@ docs/
 # Blender working files written next to an exported model
 *.blend
 *.blend1
+__pycache__/

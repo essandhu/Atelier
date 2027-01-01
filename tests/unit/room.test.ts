@@ -18,7 +18,7 @@ const STATES: TimeOfDayState[] = ['morning', 'day', 'evening', 'night'];
 const PUBLIC = path.resolve(__dirname, '..', '..', 'public');
 
 describe('room layout', () => {
-  it('ships the room model and both light files for every time of day', () => {
+  it('ships the room model, both light files and the window view for every time of day', () => {
     expect(existsSync(path.join(PUBLIC, 'scene/room/room.glb'))).toBe(true);
     for (const state of STATES) {
       const { lightmap, environment } = presets[state];
@@ -26,6 +26,8 @@ describe('room layout', () => {
       expect(existsSync(path.join(PUBLIC, environment)), environment).toBe(
         true,
       );
+      const view = `scene/view/${state}.webp`;
+      expect(existsSync(path.join(PUBLIC, view)), view).toBe(true);
     }
   });
 

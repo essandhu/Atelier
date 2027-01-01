@@ -1,7 +1,7 @@
 // Pure-math unit tests for the camera-dock spring driver (§5.5).
 //
-// Spring model: critically-damped harmonic oscillator with τ (tau) ≈ 0.2 s
-// so that ~97% of the settle has occurred inside the §5.4
+// Spring model: critically-damped harmonic oscillator with τ (tau) = 0.15 s
+// so that ~95% of the way is covered inside the §5.4
 // `durations.cameraDock = 700 ms` window. Integrator is symplectic Euler
 // that splits a long frame into short steps, so the move takes the same real
 // time at any frame rate and a huge dt cannot explode the spring.
@@ -17,6 +17,7 @@
 
 import { describe, expect, it } from 'vitest';
 import {
+  hasArrived,
   step,
   makeInitialState,
   type DockState,
@@ -116,6 +117,19 @@ describe('camera-dock driver / step()', () => {
       expect(elapsed).toBeLessThanOrEqual(3000 + frameMs);
     },
   );
+
+  it('opens the page soon after the move, before it is fully at rest', () => {
+    let state = makeInitialState([-0.05, 0.84, 0.38], [0.28, 0.07, 0]);
+    const target = makeTarget([-0.1, 1.36, 1.67], [1.3, 0, 0]);
+    let elapsed = 0;
+    while (!hasArrived(state, target) && elapsed < 5000) {
+      state = step(state, 16, target, false, 'docking');
+      elapsed += 16;
+    }
+    expect(elapsed).toBeGreaterThan(700);
+    expect(elapsed).toBeLessThan(1100);
+    expect(state.settled).toBe(false);
+  });
 
   it('reduced-motion path snaps to target in one step and marks settled', () => {
     const state = makeInitialState(HOME_POSITION, HOME_ROTATION);

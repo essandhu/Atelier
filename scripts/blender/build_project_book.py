@@ -17,6 +17,7 @@ three.js axes: X spine length .20, Y thickness .022, Z page width .16, spine at
 import bpy, bmesh, math, os, sys  # bpy first: it provides bmesh
 import numpy as np
 from mathutils import Quaternion
+from book_parts import image, mat, noise, page_edges, srgb
 
 OUT = sys.argv[-1]
 bpy.ops.wm.read_factory_settings(use_empty=True)
@@ -30,78 +31,27 @@ rng = np.random.default_rng(7)
 
 
 # --- textures -------------------------------------------------------------------
-def image(name, arr, data=False):
-    h, w = arr.shape[:2]
-    im = bpy.data.images.new(name, w, h, alpha=False)
-    if data: im.colorspace_settings.name = 'Non-Color'
-    px = np.ones((h, w, 4), np.float32); px[..., :3] = np.clip(arr, 0, 1)
-    im.pixels.foreach_set(px.ravel()); im.pack()
-    return im
-
-
-def normal(h, s):
-    gx = (np.roll(h, -1, 1) - np.roll(h, 1, 1)) * s; gy = (np.roll(h, -1, 0) - np.roll(h, 1, 0)) * s
-    n = np.dstack([-gx, -gy, np.ones_like(h)]); n /= np.linalg.norm(n, axis=2, keepdims=True)
-    return n * .5 + .5
-
-
-def noise(n, sx, sy):
-    """Tiling noise with features about sx by sy pixels."""
-    fx, fy = np.meshgrid(np.fft.fftfreq(n), np.fft.fftfreq(n))
-    a = np.fft.ifft2(np.fft.fft2(rng.standard_normal((n, n))) * np.exp(-2 * np.pi ** 2 * ((fx * sx) ** 2 + (fy * sy) ** 2))).real
-    return a / a.std()
-
-
-srgb = lambda c: np.where(c <= .0031308, c * 12.92, 1.055 * np.clip(c, 0, 1) ** (1 / 2.4) - .055)
-
-
-def page_edges(n=1024):
-    """The cut edge of a block of pages: thin uneven sheets, in sections."""
-    rows = np.arange(n)
-    sheet = np.interp(rows, np.sort(rng.uniform(0, n, 190)), rng.random(190))
-    gaps = np.zeros(n); gaps[rng.integers(0, n, 70)] = rng.uniform(.3, 1, 70)
-    for c in np.linspace(0, n, 12)[1:-1]: gaps[int(c + rng.integers(-9, 9))] = 1.3
-    gaps = gaps + .4 * (np.roll(gaps, 1) + np.roll(gaps, -1))
-    drift = noise(n, 160, 3) * .5 + noise(n, 30, 1.2) * .35
-    h = sheet[:, None] * .6 - gaps[:, None] + drift * .22
-    tone = np.clip(.9 + .07 * sheet[:, None] - .34 * np.clip(gaps, 0, 1.3)[:, None] + .035 * drift + .03 * noise(n, 120, 120), .3, 1)
-    return srgb(np.array([.74, .64, .47]) * tone[..., None]), normal(h, .9)
-
-
 def marbled(n=1024):
     """Combed marbled endpaper: rows of small arches in quiet, close tones.
 
     It sits beside the text a visitor is reading, so it must not compete. It is
     stored in greys and the site tints it per book."""
     y, x = np.mgrid[0:n, 0:n] / n
-    wander = .0035 * noise(n, 50, 50) + .0016 * noise(n, 16, 16)
-    column = x * 26 + .12 * noise(n, 90, 90)
+    wander = .0035 * noise(rng, n, 50, 50) + .0016 * noise(rng, n, 16, 16)
+    column = x * 26 + .12 * noise(rng, n, 90, 90)
     arch = .026 * np.abs(np.sin(np.pi * column)) ** .8
     v = (y + arch + wander) * 34
     row = np.floor(v).astype(int) % 34; f = v % 1
     inks = np.array([.60, .82, .70, .90, .64, .78, .95, .58, .86, .72])
     a, b = inks[row % 10], inks[((row + 1) % 34) % 10]
     mix = np.clip((f - .82) / .18, 0, 1); mix = mix * mix * (3 - 2 * mix)
-    tone = a * (1 - mix) + b * mix + .012 * noise(n, 1, 1)
+    tone = a * (1 - mix) + b * mix + .012 * noise(rng, n, 1, 1)
     return srgb(np.repeat(np.clip(tone, .05, 1)[..., None] * .8, 3, 2))
 
 
-edge_albedo, edge_normal = page_edges()
+edge_albedo, edge_normal = page_edges(rng)
 I_edge, I_edge_n = image('pageEdge', edge_albedo), image('pageEdgeNormal', edge_normal, True)
 I_marble = image('endpaper', marbled())
-
-
-def mat(name, albedo, nrm=None, rough=.9):
-    m = bpy.data.materials.new(name); m.use_nodes = True; t = m.node_tree
-    p = next(n for n in t.nodes if n.type == 'BSDF_PRINCIPLED')
-    def tex(i): n = t.nodes.new('ShaderNodeTexImage'); n.image = i; return n
-    if isinstance(albedo, tuple): p.inputs['Base Color'].default_value = (*albedo, 1)
-    else: t.links.new(tex(albedo).outputs[0], p.inputs['Base Color'])
-    p.inputs['Roughness'].default_value = rough
-    if nrm:
-        q = t.nodes.new('ShaderNodeNormalMap'); t.links.new(tex(nrm).outputs[0], q.inputs['Color']); t.links.new(q.outputs[0], p.inputs['Normal'])
-    m.use_backface_culling = False
-    return m
 
 
 M_binding = mat('binding', (.12, .1, .09), rough=.8)

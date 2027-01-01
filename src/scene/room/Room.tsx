@@ -5,12 +5,15 @@ import { useGLTF, useTexture } from '@react-three/drei';
 import * as THREE from 'three';
 import { DRACO_DECODER_PATH } from '@/asset/useSceneModel';
 import { ModelBoundary } from '@/asset/ModelBoundary';
+import { useResolvedTimeOfDay } from '@/store/time-of-day-store';
+import { presets } from '@/time-of-day/presets';
 import { useLightmap } from '@/scene/lighting/Lightmaps';
 import {
   BACK_WALL_Z,
   BOOKSHELF,
   DESK,
   DESK_TOP_Y,
+  LAMP_COLOR,
   WALL_HEIGHT,
 } from '@/scene/room/layout';
 
@@ -33,6 +36,18 @@ const WALNUT = {
   normalMap: '/scene/textures/walnut/normal.webp',
   armMap: '/scene/textures/walnut/arm.webp',
 };
+// The desk mat and the curtains. Their colour comes from the model, so they
+// only need relief and gloss.
+const LEATHER = {
+  normalMap: '/scene/textures/leather/normal.webp',
+  detailMap: '/scene/textures/leather/detail.webp',
+};
+const LINEN = {
+  normalMap: '/scene/textures/cloth/normal.webp',
+  detailMap: '/scene/textures/cloth/detail.webp',
+};
+// Light from the bulb on the white inside of the lampshade.
+const SHADE_GLOW = 0.08;
 const WALNUT_RELIEF = 1.4;
 // Oil leaves a softer sheen than varnish. A full-strength reflection of the
 // window greys the wood at midday.
@@ -52,12 +67,19 @@ const asTilingMap = (texture: THREE.Texture, colour = false): void => {
 const RoomModel = (): React.ReactElement => {
   const { scene } = useGLTF(ROOM_MODEL, DRACO_DECODER_PATH);
   const walnut = useTexture(WALNUT);
+  const leather = useTexture(LEATHER);
+  const linen = useTexture(LINEN);
   const baked = useLightmap();
+  const glow = presets[useResolvedTimeOfDay()].lampEmissionStrength;
 
   const { root, materials } = useMemo(() => {
     asTilingMap(walnut.map, true);
     asTilingMap(walnut.normalMap);
     asTilingMap(walnut.armMap);
+    for (const scan of [leather, linen]) {
+      asTilingMap(scan.normalMap);
+      asTilingMap(scan.detailMap);
+    }
     const materials = new Map<string, THREE.MeshStandardMaterial>();
     const root = scene.clone();
     root.traverse((node) => {
@@ -77,6 +99,15 @@ const RoomModel = (): React.ReactElement => {
           material.roughness = 1;
           material.envMapIntensity = WALNUT_REFLECTION;
         }
+        const scan = { leather, linen }[source.name];
+        if (scan) {
+          material.normalMap = scan.normalMap;
+          material.normalScale.set(1, -1);
+          // Roughness is read from the green channel, where the scan keeps it.
+          material.roughnessMap = scan.detailMap;
+          material.roughness = 1;
+        }
+        if (source.name === 'enamel') material.emissive.set(LAMP_COLOR);
         material.onBeforeCompile = (shader) => {
           if (!material!.lightMap) return;
           shader.fragmentShader = withoutEnvironmentDiffuse(
@@ -90,7 +121,15 @@ const RoomModel = (): React.ReactElement => {
       node.material = material;
     });
     return { root, materials: [...materials.values()] };
-  }, [scene, walnut]);
+  }, [scene, walnut, leather, linen]);
+
+  useEffect(() => {
+    for (const material of materials) {
+      if (material.name === 'enamel') {
+        material.emissiveIntensity = glow * SHADE_GLOW;
+      }
+    }
+  }, [glow, materials]);
 
   useEffect(() => {
     for (const material of materials) {
@@ -138,7 +177,7 @@ const RoomPlaceholder = (): React.ReactElement => (
   </group>
 );
 
-/** Desk, walls, window frame and bookshelf: everything that never moves. */
+/** Desk, lamp, walls, window frame, curtains and shelves: all that never moves. */
 export const Room = (): React.ReactElement => (
   <ModelBoundary fallback={<RoomPlaceholder />}>
     <RoomModel />
@@ -146,4 +185,6 @@ export const Room = (): React.ReactElement => (
 );
 
 useGLTF.preload(ROOM_MODEL, DRACO_DECODER_PATH);
-useTexture.preload(Object.values(WALNUT));
+for (const maps of [WALNUT, LEATHER, LINEN]) {
+  useTexture.preload(Object.values(maps));
+}

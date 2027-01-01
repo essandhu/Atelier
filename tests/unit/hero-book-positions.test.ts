@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import draco3d from 'draco3dgltf';
 import * as THREE from 'three';
 import { INTERACTIVE_ASSET_CONTRACTS } from '@/asset/interactive-asset-contract';
 import { DESK_TOP_Y } from '@/scene/room/layout';
@@ -6,6 +9,7 @@ import {
   HERO_BOOK_POSITION,
   HERO_BOOK_ROTATION,
   HERO_BOOK_SIZE,
+  HERO_PAGE,
   HERO_PAGE_FAN_RAD,
 } from '@/scene/hero-book/positions';
 
@@ -14,6 +18,23 @@ import {
  * tilted towards the viewer.
  */
 describe('hero-book anchors (P10-09)', () => {
+  it('lays the text where the model marks its right page', async () => {
+    const io = new NodeIO()
+      .registerExtensions(ALL_EXTENSIONS)
+      .registerDependencies({
+        'draco3d.decoder': await draco3d.createDecoderModule(),
+      });
+    const document = await io.read('public/scene/models/heroBook.glb');
+    const marker = document
+      .getRoot()
+      .listNodes()
+      .find((node) => node.getName() === 'heroBook:page');
+    const at = marker?.getWorldTranslation() ?? [];
+    HERO_PAGE.centre.forEach((value, axis) => {
+      expect(at[axis]).toBeCloseTo(value, 3);
+    });
+  });
+
   it('sits at the agreed anchor, front and centre', () => {
     expect(HERO_BOOK_POSITION).toEqual([-0.05, 0.84, 0.38]);
   });

@@ -31,6 +31,7 @@ describe('binding textures', () => {
     for (const material of ['walnut', 'cloth', 'leather']) {
       expect(credits).toContain(`public/scene/textures/${material}/`);
     }
+    expect(credits).toContain('public/scene/view/');
   });
 });
 

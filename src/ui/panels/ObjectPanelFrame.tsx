@@ -138,6 +138,8 @@ export const ObjectPanelFrame = ({
         scrollbarColor: 'rgb(var(--panel-ink-rgb) / 0.5) transparent',
         padding: '1.5rem 1.75rem',
         backgroundColor: PAPER,
+        // Lets the page fade into the object around it, without a hard edge.
+        boxShadow: `0 0 14px 4px ${PAPER}`,
         color: 'var(--color-ink)',
         outline: 'none',
         textAlign: 'left',

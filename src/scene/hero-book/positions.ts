@@ -1,3 +1,5 @@
+import { BOOK_REST } from '@/scene/room/layout';
+
 /**
  * Hero-book world-space anchors.
  *
@@ -13,29 +15,27 @@
  * world-space lookups).
  */
 
-// (x, y, z) in metres. Front and centre, raised on a low rest.
-export const HERO_BOOK_POSITION: [number, number, number] = [-0.05, 0.84, 0.38];
-
-// Euler (XYZ, radians). Tilted 16 degrees towards the viewer so the pages
-// face the camera, with a slight turn so it reads as placed by hand.
-export const HERO_BOOK_ROTATION: [number, number, number] = [
-  (16 * Math.PI) / 180,
-  (4 * Math.PI) / 180,
-  0,
-];
-
-// The wedge under the book, in the book's own frame.
-export const BOOK_REST: {
-  offset: [number, number, number];
-  size: [number, number, number];
-} = { offset: [0, -0.0245, -0.05], size: [0.3, 0.035, 0.16] };
+// Front and centre, tilted towards the viewer so the pages face the camera,
+// with a slight turn so it reads as placed by hand. Shared with the room model,
+// which holds the rest underneath.
+export const HERO_BOOK_POSITION = BOOK_REST.position;
+export const HERO_BOOK_ROTATION = BOOK_REST.rotation;
 
 // Open-book footprint: (spreadWidth, coverThickness, pageDepth).
 // With `SPINE_ALONG_Y` the spine is the thin local-Y dimension; the
 // two pages fan symmetrically along local X from the spine centre.
 export const HERO_BOOK_SIZE: [number, number, number] = [0.44, 0.008, 0.29];
 
-// Page-fan tilt off the desk plane (radians). ~10° reads as an open
+// The flat part of the right page, where text to read goes. heroBook.glb marks
+// its centre with the node `heroBook:page`.
+export const HERO_PAGE: {
+  centre: [number, number, number];
+  /** How far the page falls towards its outer edge, in radians. */
+  slope: number;
+  width: number;
+} = { centre: [0.11625, 0.01403, 0], slope: 0.0192, width: 0.178 };
+
+// Page-fan tilt of the placeholder off the desk plane (radians). ~10° reads as an open
 // book rather than a closed hardcover laid flat.
 export const HERO_PAGE_FAN_RAD = (10 * Math.PI) / 180;
 
