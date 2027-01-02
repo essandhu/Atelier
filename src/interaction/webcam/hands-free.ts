@@ -124,7 +124,9 @@ export const createHandsFree = () => {
 
   /** `t` in seconds. `pointer` is null while no face is seen. */
   return (pointer: Pointer | null, place: Place, t: number): HandsFreeResult => {
-    const dt = Math.min(0.25, Math.max(0, t - lastT));
+    const sinceLast = Math.max(0, t - lastT);
+    // One picture counts for half a second of holding still at most.
+    const dt = Math.min(0.5, sinceLast);
     lastT = t;
     const key = place.kind === 'page' ? `page ${place.id}` : place.kind;
     if (key !== placeKey) begin(key, t);
@@ -142,7 +144,9 @@ export const createHandsFree = () => {
     }
     const moved = last ? Math.hypot(pointer.x - last.x, pointer.y - last.y) : 0;
     last = pointer;
-    if (dt > 0) speed += (moved / dt - speed) * Math.min(1, dt * 8);
+    if (sinceLast > 0) {
+      speed += (moved / sinceLast - speed) * Math.min(1, sinceLast * 8);
+    }
     if (place.kind === 'busy') return NOTHING;
 
     const before = chosen;

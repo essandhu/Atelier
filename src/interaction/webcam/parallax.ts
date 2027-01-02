@@ -155,6 +155,11 @@ const map = (f: (key: (typeof KEYS)[number]) => number): HeadReading => ({
 export const SETTLE_S = 0.7;
 /** A face gone this long may come back in another seat, so it starts over. */
 export const FORGET_S = 1.5;
+/**
+ * A slow computer looks about once a second, and misses a picture or two when
+ * the head turns fast. That alone is not long gone.
+ */
+export const FORGET_PICTURES = 5;
 // People sink into their chair. Close to rest, "rest" follows them slowly.
 const DRIFT_S = 25;
 const DRIFT_RANGE_CM = 2;
@@ -173,6 +178,7 @@ export const createHeadFollower = () => {
   let since = 0;
   let lastSeen = 0;
   let lostSince: number | null = null;
+  let missed = 0;
 
   const startOver = (t: number): void => {
     rest = null;
@@ -192,13 +198,19 @@ export const createHeadFollower = () => {
   return (reading: HeadReading | null, t: number): HeadUpdate | null => {
     if (!reading) {
       lostSince ??= t;
+      missed += 1;
       return null;
     }
     // Only pictures without a face count: a slow computer just sends fewer.
-    if (!filters || (lostSince !== null && t - lostSince > FORGET_S)) {
+    const isForgotten =
+      lostSince !== null &&
+      t - lostSince > FORGET_S &&
+      missed >= FORGET_PICTURES;
+    if (!filters || isForgotten) {
       startOver(t);
     }
     lostSince = null;
+    missed = 0;
     const dt = Math.min(0.2, Math.max(0, t - lastSeen));
     lastSeen = t;
     const head = map((k) => applyOneEuro(reading[k], filters![k], t, SMOOTHING));

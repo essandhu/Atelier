@@ -3,6 +3,7 @@ import {
   applyOneEuro,
   createHeadFollower,
   DEAD_ZONE_CM,
+  FORGET_PICTURES,
   FORGET_S,
   headToOffset,
   headToPointer,
@@ -108,7 +109,7 @@ describe('createHeadFollower', () => {
     const t = settle(follow);
     expect(follow(null, t)).toBeNull();
     expect(follow(at({ x: 9 }), t + 0.3)?.pointer).not.toBeNull();
-    follow(null, t + 1);
+    for (let i = 0; i < FORGET_PICTURES; i += 1) follow(null, t + 1 + i / 30);
     const back = follow(at({ x: 9 }), t + 1 + FORGET_S + 0.1);
     expect(back?.pointer).toBeNull();
   });
@@ -117,6 +118,15 @@ describe('createHeadFollower', () => {
     const follow = createHeadFollower();
     const t = settle(follow);
     const update = follow(at({ x: 9 }), t + FORGET_S * 2);
+    expect(update?.pointer?.x).toBeGreaterThan(0.5);
+  });
+
+  it('keeps it when a slow computer loses a quick turn of the head', () => {
+    const follow = createHeadFollower();
+    const t = settle(follow);
+    follow(null, t + 1);
+    follow(null, t + 2);
+    const update = follow(at({ x: 9 }), t + 3);
     expect(update?.pointer?.x).toBeGreaterThan(0.5);
   });
 });
