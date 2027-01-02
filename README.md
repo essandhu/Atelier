@@ -33,6 +33,8 @@ pnpm dev
 
 Open http://localhost:3000/. The live GitHub activity pulls your real 90-day contribution total from the server; switch to fixture mode with `NEXT_PUBLIC_GITHUB_MODE=fixture` for a deterministic snapshot.
 
+Project pages show when the linked repository was last updated, its main languages and its stars. Those come from GitHub with the activity data and refresh hourly. Everything else in `src/content/**` is written by hand.
+
 Force a specific time-of-day state for QA: `http://localhost:3000/?time=morning` (or `day`, `evening`, `night`).
 
 ### Scripts

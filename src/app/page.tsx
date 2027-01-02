@@ -4,7 +4,11 @@ import {
   loadFixtureSnapshot,
 } from '@/data/github/client';
 import type { GithubSnapshot } from '@/data/github/types';
-import { loadProfile, loadProjects } from '@/data/loaders/projects';
+import {
+  loadProfile,
+  loadProjects,
+  withRepositoryFacts,
+} from '@/data/loaders/projects';
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
 import { Scene } from '@/scene/Scene';
@@ -26,11 +30,11 @@ const safeFetch = async (
 
 const HomePage = async (): Promise<React.ReactElement> => {
   const profile = loadProfile();
-  const projects = loadProjects();
   const githubSnapshot =
     env.NEXT_PUBLIC_GITHUB_MODE === 'fixture'
       ? await loadFixtureSnapshot()
       : await safeFetch(profile.githubUsername);
+  const projects = withRepositoryFacts(loadProjects(), githubSnapshot);
 
   return (
     <main className="min-h-[100dvh]">

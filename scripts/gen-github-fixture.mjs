@@ -89,6 +89,25 @@ const snapshot = {
   avatarUrl: 'https://avatars.githubusercontent.com/octocat?size=460',
   topRepo: { nameWithOwner: 'octocat/atelier', stars: 321 },
   publicRepos: REPOS.length,
+  // Two of the projects on the desk: one with every fact, one without stars.
+  repositories: [
+    {
+      nameWithOwner: 'essandhu/Atelier',
+      updatedAt: '2026-03-28T09:00:00.000Z',
+      languages: [
+        { name: 'TypeScript', percent: 84 },
+        { name: 'Python', percent: 11 },
+        { name: 'CSS', percent: 3 },
+      ],
+      stars: 12,
+    },
+    {
+      nameWithOwner: 'essandhu/artisan',
+      updatedAt: '2026-02-11T09:00:00.000Z',
+      languages: [{ name: 'TypeScript', percent: 100 }],
+      stars: 0,
+    },
+  ],
 };
 
 writeFileSync(OUT, JSON.stringify(snapshot, null, 2) + '\n');

@@ -1,7 +1,9 @@
 'use client';
 
+import { Fragment } from 'react';
 import type { Project } from '@/content/projects/schemas';
 import { PanelFrame } from '@/ui/panels/PanelFrame';
+import { describeRepository } from '@/ui/repository-facts';
 
 export interface ProjectPanelProps {
   project: Project;
@@ -43,6 +45,7 @@ export const ProjectPanel = ({
   project,
   onClose,
 }: ProjectPanelProps): React.ReactElement => {
+  const facts = project.github ? describeRepository(project.github) : [];
   const titleId = `project-panel-${project.id}-title`;
 
   return (
@@ -140,6 +143,29 @@ export const ProjectPanel = ({
                 </figure>
               ))}
             </div>
+          </Section>
+        ) : null}
+
+        {facts.length > 0 ? (
+          <Section label="On GitHub">
+            <dl
+              data-testid="repository-facts"
+              style={{
+                display: 'grid',
+                gridTemplateColumns: 'max-content 1fr',
+                columnGap: '1rem',
+                margin: 0,
+              }}
+            >
+              {facts.map(({ label, value }) => (
+                <Fragment key={label}>
+                  <dt style={{ color: 'rgb(var(--panel-ink-rgb) / 0.74)' }}>
+                    {label}
+                  </dt>
+                  <dd style={{ margin: 0 }}>{value}</dd>
+                </Fragment>
+              ))}
+            </dl>
           </Section>
         ) : null}
 

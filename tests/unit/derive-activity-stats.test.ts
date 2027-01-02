@@ -35,6 +35,7 @@ const snapshot = (
   events: [],
   topRepo: null,
   publicRepos: 0,
+  repositories: [],
   ...overrides,
 });
 

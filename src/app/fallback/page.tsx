@@ -4,6 +4,7 @@ import {
   loadProfile,
   loadProjects,
   loadSkills,
+  withRepositoryFacts,
 } from '@/data/loaders/projects';
 import {
   fetchGithubSnapshot,
@@ -15,18 +16,20 @@ import {
   education,
   type Credential,
 } from '@/content/education';
+import type { GithubSnapshot } from '@/data/github/types';
 import type { Project } from '@/content/projects/schemas';
 import { groupSkills } from '@/content/skills/grouping';
 import { env } from '@/lib/env';
 import { logger } from '@/lib/logger';
+import { describeRepository } from '@/ui/repository-facts';
 
-const fetchTotal = async (username: string): Promise<number | null> => {
+const fetchSnapshot = async (
+  username: string,
+): Promise<GithubSnapshot | null> => {
   try {
-    const snapshot =
-      env.NEXT_PUBLIC_GITHUB_MODE === 'fixture'
-        ? await loadFixtureSnapshot()
-        : await fetchGithubSnapshot(username);
-    return snapshot.contributions.reduce((sum, day) => sum + day.count, 0);
+    return env.NEXT_PUBLIC_GITHUB_MODE === 'fixture'
+      ? await loadFixtureSnapshot()
+      : await fetchGithubSnapshot(username);
   } catch (err) {
     if (err instanceof GithubFetchError) return null;
     throw err;
@@ -63,6 +66,16 @@ const renderProjectItem = (project: Project): React.ReactElement => {
             </li>
           ))}
         </ul>
+      )}
+      {project.github && (
+        <dl className="mt-3 flex flex-wrap gap-x-6 gap-y-1 text-sm">
+          {describeRepository(project.github).map(({ label, value }) => (
+            <div key={label} className="flex gap-2">
+              <dt className="opacity-70">{label}</dt>
+              <dd>{value}</dd>
+            </div>
+          ))}
+        </dl>
       )}
       {project.links.length > 0 && (
         <ul className="mt-3 flex flex-wrap gap-4 text-sm">
@@ -110,10 +123,12 @@ const renderCredentials = (
 
 const FallbackPage = async (): Promise<React.ReactElement> => {
   const profile = loadProfile();
-  const projects = loadProjects();
   const skills = loadSkills();
   const experience = loadExperience();
-  const total = await fetchTotal(profile.githubUsername);
+  const snapshot = await fetchSnapshot(profile.githubUsername);
+  const projects = withRepositoryFacts(loadProjects(), snapshot);
+  const total =
+    snapshot?.contributions.reduce((sum, day) => sum + day.count, 0) ?? null;
 
   logger.info({ page: 'fallback' }, 'fallback_viewed');
 

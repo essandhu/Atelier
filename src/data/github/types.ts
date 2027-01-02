@@ -13,6 +13,17 @@ export interface ActivityEvent {
   url: string;
 }
 
+// What GitHub knows about a project's repository. Everything else on a project
+// page is written by hand in `src/content/projects`.
+export interface RepositoryFacts {
+  nameWithOwner: string;
+  // The newest commit on the main branch.
+  updatedAt: string | null;
+  // Largest first, as whole percentages of the code.
+  languages: Array<{ name: string; percent: number }>;
+  stars: number;
+}
+
 export interface GithubSnapshot {
   fetchedAt: string;
   username: string;
@@ -32,6 +43,8 @@ export interface GithubSnapshot {
   // `UserActivityResponse.user.repositories.totalCount`, not from
   // `nodes.length` (which is capped by pagination).
   publicRepos: number;
+  // The owner's public repositories. Empty when GitHub could not be asked.
+  repositories: RepositoryFacts[];
 }
 
 // Derived stats displayed on the wall pinboard (§5.11). Computed by a
@@ -101,5 +114,23 @@ export interface UserActivityResponse {
     // is capped by the paginated `first: N` request. `publicRepos` on
     // ActivityStats reads from `totalCount`, not `nodes.length`.
     repositories: { totalCount: number; nodes: RepositoryNode[] };
+  } | null;
+}
+
+export interface UserRepositoriesResponse {
+  user: {
+    repositories: {
+      nodes: Array<{
+        nameWithOwner: string;
+        stargazerCount: number;
+        pushedAt: string | null;
+        // An empty repository has no main branch yet.
+        defaultBranchRef: { target: { committedDate?: string } | null } | null;
+        languages: {
+          totalSize: number;
+          edges: Array<{ size: number; node: { name: string } }>;
+        };
+      }>;
+    };
   } | null;
 }

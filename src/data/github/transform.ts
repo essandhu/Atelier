@@ -3,9 +3,11 @@ import type {
   ActivityStats,
   ContributionDay,
   GithubSnapshot,
+  RepositoryFacts,
   RepositoryNode,
   UserActivityResponse,
   UserContributionsResponse,
+  UserRepositoriesResponse,
 } from '@/data/github/types';
 
 const DAY_MS = 24 * 60 * 60 * 1000;
@@ -142,6 +144,41 @@ export const selectTopRepo = (
 export const selectPublicRepoCount = (
   resp: UserActivityResponse,
 ): number => resp.user?.repositories.totalCount ?? 0;
+
+// Languages under this share of the code say little about a project.
+const MIN_LANGUAGE_PERCENT = 2;
+const MAX_LANGUAGES = 3;
+
+export const toRepositoryFacts = (
+  resp: UserRepositoriesResponse,
+): RepositoryFacts[] =>
+  (resp.user?.repositories.nodes ?? []).map((repo) => ({
+    nameWithOwner: repo.nameWithOwner,
+    updatedAt: repo.defaultBranchRef?.target?.committedDate ?? repo.pushedAt,
+    languages: repo.languages.edges
+      .map(({ size, node }) => ({
+        name: node.name,
+        percent: Math.round((size / repo.languages.totalSize) * 100),
+      }))
+      .filter(({ percent }) => percent >= MIN_LANGUAGE_PERCENT)
+      .slice(0, MAX_LANGUAGES),
+    stars: repo.stargazerCount,
+  }));
+
+const REPOSITORY_LINK = /^https:\/\/github\.com\/([^/]+\/[^/]+?)(?:\.git)?\/?$/i;
+
+/** The facts of the repository that a project links to, if it links to one. */
+export const findRepositoryFacts = (
+  links: ReadonlyArray<{ href: string }>,
+  repositories: readonly RepositoryFacts[],
+): RepositoryFacts | undefined => {
+  const linked = links.flatMap(
+    ({ href }) => REPOSITORY_LINK.exec(href)?.[1].toLowerCase() ?? [],
+  );
+  return repositories.find((repo) =>
+    linked.includes(repo.nameWithOwner.toLowerCase()),
+  );
+};
 
 // Pure transform (architecture §5.3). Computed entirely from a
 // GithubSnapshot — no network I/O, no clock reads, no Date.now(). The
