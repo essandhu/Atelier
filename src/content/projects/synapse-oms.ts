@@ -28,6 +28,7 @@ export const synapseOmsProject: Project = {
   pictures: {
     demo: {
       video: '/projects/synapse-oms/demo',
+      card: '/projects/synapse-oms/card',
       src: '/projects/synapse-oms/demo.webp',
       width: 1200,
       height: 960,

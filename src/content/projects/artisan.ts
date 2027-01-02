@@ -27,6 +27,7 @@ export const artisanProject: Project = {
   pictures: {
     demo: {
       video: '/projects/artisan/demo',
+      card: '/projects/artisan/card',
       src: '/projects/artisan/demo.webp',
       width: 1200,
       height: 960,

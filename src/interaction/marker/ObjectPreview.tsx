@@ -12,8 +12,10 @@ const REST_MS = 350;
 const CRAMPED = '(max-width: 640px), (max-height: 560px)';
 
 /**
- * The demo of a project, small, above its name. It plays as long as the book is
- * pointed out, and stays a still for visitors who asked for less motion or data.
+ * The demo of a project, small, above its name. It is too small to read, so it
+ * shows the whole window where the clip in the book moves in. It plays as long as
+ * the book is pointed out, and stays a still for visitors who asked for less
+ * motion or data.
  */
 export const ObjectPreview = ({
   demo,
@@ -32,11 +34,11 @@ export const ObjectPreview = ({
   }, [reducedMotion]);
 
   if (isCramped) return null;
-  const { width, height, src, video } = demo;
+  const { width, height, card } = demo;
   return (
     <div className="object-preview" data-testid="object-preview">
       {/* eslint-disable-next-line @next/next/no-img-element */}
-      <img src={src} width={width} height={height} alt="" />
+      <img src={`${card}.webp`} width={width} height={height} alt="" />
       {hasRested && !reducedMotion ? (
         <video
           autoPlay
@@ -48,8 +50,8 @@ export const ObjectPreview = ({
           data-playing={isPlaying}
           onPlaying={() => setIsPlaying(true)}
         >
-          <source src={`${video}.mp4`} type="video/mp4" />
-          <source src={`${video}.webm`} type="video/webm" />
+          <source src={`${card}.mp4`} type="video/mp4" />
+          <source src={`${card}.webm`} type="video/webm" />
         </video>
       ) : null}
     </div>

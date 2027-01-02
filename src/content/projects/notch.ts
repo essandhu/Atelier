@@ -27,6 +27,7 @@ export const notchProject: Project = {
   pictures: {
     demo: {
       video: '/projects/notch/demo',
+      card: '/projects/notch/card',
       src: '/projects/notch/demo.webp',
       width: 1200,
       height: 960,

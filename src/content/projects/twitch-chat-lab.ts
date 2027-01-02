@@ -27,6 +27,7 @@ export const twitchChatLabProject: Project = {
   pictures: {
     demo: {
       video: '/projects/twitch-chat-lab/demo',
+      card: '/projects/twitch-chat-lab/card',
       src: '/projects/twitch-chat-lab/demo.webp',
       width: 1200,
       height: 960,

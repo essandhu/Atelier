@@ -14,10 +14,11 @@ export type Picture = z.infer<typeof Picture>;
 
 /**
  * Pictures that turn a project's page into a short book. `demo.video` is a
- * path without its ending: an .mp4 and a .webm have to be there.
+ * path without its ending: an .mp4 and a .webm have to be there. `demo.card` is
+ * the same for a small one that always shows the whole window, with a .webp.
  */
 const Pictures = z.object({
-  demo: Picture.extend({ video: z.string() }),
+  demo: Picture.extend({ video: z.string(), card: z.string() }),
   how: z.tuple([Picture, Picture]),
   outcome: Picture.optional(),
 });

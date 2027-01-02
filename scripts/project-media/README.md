@@ -10,11 +10,18 @@ they can be read on a page:
    browser page, `terminal.mjs` shows a command line with its real output.
 2. `make_video.py` cuts the frames to one clip with a moving camera, as
    `demo.mp4`, `demo.webm` and the still `demo.webp`.
-3. `crop_stills.py` cuts the stills to the part that matters.
+3. The same with `--card` makes the small clip that plays above the book on the
+   desk, as `card.mp4`, `card.webm` and `card.webp`. It always shows the whole
+   window, so that a visitor sees at once what kind of app it is, and starts at
+   the still. `card` in `<id>.json` picks the stretches to play, such as those
+   without a command line, which says little at that size.
+4. `crop_stills.py` cuts the stills to the part that matters.
 
 `<id>.json` holds the camera's moves and the crops, in shares of the picture,
-and with `wait` a stretch of waiting to cut out, in seconds. Keep a clip under
-about 2 MB. It is only loaded when its book opens.
+with `wait` a stretch of waiting to cut out, and with `fades` the moments to fade
+over to another page, in seconds. Keep a clip under
+about 2 MB. It is only loaded when its book opens, and a card when
+its book is pointed out.
 
 The first lines of a recorder say what to give it. All need Playwright, Pillow
 and ffmpeg. For example:
@@ -22,6 +29,7 @@ and ffmpeg. For example:
 ```bash
 node scripts/project-media/sentinel.mjs ../Sentinel /tmp/sentinel
 python scripts/project-media/make_video.py /tmp/sentinel scripts/project-media/sentinel.json public/projects/sentinel/demo
+python scripts/project-media/make_video.py /tmp/sentinel scripts/project-media/sentinel.json public/projects/sentinel/card --card
 python scripts/project-media/crop_stills.py /tmp/sentinel scripts/project-media/sentinel.json public/projects/sentinel
 ```
 
@@ -42,11 +50,13 @@ caption where a visitor could think otherwise.
 ## Atelier
 
 The clip comes from `scripts/capture-showcase.mjs`, which also takes the
-pictures in the README:
+pictures in the README. It stays on the desk and opens no project's book, because
+it would look like that project's own demo:
 
 ```bash
 node scripts/capture-showcase.mjs --url=https://www.ericksandhu.dev --clip=/tmp/atelier
 python scripts/project-media/make_video.py /tmp/atelier scripts/project-media/atelier.json public/projects/atelier/demo
+python scripts/project-media/make_video.py /tmp/atelier scripts/project-media/atelier.json public/projects/atelier/card --card
 python scripts/project-media/atelier_stills.py <folder with the phone screens> public/projects/atelier
 ```
 

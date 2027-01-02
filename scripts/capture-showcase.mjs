@@ -118,7 +118,11 @@ const middleOf = async (target, below = 0) => {
 };
 
 /** Moves a page on by single frames and keeps a picture of each. */
-const createRecorder = async (page, dir, { fps = FPS, type = 'png' } = {}) => {
+const createRecorder = async (
+  page,
+  dir,
+  { fps = FPS, type = 'png', from = 0 } = {},
+) => {
   await page.evaluate(() => {
     const pointer = document.createElement('div');
     pointer.id = 'capture-pointer';
@@ -131,7 +135,7 @@ const createRecorder = async (page, dir, { fps = FPS, type = 'png' } = {}) => {
   // Far enough ahead that the page's clock has not passed it on arrival.
   const now = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(now + 20_000);
-  let count = 0;
+  let count = from;
   let at = [0, 0];
 
   const movePointer = async (x, y) => {
@@ -191,6 +195,8 @@ const createRecorder = async (page, dir, { fps = FPS, type = 'png' } = {}) => {
       }
     },
     click: () => page.mouse.click(...at),
+    press: () => page.mouse.down(),
+    release: () => page.mouse.up(),
   };
 };
 
@@ -246,55 +252,67 @@ const recordDemo = async (browser) => {
   );
 };
 
-/** The clip in Atelier's own book: a book is opened, leafed through and left. */
+/**
+ * The clip in Atelier's own book. The desk through the day, and in the evening
+ * the globe is turned and the card catalogue opened. No project book opens, so
+ * it can't be mistaken for that project. make_video.py fades between the times.
+ */
 const recordClip = async (browser, out) => {
-  const page = await openDesk(browser, { time: 'evening', screen: 'clip' });
   const dir = path.join(out, 'frames');
   await rm(dir, { recursive: true, force: true });
   await mkdir(dir, { recursive: true });
-  const { movePointer, frames, hold, glide, click } = await createRecorder(
-    page,
-    dir,
-    { fps: CLIP_FPS, type: 'jpg' },
-  );
   const marks = {};
-  const mark = (name) => (marks[name] = frames() / CLIP_FPS);
-  await movePointer(600, 900);
+  let count = 0;
 
-  await hold(0.8);
-  await glide(
-    // On its spine, which shows below the book that lies on top of it.
-    ...(await middleOf(page.getByTestId('project-book-twitch-chat-lab'), 20)),
-    0.9,
+  const atTime = async (time, act) => {
+    const page = await openDesk(browser, { time, screen: 'clip' });
+    const recorder = await createRecorder(page, dir, {
+      fps: CLIP_FPS,
+      type: 'jpg',
+      from: count,
+    });
+    const mark = (name) => (marks[name] = recorder.frames() / CLIP_FPS);
+    await recorder.movePointer(600, 900);
+    mark(time);
+    await act({ ...recorder, page, mark });
+    count = recorder.frames();
+    await page.close();
+  };
+
+  await atTime('morning', ({ hold }) => hold(1.8));
+  await atTime('day', ({ hold }) => hold(1.8));
+  await atTime(
+    'evening',
+    async ({ page, mark, hold, glide, press, release, click }) => {
+      await hold(0.9);
+      const [x, y] = await middleOf(page.getByTestId('globe-hotspot'));
+      await glide(x - 30, y, 0.9);
+      await hold(0.3);
+      mark('globe');
+      await press();
+      await glide(x + 45, y, 0.5);
+      await release();
+      await hold(1.8);
+      await glide(
+        ...(await middleOf(page.getByTestId('skills-catalog-hotspot'), -30)),
+        1,
+      );
+      await hold(0.4);
+      mark('skills');
+      await click();
+      await hold(4);
+      await page.keyboard.press('Escape');
+      await hold(1.4);
+    },
   );
-  await hold(0.5);
-  mark('book');
-  await click();
-  await hold(4.6);
-  const next = page.getByRole('button', { name: 'Next page' });
-  await glide(...(await middleOf(next)), 0.7);
-  mark('turn');
-  await click();
-  await hold(2.6);
-  await page.keyboard.press('Escape');
-  mark('close');
-  await hold(1.4);
-  await glide(
-    ...(await middleOf(page.getByTestId('skills-catalog-hotspot'), -30)),
-    0.8,
-  );
-  await hold(0.4);
-  mark('skills');
-  await click();
-  await hold(3.4);
-  await page.keyboard.press('Escape');
-  await hold(1.2);
-  const times = Array.from({ length: frames() }, (_, i) => i / CLIP_FPS);
+  await atTime('night', ({ hold }) => hold(2.4));
+
+  const times = Array.from({ length: count }, (_, i) => i / CLIP_FPS);
   await writeFile(
     path.join(out, 'frames.json'),
     JSON.stringify({ marks, times }),
   );
-  await page.close();
+  console.log(marks);
 };
 
 // --- What to take ------------------------------------------------------------

@@ -109,6 +109,7 @@ describe('ObjectMarker', () => {
 describe('the preview of a project', () => {
   const demo = {
     video: '/projects/atlas/demo',
+    card: '/projects/atlas/card',
     src: '/projects/atlas/demo.webp',
     width: 1200,
     height: 960,
@@ -146,7 +147,9 @@ describe('the preview of a project', () => {
 
   it('is a still first, and plays once the pointer rests', () => {
     const preview = pointAt();
-    expect(preview.querySelector('img')?.getAttribute('src')).toBe(demo.src);
+    expect(preview.querySelector('img')?.getAttribute('src')).toBe(
+      '/projects/atlas/card.webp',
+    );
     expect(preview.querySelector('video')).toBeNull();
     act(() => vi.advanceTimersByTime(500));
     expect(preview.querySelector('video')).not.toBeNull();

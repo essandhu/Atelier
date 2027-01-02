@@ -31,11 +31,13 @@ export const atelierProject: Project = {
   pictures: {
     demo: {
       video: '/projects/atelier/demo',
+      card: '/projects/atelier/card',
       src: '/projects/atelier/demo.webp',
       width: 1200,
       height: 960,
       alt: 'A study with an open book on a desk, a stack of bound books, a globe, a card catalogue, and a board of GitHub numbers on the wall.',
-      caption: 'A book comes off the stack and is leafed through, then the card catalogue opens.',
+      caption:
+        'The light moves through the day, the globe turns and the card catalogue opens.',
     },
     how: [
       {
