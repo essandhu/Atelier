@@ -191,7 +191,17 @@ test('head control opens, scrolls and closes a page without mouse or keys', asyn
   await expect.poll(scrolled, { timeout: 30_000 }).toBeGreaterThan(50);
 
   await moveFace(page, { x: -44, y: 0 });
-  await expect.poll(phase, { timeout: 30_000 }).toBe('closed');
+  // Also says what the head control saw, should this ever fail.
+  await expect
+    .poll(
+      async () => ({
+        phase: await phase(),
+        offsetX: await offsetX(),
+        status: await sign.getAttribute('data-status'),
+      }),
+      { timeout: 30_000 },
+    )
+    .toMatchObject({ phase: 'closed' });
 });
 
 test('the sign says when the face is gone, and switches the camera off', async ({
