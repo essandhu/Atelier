@@ -9,16 +9,17 @@ export const notchProject: Project = {
   problem:
     'Notes taken from a video lose their place in it. Finding the moment behind a note later means scrubbing through the whole recording again.',
   approach:
-    'AI transcription turns an upload into a first set of notes to edit. Notch has web and mobile layouts. It runs on Google Cloud with Firebase and serverless functions, a Node.js REST API, PostgreSQL and Stripe payments.',
+    'Google Gemini transcribes an upload and writes a first set of notes to edit. Notebooks keep related videos together, on web and mobile layouts. It runs on Google Cloud with Firebase: notes live in Firestore, and Node.js Cloud Functions handle the AI work and Stripe payments.',
   stack: [
     'React',
     'TypeScript',
     'Node.js',
-    'PostgreSQL',
     'Google Cloud',
     'Firebase',
+    'Firestore',
+    'Cloud Functions',
+    'Google Gemini',
     'Stripe',
-    'AI transcription',
   ],
   outcome:
     'Live at notchnotes.net, and improved from the feedback of the people using it.',
