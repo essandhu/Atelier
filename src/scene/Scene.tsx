@@ -11,6 +11,7 @@ import {
 } from '@/scene/adaptive-resolution';
 import { Camera } from '@/scene/Camera';
 import { Lamp } from '@/scene/Lamp';
+import { SpeedSign } from '@/scene/SpeedSign';
 import { RestBehindPanel } from '@/scene/RestBehindPanel';
 import { PhonePlace } from '@/scene/phone-layout';
 import { Room } from '@/scene/room/Room';
@@ -438,6 +439,7 @@ export const Scene = (props: SceneProps): React.ReactElement => {
         <Suspense fallback={null}>
           <Camera />
           <AdaptiveResolution onChange={lowerResolution} />
+          <SpeedSign />
           <ObjectMarkerTracker elements={markerElements} />
           <ObjectNamesTracker container={namesRef} />
           {/* The head's pointer moves with every frame, behind a panel too. */}

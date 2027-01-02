@@ -13,6 +13,7 @@ import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
 import { useIsSmallScreen } from '@/scene/small-screen';
 import { ColorGrade } from '@/scene/post-processing/ColorGrade';
+import { exposureFactor } from '@/scene/post-processing/direct-grade';
 import { effectsParamsFor } from '@/scene/post-processing/effects-tuning';
 import type { TimeOfDayState } from '@/time-of-day/types';
 
@@ -21,7 +22,33 @@ export interface EffectsProps {
   reducedMotion: boolean;
 }
 
-export const Effects = ({
+/**
+ * Phone graphics chips are fast while they draw straight to the screen and slow
+ * when a picture has to be stored and read again, which every effect needs. So
+ * phones go without bloom and grain, and get the film look from the materials.
+ */
+const DirectLook = (): null => {
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    const before = gl.toneMapping;
+    gl.toneMapping = THREE.CustomToneMapping;
+    return () => {
+      gl.toneMapping = before;
+    };
+  }, [gl]);
+  return null;
+};
+
+export const Effects = (props: EffectsProps): React.ReactElement => {
+  const { exposure } = effectsParamsFor(props.state, props.reducedMotion);
+  const gl = useThree((s) => s.gl);
+  useEffect(() => {
+    gl.toneMappingExposure = exposureFactor(exposure);
+  }, [gl, exposure]);
+  return useIsSmallScreen() ? <DirectLook /> : <ComposedEffects {...props} />;
+};
+
+const ComposedEffects = ({
   state,
   reducedMotion,
 }: EffectsProps): React.ReactElement => {
@@ -30,14 +57,8 @@ export const Effects = ({
     () => new THREE.Vector2(params.caOffset[0], params.caOffset[1]),
     [params.caOffset],
   );
-  const gl = useThree((s) => s.gl);
-  useEffect(() => {
-    gl.toneMappingExposure = 2 ** params.exposure;
-  }, [gl, params.exposure]);
-  // Smooth edges cost the most of all on a phone, whose pixels are tiny.
-  const samples = useIsSmallScreen() ? 4 : 8;
   return (
-    <EffectComposer multisampling={samples}>
+    <EffectComposer>
       <Bloom
         intensity={params.bloomStrength}
         luminanceThreshold={params.luminanceThreshold}
