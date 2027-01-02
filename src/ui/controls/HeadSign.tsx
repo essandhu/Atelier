@@ -7,12 +7,13 @@ import { useSceneStore } from '@/store/scene-store';
 import { disableWebcam } from '@/store/webcam-stream-store';
 import { track } from '@/telemetry/events';
 
-type Place = 'intro' | 'desk' | 'page';
+type Place = 'intro' | 'desk' | 'page' | 'book';
 
 const HINTS: Record<Place, string> = {
   intro: 'Turn left and hold to begin.',
   desk: 'Move your head to choose. Hold still to open.',
   page: 'Lower your head to read on, raise it to go back. Turn right and hold to close.',
+  book: 'Turn right and hold for the next page, left to go back. Turning past the first or last page closes the book.',
 };
 
 const wordsFor = (
@@ -63,7 +64,9 @@ export const HeadSign = (): React.ReactElement => {
     [],
   );
 
-  const place = isPageOpen ? 'page' : hasSeenIntro ? 'desk' : 'intro';
+  const turnsPages = useHeadStore((s) => s.turnsPages);
+  const open = turnsPages ? 'book' : 'page';
+  const place = isPageOpen ? open : hasSeenIntro ? 'desk' : 'intro';
   const { title, hint } = wordsFor(status, place);
   return (
     <div

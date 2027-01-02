@@ -150,6 +150,7 @@ export const IntroOverlay = ({
           variant="default"
           data-testid="intro-begin"
           data-head-target="begin"
+          data-head-side="left"
           style={{
             background: 'var(--accent)',
             color: 'var(--accent-fg)',

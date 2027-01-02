@@ -1,6 +1,7 @@
 import { CONTACT_CARD_SIZE } from '@/scene/ambient/positions';
 import { framingFor, LANDSCAPE } from '@/scene/framing';
 import { HERO_PAGE } from '@/scene/hero-book/positions';
+import { SPREAD } from '@/scene/project-books/spine-design';
 import { INDEX_CARD } from '@/scene/skills/positions';
 import type { ReadingPose } from '@/interaction/camera-dock/pose';
 
@@ -10,6 +11,7 @@ type Vec3 = [number, number, number];
 // does not appear here — they route directly to the 2D PanelFrame.
 export type DockableKind =
   | 'projectBook'
+  | 'pictureBook'
   | 'heroBook'
   | 'contactCard'
   | 'skillsCatalog';
@@ -21,6 +23,8 @@ interface Reading {
   width: number;
   /** Which way the page faces at rest: up off the desk, or to the front. */
   faces: 'up' | 'front';
+  /** Turns the object about the line of sight, in radians. */
+  roll?: number;
   /** Moves the object sideways, to bring a page that is off-centre to the middle. */
   aside?: number;
   surface?: readonly [number, number, number];
@@ -36,6 +40,18 @@ const READINGS: Record<DockableKind, Reading> = {
     faces: 'up',
     surfaceNode: 'projectBook:page',
     domSize: { w: 590, h: 462 },
+  },
+
+  // The same book, turned so that its spine stands upright and the cover opens
+  // to the left. Both pages are read, so the fold comes to the middle.
+  pictureBook: {
+    distance: 0.37,
+    width: SPREAD.width,
+    faces: 'up',
+    roll: Math.PI / 2,
+    aside: -SPREAD.fold,
+    surfaceNode: 'projectBook:page',
+    domSize: { w: 1120, h: 700 },
   },
 
   // Shifted left so the right-hand page, which carries the text, is centred.
@@ -114,7 +130,7 @@ export const readingPose = (
     position: surface ? withSurfaceAt(at, surface, pitch) : at,
     distance,
     ...(surface && { surface }),
-    rotation: [pitch, 0, 0],
+    rotation: [pitch, reading.roll ?? 0, 0],
     surfaceNode,
     domSize,
   };

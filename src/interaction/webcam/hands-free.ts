@@ -34,8 +34,8 @@ export interface Spot {
 export type Place =
   /** Objects to choose from. */
   | { kind: 'desk'; spots: readonly Spot[] }
-  /** One button, reached by turning to its side; the rest scrolls. */
-  | { kind: 'page'; id: string; side: 'left' | 'right' }
+  /** A button at one side or both, reached by turning there; the rest scrolls. */
+  | { kind: 'page'; left?: string; right?: string }
   /** Something is moving, so nothing can be chosen. */
   | { kind: 'busy' };
 
@@ -123,12 +123,17 @@ export const createHandsFree = () => {
   };
 
   /** `t` in seconds. `pointer` is null while no face is seen. */
-  return (pointer: Pointer | null, place: Place, t: number): HandsFreeResult => {
+  return (
+    pointer: Pointer | null,
+    place: Place,
+    t: number,
+  ): HandsFreeResult => {
     const sinceLast = Math.max(0, t - lastT);
     // One picture counts for half a second of holding still at most.
     const dt = Math.min(0.5, sinceLast);
     lastT = t;
-    const key = place.kind === 'page' ? `page ${place.id}` : place.kind;
+    const key =
+      place.kind === 'page' ? `page ${place.left} ${place.right}` : place.kind;
     if (key !== placeKey) begin(key, t);
     if (!pointer) {
       // On a page, a quick turn of the head can lose the face for a moment, and
@@ -160,13 +165,17 @@ export const createHandsFree = () => {
         Math.hypot(pointer.x - wokeFrom.x, pointer.y - wokeFrom.y) >
           WAKE_DISTANCE;
     } else {
-      const aside = place.side === 'right' ? pointer.x : -pointer.x;
+      const aside = Math.abs(pointer.x);
+      const there = pointer.x > 0 ? place.right : place.left;
       // The head may still be turned to the object that was just opened.
-      isAwake ||= Math.abs(pointer.y) < LEVEL && aside < SIDE_LEAVE;
+      isAwake ||= Math.abs(pointer.y) < LEVEL && (!there || aside < SIDE_LEAVE);
       const isAside = aside > (chosen ? SIDE_LEAVE : SIDE);
-      chosen = isAwake && isAside ? place.id : null;
+      chosen = isAwake && isAside ? (there ?? null) : null;
       if (isAwake && !chosen) {
-        const tilt = Math.min(1, Math.max(0, Math.abs(pointer.y) - LEVEL) / 0.7);
+        const tilt = Math.min(
+          1,
+          Math.max(0, Math.abs(pointer.y) - LEVEL) / 0.7,
+        );
         scroll = -Math.sign(pointer.y) * tilt * tilt * TOP_SCROLL_SPEED || 0;
       }
     }

@@ -24,6 +24,7 @@ import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation'
 import { ProjectPanel } from '@/ui/panels/ProjectPanel';
 import {
   spineDimensions,
+  SPREAD,
   spineMaterialParams,
   type SpineDimensions,
 } from '@/scene/project-books/spine-design';
@@ -129,7 +130,8 @@ export const ProjectBook = ({
   // for them, which freezes `step()` inside the driver). Home = the
   // passed-in `position` (stack seat), target = the shared project-book
   // dock pose.
-  const pose = useReadingPose('projectBook');
+  const isPictureBook = Boolean(project.pictures);
+  const pose = useReadingPose(isPictureBook ? 'pictureBook' : 'projectBook');
   useDockDriver(
     dockRef,
     pose,
@@ -212,7 +214,9 @@ export const ProjectBook = ({
       outer.position.set(
         0,
         0,
-        PULL_Z * a.open - (reducedMotion ? 0 : HOVER_SLIDE * a.hover),
+        // A book that turns upright would be pulled sideways.
+        (isPictureBook ? 0 : PULL_Z * a.open) -
+          (reducedMotion ? 0 : HOVER_SLIDE * a.hover),
       );
     }
 
@@ -270,13 +274,8 @@ export const ProjectBook = ({
         </mesh>
         {/* Spine stripe — sits on the cover's trailing edge (the −Z
             side of the cover as authored, which is the spine). */}
-        <mesh
-          position={[0, dims.height * 0.5 + 0.001, 0.001]}
-          castShadow
-        >
-          <boxGeometry
-            args={[dims.width * 1.02, dims.height * 0.4, 0.002]}
-          />
+        <mesh position={[0, dims.height * 0.5 + 0.001, 0.001]} castShadow>
+          <boxGeometry args={[dims.width * 1.02, dims.height * 0.4, 0.002]} />
           <meshStandardMaterial
             ref={spineMatRef}
             color={project.spine.color}
@@ -299,6 +298,7 @@ export const ProjectBook = ({
               <ProjectBookModel
                 title={project.title}
                 binding={project.spine.material}
+                hasPaperLeaf={isPictureBook}
                 spine={baseSpineParams}
                 isActive={isActive}
                 spineMaterialRef={spineMatRef}
@@ -319,10 +319,15 @@ export const ProjectBook = ({
           position={[0, dims.height / 2 + 0.0005, 0]}
         >
           {showDiegeticBody ? (
-            <group rotation={[-Math.PI / 2, 0, 0]}>
+            <group
+              position={[0, 0, isPictureBook ? SPREAD.fold : 0]}
+              // Flat on the page. With the spine upright, the top of the text
+              // is at one end of it.
+              rotation={[-Math.PI / 2, 0, isPictureBook ? -Math.PI / 2 : 0]}
+            >
               <DiegeticSurface
                 pose={pose}
-                worldWidth={dims.width * 0.95}
+                worldWidth={isPictureBook ? SPREAD.width : dims.width * 0.95}
               >
                 <ProjectPanel
                   project={project}

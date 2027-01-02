@@ -251,10 +251,13 @@ def clip(name, fn, frames):
 
 
 def pose(c, l):
-    """c opens the cover, l turns the leaf that follows it, both 0 to 1."""
+    """c opens the cover, l turns the leaf that follows it, both 0 to 1.
+
+    Both end up almost flat, so that a page can lie across the whole spread."""
     lt = ease(l); curl = math.sin(math.pi * lt) * .34
-    d = {'b_spine': 0, 'b_cover': math.radians(172) * ease(c), 'b_leaf0': math.radians(163) * lt + .6 * curl}
+    d = {'b_spine': 0, 'b_cover': math.radians(179) * ease(c), 'b_leaf0': math.radians(165) * lt + .6 * curl}
     for i in range(1, 5): d[f'b_leaf{i}'] = -curl * (.55 if i < 3 else .3)
+    d['b_leaf1'] += math.radians(13) * lt  # rises over the cover's hinge, then lies flat
     return d
 
 

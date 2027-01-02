@@ -1,6 +1,28 @@
 import { z } from 'zod';
 import type { RepositoryFacts } from '@/data/github/types';
 
+/** Files are in public/projects/. Sizes keep the page still while they load. */
+const Picture = z.object({
+  src: z.string(),
+  width: z.number(),
+  height: z.number(),
+  alt: z.string(),
+  title: z.string().optional(),
+  caption: z.string().optional(),
+});
+export type Picture = z.infer<typeof Picture>;
+
+/**
+ * Pictures that turn a project's page into a short book. `demo.video` is a
+ * path without its ending: an .mp4 and a .webm have to be there.
+ */
+const Pictures = z.object({
+  demo: Picture.extend({ video: z.string() }),
+  how: z.tuple([Picture, Picture]),
+  outcome: Picture.optional(),
+});
+export type Pictures = z.infer<typeof Pictures>;
+
 export const Project = z.object({
   id: z.string(),
   title: z.string(),
@@ -19,6 +41,8 @@ export const Project = z.object({
       }),
     )
     .default([]),
+  /** With these, `approach` holds only what their captions do not say. */
+  pictures: Pictures.optional(),
   links: z
     .array(
       z.object({

@@ -18,6 +18,9 @@ export interface HeadState {
   pointer: Pointer | null;
   /** 0 to 1, how long the head has held still on something. */
   progress: number;
+  /** An open page has others before or after it, to turn to. */
+  turnsPages: boolean;
+  setTurnsPages: (turnsPages: boolean) => void;
   setStatus: (status: HeadStatus) => void;
   /** Called for each picture, so read `pointer` outside React. */
   setPointer: (pointer: Pointer | null) => void;
@@ -28,6 +31,8 @@ export const headStore = createStore<HeadState>((set, get) => ({
   status: 'off',
   pointer: null,
   progress: 0,
+  turnsPages: false,
+  setTurnsPages: (turnsPages) => set({ turnsPages }),
   setStatus: (status) => {
     if (get().status === status) return;
     set(status === 'tracking' ? { status } : { status, pointer: null });
