@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 test.beforeEach(async ({ page }) => {
   // P10-16 dock driver: the `project-panel-${id}` testid sits behind a
@@ -41,10 +42,10 @@ test.describe('project book open flow', () => {
     await page.goto('/');
 
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await expect(page.getByTestId('project-book-stack')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
 
     await page.evaluate(() => document.body.focus());
@@ -53,7 +54,7 @@ test.describe('project book open flow', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId(`project-panel-${PUBLIC_ID}`);
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
 
     const scrollTop = await panel.evaluate((el) => {
       const scrollable = el.closest(
@@ -66,7 +67,7 @@ test.describe('project book open flow', () => {
     expect(scrollTop).toBeGreaterThan(0);
 
     await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden({ timeout: 15_000 });
+    await expect(panel).toBeHidden({ timeout: 45_000 });
 
     const activeTestId = await page.evaluate(
       () => (document.activeElement as HTMLElement | null)?.dataset?.testid,

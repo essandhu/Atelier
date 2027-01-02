@@ -1,12 +1,12 @@
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
 import { cleanup, render, fireEvent, screen } from '@testing-library/react';
+import { Pinboard } from '@/scene/background/Pinboard';
 import {
-  Pinboard,
   PINBOARD_PULSE_STORAGE_KEY,
   buildPinboardCards,
   hashActivityStats,
   resolvePulseKinds,
-} from '@/scene/background/Pinboard';
+} from '@/scene/background/pinboard-cards';
 import { sceneStore } from '@/store/scene-store';
 import type { ActivityStats, ContributionDay } from '@/data/github/types';
 
@@ -46,23 +46,15 @@ vi.mock('@react-three/drei', async () => {
   };
 });
 
-// Mock the ContributionGrid so the test doesn't have to instantiate Three
-// materials (it exercises useFrame + useLayoutEffect on an InstancedMesh
-// that has no meaning in happy-dom). A div stand-in preserves the
-// contract: "heatmap child receives the quantized contribution payload".
-vi.mock('@/scene/live-activity/ContributionGrid', () => ({
-  ContributionGrid: ({
-    contributions,
-  }: {
-    contributions: ContributionDay[];
-  }) => (
-    <div
-      data-testid="contribution-grid-stub"
-      data-count={contributions.length}
-    />
-  ),
-  GRID_COLS: 13,
-  GRID_CAPACITY: 91,
+// The printed board needs a GPU canvas; what it says is checked through the
+// text that screen readers get.
+vi.mock('@/asset/ModelBoundary', () => ({ ModelBoundary: () => null }));
+vi.mock('@/asset/usePropModel', () => ({ usePropModel: () => null }));
+vi.mock('@react-three/fiber', async () => ({
+  ...(await vi.importActual<typeof import('@react-three/fiber')>(
+    '@react-three/fiber',
+  )),
+  useFrame: () => undefined,
 }));
 
 const stats = (overrides: Partial<ActivityStats> = {}): ActivityStats => ({
@@ -175,29 +167,22 @@ describe('<Pinboard>', () => {
     expect(screen.getByTestId('pinboard-card-heatmap')).toBeInTheDocument();
   });
 
-  it('renders the primary number and label for each card', () => {
+  it('says the number and label of each card', () => {
     render(
       <Pinboard
         stats={stats({ commits90d: 87, prsMerged90d: 12, currentStreakDays: 5 })}
         contributions={contributions}
       />,
     );
-    const commits = screen.getByTestId('pinboard-card-commits');
-    expect(commits.textContent).toContain('87');
-    expect(commits.textContent?.toLowerCase()).toContain('commits');
-    const prs = screen.getByTestId('pinboard-card-prs');
-    expect(prs.textContent).toContain('12');
-    const streak = screen.getByTestId('pinboard-card-streak');
-    expect(streak.textContent).toContain('5');
-    expect(streak.textContent?.toLowerCase()).toContain('longest 21');
-  });
-
-  it('forwards the snapshot contributions into ContributionGrid', () => {
-    render(
-      <Pinboard stats={stats()} contributions={contributions} />,
-    );
-    const grid = screen.getByTestId('contribution-grid-stub');
-    expect(grid.getAttribute('data-count')).toBe(String(contributions.length));
+    expect(
+      screen.getByRole('img', { name: '87 commits in 90 days' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: '12 PRs merged in 90 days' }),
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole('img', { name: '5 day streak (longest 21)' }),
+    ).toBeInTheDocument();
   });
 
   it('marks changed cards with data-pulse=true on a return visit', () => {
@@ -259,6 +244,5 @@ describe('<Pinboard>', () => {
     render(<Pinboard stats={stats()} contributions={contributions} />);
     const hotspot = screen.getByTestId('pinboard-hotspot');
     expect(hotspot.getAttribute('tabindex')).toBe('170');
-    expect(hotspot.classList.contains('scene-focus-ring')).toBe(true);
   });
 });

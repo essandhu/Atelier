@@ -5,30 +5,26 @@ import { usePrefsStore, prefsStore } from '@/store/prefs-store';
 import { webcamStreamStore, disableWebcam } from '@/store/webcam-stream-store';
 import { useIsNarrowViewport } from '@/lib/use-narrow-viewport';
 import { TAB_ORDER } from '@/interaction/tab-order';
-import { requestWebcam } from '@/interaction/webcam/gate';
+import {
+  gateErrorCopy,
+  requestWebcam,
+  type GateError,
+} from '@/interaction/webcam/gate';
 import { track } from '@/telemetry/events';
 
 export interface WebcamToggleProps {
   /** Test hook: when true, skip the viewport-hidden branch. */
   forceShow?: boolean;
+  tabIndex?: number;
 }
 
 const TOOLTIP_OFF =
-  'Enable head-tracked parallax — your camera, never recorded.';
-const TOOLTIP_ON = 'Disable head-tracked parallax.';
-
-type GateError = 'denied' | 'unsupported' | 'reduced-motion';
-
-const errorCopy = (error: GateError): string => {
-  if (error === 'denied')
-    return 'Camera access denied. Mouse and touch work the same — no pressure.';
-  if (error === 'unsupported')
-    return "This browser doesn't support camera access. Skipping parallax.";
-  return 'Parallax is paused while reduced-motion is on.';
-};
+  'Look around and choose things by moving your head. Your camera picture stays on this device and is never recorded.';
+const TOOLTIP_ON = 'Switch your camera off.';
 
 export const WebcamToggle = ({
   forceShow = false,
+  tabIndex = TAB_ORDER.webcamToggle,
 }: WebcamToggleProps): React.ReactElement | null => {
   const narrow = useIsNarrowViewport();
   const webcamOptIn = usePrefsStore((s) => s.webcamOptIn);
@@ -61,8 +57,8 @@ export const WebcamToggle = ({
   };
 
   const label = webcamOptIn
-    ? 'Disable head-tracked parallax'
-    : 'Enable head-tracked parallax';
+    ? 'Disable head control'
+    : 'Enable head control';
   const tooltip = webcamOptIn ? TOOLTIP_ON : TOOLTIP_OFF;
 
   return (
@@ -73,44 +69,17 @@ export const WebcamToggle = ({
         aria-pressed={webcamOptIn}
         aria-busy={busy}
         disabled={busy}
-        tabIndex={TAB_ORDER.webcamToggle}
+        tabIndex={tabIndex}
         title={tooltip}
         onClick={() => {
           void handleClick();
         }}
         data-testid="webcam-toggle"
-        style={{
-          display: 'inline-flex',
-          alignItems: 'center',
-          gap: '0.5rem',
-          padding: '0.4rem 0.75rem',
-          fontSize: '0.85rem',
-          borderRadius: '0.375rem',
-          border: `1px solid ${
-            webcamOptIn
-              ? 'var(--accent)'
-              : 'color-mix(in oklab, var(--color-ink) 20%, transparent)'
-          }`,
-          color: webcamOptIn ? 'var(--accent)' : 'var(--color-ink)',
-          background: webcamOptIn
-            ? 'color-mix(in oklab, var(--accent) 8%, transparent)'
-            : 'transparent',
-          cursor: busy ? 'progress' : 'pointer',
-          fontFamily: 'var(--font-sans)',
-          alignSelf: 'flex-start',
-        }}
+        className="scene-control"
       >
         <span
           aria-hidden
-          style={{
-            display: 'inline-block',
-            width: '0.5rem',
-            height: '0.5rem',
-            borderRadius: '50%',
-            background: webcamOptIn
-              ? 'var(--accent)'
-              : 'color-mix(in oklab, var(--color-ink) 30%, transparent)',
-          }}
+          className="scene-control-light"
         />
         {label}
       </button>
@@ -125,7 +94,7 @@ export const WebcamToggle = ({
             opacity: 0.82,
           }}
         >
-          {errorCopy(error)}
+          {gateErrorCopy(error)}
         </p>
       )}
     </div>

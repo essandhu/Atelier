@@ -12,7 +12,14 @@
  * desktop browsers is not first-class.
  */
 import { expect, test } from '@playwright/test';
-import { installWebcamMock, getGumCallCount } from './fixtures/webcam-mock';
+import { dismissIntro } from './fixtures/dismiss-intro';
+import {
+  getGumCallCount,
+  installFaceWebcam,
+  installWebcamMock,
+  moveFace,
+} from './fixtures/webcam-mock';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 // Intentionally leave the IntroOverlay mounted — the WebcamToggle lives
 // inside it and the spec exercises the in-overlay enable / disable flow.
@@ -24,7 +31,7 @@ test('granted path: toggle enables webcam parallax, stream persists', async ({
   await installWebcamMock(page, 'granted');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await expect(toggle).toBeVisible();
@@ -33,7 +40,7 @@ test('granted path: toggle enables webcam parallax, stream persists', async ({
   await toggle.click();
 
   await expect(toggle).toHaveAttribute('aria-pressed', 'true', {
-    timeout: 15_000,
+    timeout: 45_000,
   });
   await expect(toggle).toContainText(/Disable/i);
 
@@ -56,12 +63,12 @@ test('denied path: toggle stays off, inline denied copy renders', async ({
   await installWebcamMock(page, 'denied');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
   await expect(page.getByTestId('webcam-toggle-error')).toBeVisible({
-    timeout: 15_000,
+    timeout: 45_000,
   });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
@@ -71,12 +78,12 @@ test('teardown path: second click stops every track', async ({ page }) => {
   await installWebcamMock(page, 'granted');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true', {
-    timeout: 15_000,
+    timeout: 45_000,
   });
 
   // Grab a reference to the stream's tracks before teardown.
@@ -96,7 +103,7 @@ test('teardown path: second click stops every track', async ({ page }) => {
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false', {
-    timeout: 15_000,
+    timeout: 45_000,
   });
 
   // Confirm each captured track is now ended.
@@ -125,14 +132,89 @@ test('reduced-motion short-circuit: getUserMedia is never called', async ({
   await installWebcamMock(page, 'granted');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
   await expect(page.getByTestId('webcam-toggle-error')).toBeVisible({
-    timeout: 15_000,
+    timeout: 45_000,
   });
   const calls = await getGumCallCount(page);
   expect(calls).toBe(0);
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('head control opens, scrolls and closes a page without mouse or keys', async ({
+  page,
+}) => {
+  // Holding still takes about ten pictures to recognise. Without a graphics
+  // card the slowest machines draw one every two or three seconds, so each
+  // gesture gets a minute, and a smaller window makes drawing quicker.
+  test.setTimeout(360_000);
+  await page.setViewportSize({ width: 900, height: 600 });
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await dismissIntro(page);
+  await installFaceWebcam(page);
+  await page.goto('/?time=evening');
+  await page.getByTestId('webcam-toggle').click();
+  const sign = page.getByTestId('head-sign');
+  // The tracker comes from this site, so this also fails if its files are
+  // missing or the security policy blocks them.
+  await expect(sign).toHaveAttribute('data-status', 'tracking', {
+    timeout: 60_000,
+  });
+
+  const phase = () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { __atelier: { scenePhase: () => string } }
+      ).__atelier.scenePhase(),
+    );
+  const offsetX = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __atelier: { parallaxOffset: () => { x: number } };
+          }
+        ).__atelier.parallaxOffset().x,
+    );
+
+  await moveFace(page, { x: -24 });
+  await expect.poll(offsetX, { timeout: 60_000 }).toBeGreaterThan(0.05);
+  await expect.poll(phase, { timeout: 60_000 }).toBe('open');
+
+  await moveFace(page, { x: 0 });
+  await expect.poll(offsetX, { timeout: 60_000 }).toBeLessThan(0.02);
+  const scrolled = () =>
+    page.locator('[data-head-scroll]').evaluate((el) => el.scrollTop);
+  await page.waitForTimeout(1000);
+  await moveFace(page, { y: 24 });
+  await expect.poll(scrolled, { timeout: 60_000 }).toBeGreaterThan(50);
+
+  await moveFace(page, { x: -44, y: 0 });
+  await expect.poll(phase, { timeout: 60_000 }).toBe('closed');
+});
+
+test('the sign says when the face is gone, and switches the camera off', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await dismissIntro(page);
+  await installFaceWebcam(page);
+  await page.goto('/?time=evening');
+  await page.getByTestId('webcam-toggle').click();
+  const sign = page.getByTestId('head-sign');
+  await expect(sign).toHaveAttribute('data-status', 'tracking', {
+    timeout: 60_000,
+  });
+  await moveFace(page, { isHere: false });
+  await expect(sign).toHaveAttribute('data-status', 'looking');
+  // By keyboard: the badge of the development server covers this corner.
+  await sign.getByRole('button', { name: 'Turn off' }).press('Enter');
+  await expect(sign).toHaveCount(0);
+  await expect(page.getByTestId('webcam-toggle')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
 });

@@ -10,6 +10,7 @@ import { sceneStore } from '@/store/scene-store';
 const elements = {
   halo: createRef<SVGPathElement>(),
   ring: createRef<SVGPathElement>(),
+  fill: createRef<SVGPathElement>(),
   label: createRef<HTMLDivElement>(),
 };
 
@@ -17,6 +18,7 @@ const mark = (id: string, name: string): (() => void) =>
   registerMarked(id, {
     name,
     kind: 'Project',
+    panel: { kind: 'project', id },
     object: new THREE.Group(),
     ring: { size: [1, 1, 1], centre: [0, 0, 0] },
   });
@@ -27,6 +29,8 @@ const reset = (): void =>
     activePanel: null,
     hoveredObject: null,
     focusedObject: null,
+    headObject: null,
+    namesShown: false,
   });
 
 describe('ObjectMarker', () => {
@@ -59,6 +63,25 @@ describe('ObjectMarker', () => {
       sceneStore.getState().setFocused('sentinel');
     });
     expect(marker().dataset['object']).toBe('sentinel');
+  });
+
+  it('follows the head before anything else', () => {
+    render(<ObjectMarker elements={elements} />);
+    act(() => {
+      sceneStore.getState().setFocused('sentinel');
+      sceneStore.getState().setHeadObject('atlas');
+    });
+    expect(marker().dataset['object']).toBe('atlas');
+  });
+
+  it('keeps only the ring while every name is on show', () => {
+    render(<ObjectMarker elements={elements} />);
+    act(() => {
+      sceneStore.getState().setHovered('atlas');
+      sceneStore.getState().setNamesShown(true);
+    });
+    expect(elements.ring.current).not.toBeNull();
+    expect(elements.label.current?.hidden).toBe(true);
   });
 
   it('gets out of the way while something is open', () => {

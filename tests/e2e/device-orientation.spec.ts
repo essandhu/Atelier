@@ -21,6 +21,7 @@
  * unmount it.
  */
 import { expect, test } from '@playwright/test';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 const ENABLED = process.env.ATELIER_MOBILE_E2E === '1';
 
@@ -49,16 +50,16 @@ test.describe('mobile device orientation', () => {
     await page.emulateMedia({ reducedMotion: 'no-preference' });
     await page.goto('/');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
 
     const toggle = page.getByTestId('device-orientation-toggle');
-    await expect(toggle).toBeVisible({ timeout: 15_000 });
+    await expect(toggle).toBeVisible({ timeout: 45_000 });
     await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 
     await toggle.click();
     await expect(toggle).toHaveAttribute('aria-pressed', 'true', {
-      timeout: 15_000,
+      timeout: 45_000,
     });
 
     // First dispatch seeds the baseline (no offset written).

@@ -11,6 +11,7 @@ import {
   PLANT_POSITION,
 } from '@/scene/ambient/positions';
 import { GLOBE_POSITION } from '@/scene/globe/positions';
+import { DESK_TOP_Y } from '@/scene/room/layout';
 
 /**
  * P10-14 desk rebalance — verifies every desk-surface anchor exported from a
@@ -30,10 +31,10 @@ describe('desk anchors (P10-14)', () => {
   });
 
   it('Coffee cup sits left of the hero book', () => {
-    expect(COFFEE_CUP_POSITION[0]).toBeCloseTo(-0.36);
-    // Cup origin: cylinder half-height above desk surface (0.79 + 0.035).
-    expect(COFFEE_CUP_POSITION[1]).toBeGreaterThanOrEqual(0.79);
-    expect(COFFEE_CUP_POSITION[2]).toBeCloseTo(0.02);
+    expect(COFFEE_CUP_POSITION[0]).toBeCloseTo(-0.37);
+    // The saucer stands on the desk.
+    expect(COFFEE_CUP_POSITION[1]).toBe(DESK_TOP_Y);
+    expect(COFFEE_CUP_POSITION[2]).toBeCloseTo(0);
   });
 
   it('Globe is clear of the lamp by > 0.5 m in world XZ plane', () => {
@@ -70,11 +71,10 @@ describe('desk anchors (P10-14)', () => {
     expect(CONTACT_CARD_POSITION[2]).toBeCloseTo(0.56);
   });
 
-  it('Contact card footprint is ~0.10 × 0.15 m, 3–4 mm thick', () => {
+  it('Contact card footprint is ~0.10 × 0.15 m, about 3 mm thick', () => {
     // (width, thickness, depth) in metres. Width and depth match brief §5.3.
     expect(CONTACT_CARD_SIZE[0]).toBeCloseTo(0.1, 2);
     expect(CONTACT_CARD_SIZE[2]).toBeCloseTo(0.15, 2);
-    expect(CONTACT_CARD_SIZE[1]).toBeGreaterThanOrEqual(0.003);
-    expect(CONTACT_CARD_SIZE[1]).toBeLessThanOrEqual(0.004);
+    expect(CONTACT_CARD_SIZE[1]).toBeCloseTo(0.003, 3);
   });
 });

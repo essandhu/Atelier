@@ -9,7 +9,7 @@ export type RequestResult =
   | { error: 'denied' | 'unsupported' | 'reduced-motion' };
 
 const CAPTURE_CONSTRAINTS: MediaStreamConstraints = {
-  video: { width: 320, height: 240 },
+  video: { width: 320, height: 240, facingMode: 'user' },
 };
 
 const hasGetUserMedia = (): boolean =>
@@ -54,14 +54,14 @@ export const tearDownStream = (stream: MediaStream): void => {
   }
 };
 
-const copyFor = (
-  error: 'denied' | 'unsupported' | 'reduced-motion',
-): string => {
+export type GateError = 'denied' | 'unsupported' | 'reduced-motion';
+
+export const gateErrorCopy = (error: GateError): string => {
   if (error === 'denied')
     return 'Camera access denied. Mouse and touch work the same — no pressure.';
   if (error === 'unsupported')
-    return "This browser doesn't support camera access. Skipping parallax.";
-  return 'Parallax is paused while reduced-motion is on.';
+    return "This browser doesn't support camera access. Mouse, touch and keyboard all work.";
+  return 'Head control stays off while your device asks for reduced motion.';
 };
 
 export interface WebcamConsentGateProps {
@@ -124,7 +124,7 @@ export const WebcamConsentGate = ({
             opacity: 0.8,
           }}
         >
-          {copyFor(error)}
+          {gateErrorCopy(error)}
         </p>
       )}
     </div>

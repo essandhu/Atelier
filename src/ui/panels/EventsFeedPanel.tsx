@@ -21,6 +21,7 @@ const KIND_LABEL: Record<ActivityEvent['kind'], string> = {
 };
 
 const headingStyle: React.CSSProperties = {
+  fontFamily: 'var(--font-title)',
   fontSize: '1.5rem',
   fontWeight: 600,
   margin: 0,

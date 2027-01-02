@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 test.beforeEach(async ({ page }) => {
   // P10-16 wraps SkillsCatalog through useDockDriver; under SwiftShader
@@ -15,34 +16,34 @@ test.describe('skills catalog', () => {
   test('focus → Enter opens panel, Escape closes it', async ({ page }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('skills-catalog-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('skills-catalog-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
 
     await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden({ timeout: 15_000 });
+    await expect(panel).toBeHidden({ timeout: 45_000 });
   });
 
   test('grouped headings render', async ({ page }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('skills-catalog-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('skills-catalog-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
 
     await expect(panel.getByRole('heading', { name: /frontend/i })).toBeVisible();
     await expect(panel.getByRole('heading', { name: /backend/i })).toBeVisible();
@@ -70,16 +71,16 @@ test.describe('skills catalog', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('skills-catalog-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('skills-catalog-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
 
     const chip = panel
       .getByRole('button', { name: /open .* details/i })
@@ -94,6 +95,6 @@ test.describe('skills catalog', () => {
     // lands on the target project panel; 10 s absorbs the full
     // close → docking → docked → opening → open path plus scheduler jitter.
     const projectPanel = page.locator('[data-testid^="project-panel-"]');
-    await expect(projectPanel.first()).toBeVisible({ timeout: 15_000 });
+    await expect(projectPanel.first()).toBeVisible({ timeout: 45_000 });
   });
 });

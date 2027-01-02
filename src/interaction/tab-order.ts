@@ -7,7 +7,7 @@
  *
  * Reading order:
  *   skip → intro → webcam → hero book → project books → contact card →
- *   skills catalog → globe → pinboard → (eventsFeed reserved)
+ *   skills catalog → globe → pinboard → (eventsFeed reserved) → corner controls
  *
  * Any change here is a user-visible behaviour change — update
  * docs/keyboard-nav.md alongside.
@@ -47,6 +47,9 @@ export const TAB_ORDER = {
   // page (retired in P10-09) and now reached via the pinboard. Slot kept
   // reserved so any back-compat path has a stable landing.
   eventsFeed: 200,
+  // Once the intro has closed, these sit in the corner of the desk view.
+  cornerHeadControl: 300,
+  cornerShowNames: 301,
 } as const;
 
 export type TabOrderKey = keyof typeof TAB_ORDER;

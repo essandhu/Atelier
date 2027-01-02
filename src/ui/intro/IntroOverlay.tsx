@@ -131,7 +131,7 @@ export const IntroOverlay = ({
         >
           {narrow
             ? 'Optional: opt in to tilt parallax.'
-            : 'Optional: opt in to head-tracked parallax.'}
+            : 'Optional: look around and choose things by moving your head.'}
         </p>
         {narrow ? <DeviceOrientationToggle /> : <WebcamToggle />}
       </div>
@@ -149,6 +149,7 @@ export const IntroOverlay = ({
           onClick={handleBegin}
           variant="default"
           data-testid="intro-begin"
+          data-head-target="begin"
           style={{
             background: 'var(--accent)',
             color: 'var(--accent-fg)',

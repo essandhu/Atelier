@@ -1,6 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
 import { TAB_ORDER } from '../../src/interaction/tab-order';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 const STATES = ['morning', 'day', 'evening', 'night'] as const;
 
@@ -15,23 +16,21 @@ test.describe('background (Phase 7)', () => {
     await page.goto('/?time=evening');
     await expect(
       page.getByTestId('scene-canvas').locator('canvas'),
-    ).toBeAttached({ timeout: 15_000 });
+    ).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await expect(page.getByTestId('bookshelf-anchor')).toBeAttached();
     await expect(page.getByTestId('wall-piece-anchor')).toBeAttached();
   });
 
   test('background anchors are not in the focus path', async ({ page }) => {
-    // Each Tab press triggers a full page.evaluate roundtrip; combined with a
-    // 60fps WebGL canvas on the main thread, a 10-step walk can brush the
-    // default 30s budget. 60s keeps ample headroom while staying well inside
-    // the suite's overall run time.
-    test.setTimeout(60_000);
-
     await page.goto('/?time=evening');
     await expect(
       page.getByTestId('scene-canvas').locator('canvas'),
-    ).toBeAttached({ timeout: 15_000 });
+    ).toBeAttached({ timeout: SCENE_LOAD_MS });
+    // Before the objects are there, Tab has nothing to walk through.
+    await expect(page.getByTestId('hero-book')).toBeAttached({
+      timeout: SCENE_LOAD_MS,
+    });
 
     await page.evaluate(() => {
       (document.activeElement as HTMLElement | null)?.blur?.();
@@ -59,12 +58,12 @@ test.describe('background (Phase 7)', () => {
       await page.goto(`/?time=${state}`);
       await expect(
         page.getByTestId('scene-canvas').locator('canvas'),
-      ).toBeAttached({ timeout: 15_000 });
+      ).toBeAttached({ timeout: SCENE_LOAD_MS });
 
       const resolved = page.locator(
         `[data-testid="resolved-state"][data-state="${state}"]`,
       );
-      await expect(resolved).toBeAttached({ timeout: 15_000 });
+      await expect(resolved).toBeAttached({ timeout: SCENE_LOAD_MS });
 
       await expect(page.getByTestId('bookshelf-anchor')).toBeAttached();
       await expect(page.getByTestId('wall-piece-anchor')).toBeAttached();

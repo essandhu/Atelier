@@ -10,7 +10,7 @@ import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { ProjectBookModel } from '@/scene/project-books/ProjectBookModel';
 import * as THREE from 'three';
 import type { Project } from '@/content/projects/schemas';
-import { sceneStore, useSceneStore } from '@/store/scene-store';
+import { pointedOut, sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { createPointerHandlers } from '@/interaction/pointer';
 import { createFocusHandlers } from '@/interaction/marker/focus-handlers';
@@ -116,14 +116,12 @@ export const ProjectBook = ({
   const activeId = useSceneStore((s) =>
     s.activePanel?.kind === 'project' ? s.activePanel.id : null,
   );
-  const hoveredId = useSceneStore((s) => s.hoveredObject);
   // Sourcing reducedMotion from prefs-store keeps the value reactive to OS
   // toggles (subscribeToReducedMotion bridges matchMedia → store) and matches
   // the single-source-of-truth pattern from Phase 5 Deviation 2.
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
   const presentation = useDiegeticPresentation();
-  const focusedId = useSceneStore((s) => s.focusedObject);
-  const isPointedOut = (focusedId ?? hoveredId) === project.id;
+  const isPointedOut = useSceneStore((s) => pointedOut(s) === project.id);
   const isActive = activeId === project.id;
 
   // Dock driver on the outermost group — only the active book moves;
@@ -162,6 +160,7 @@ export const ProjectBook = ({
     return registerMarked(project.id, {
       name: project.title,
       kind: 'Project',
+      panel: { kind: 'project', id: project.id },
       object: outerRef.current,
       ...markedBoxes(dims, booksAbove),
     });

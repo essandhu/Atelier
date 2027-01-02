@@ -7,6 +7,7 @@ import { DRACO_DECODER_PATH } from '@/asset/useSceneModel';
 import { ModelBoundary } from '@/asset/ModelBoundary';
 import { useResolvedTimeOfDay } from '@/store/time-of-day-store';
 import { presets } from '@/time-of-day/presets';
+import { asTilingMap, useWalnut } from '@/scene/materials/walnut';
 import { useLightmap } from '@/scene/lighting/Lightmaps';
 import {
   BACK_WALL_Z,
@@ -44,11 +45,6 @@ export const sampleInsideEdges = (shader: string): string =>
       ),
   );
 
-const WALNUT = {
-  map: '/scene/textures/walnut/albedo.webp',
-  normalMap: '/scene/textures/walnut/normal.webp',
-  armMap: '/scene/textures/walnut/arm.webp',
-};
 // The desk mat and the curtains. Their colour comes from the model, so they
 // only need relief and gloss.
 const LEATHER = {
@@ -59,40 +55,36 @@ const LINEN = {
   normalMap: '/scene/textures/cloth/normal.webp',
   detailMap: '/scene/textures/cloth/detail.webp',
 };
+// One picture holds the spine of every book on the shelves. `bookshelf.py`
+// paints it.
+const BINDINGS = {
+  map: '/scene/textures/spines/albedo.webp',
+  normalMap: '/scene/textures/spines/normal.webp',
+  armMap: '/scene/textures/spines/arm.webp',
+};
+// The surroundings image knows nothing of the shelves, so without this the
+// window would be reflected by wood and leather that cannot see it.
+const SHELF_REFLECTION = 0.12;
 // Light from the bulb on the white inside of the lampshade.
 const SHADE_GLOW = 0.08;
-const WALNUT_RELIEF = 1.4;
-// Oil leaves a softer sheen than varnish. A full-strength reflection of the
-// window greys the wood at midday.
-const WALNUT_REFLECTION = 0.7;
-
-/** Repeat a scan across a surface, laid out the way Blender exports UVs. */
-const asTilingMap = (texture: THREE.Texture, colour = false): void => {
-  texture.wrapS = THREE.RepeatWrapping;
-  texture.wrapT = THREE.RepeatWrapping;
-  texture.flipY = false;
-  // The desk is seen at a shallow angle, where the grain would blur away.
-  texture.anisotropy = 8;
-  if (colour) texture.colorSpace = THREE.SRGBColorSpace;
-  texture.needsUpdate = true;
-};
 
 const RoomModel = (): React.ReactElement => {
   const { scene } = useGLTF(ROOM_MODEL, DRACO_DECODER_PATH);
-  const walnut = useTexture(WALNUT);
+  const dressWalnut = useWalnut();
   const leather = useTexture(LEATHER);
   const linen = useTexture(LINEN);
+  const bindings = useTexture(BINDINGS);
   const baked = useLightmap();
   const glow = presets[useResolvedTimeOfDay()].lampEmissionStrength;
 
   const { root, materials } = useMemo(() => {
-    asTilingMap(walnut.map, true);
-    asTilingMap(walnut.normalMap);
-    asTilingMap(walnut.armMap);
     for (const scan of [leather, linen]) {
       asTilingMap(scan.normalMap);
       asTilingMap(scan.detailMap);
     }
+    asTilingMap(bindings.map, true);
+    asTilingMap(bindings.normalMap);
+    asTilingMap(bindings.armMap);
     const materials = new Map<string, THREE.MeshStandardMaterial>();
     const root = scene.clone();
     root.traverse((node) => {
@@ -103,14 +95,11 @@ const RoomModel = (): React.ReactElement => {
       let material = materials.get(source.uuid);
       if (!material) {
         material = source.clone();
-        if (source.name === 'walnut') {
-          material.color.set('#ffffff');
-          material.map = walnut.map;
-          material.normalMap = walnut.normalMap;
-          material.normalScale.set(WALNUT_RELIEF, -WALNUT_RELIEF);
-          material.roughnessMap = walnut.armMap;
-          material.roughness = 1;
-          material.envMapIntensity = WALNUT_REFLECTION;
+        if (source.name === 'walnut' || source.name === 'shelving') {
+          dressWalnut(material);
+        }
+        if (source.name === 'shelving' || source.name === 'bindings') {
+          material.envMapIntensity = SHELF_REFLECTION;
         }
         const scan = { leather, linen }[source.name];
         if (scan) {
@@ -119,6 +108,16 @@ const RoomModel = (): React.ReactElement => {
           // Roughness is read from the green channel, where the scan keeps it.
           material.roughnessMap = scan.detailMap;
           material.roughness = 1;
+        }
+        if (source.name === 'bindings') {
+          material.color.set('#ffffff');
+          material.map = bindings.map;
+          material.normalMap = bindings.normalMap;
+          material.normalScale.set(1, -1);
+          material.roughnessMap = bindings.armMap;
+          material.roughness = 1;
+          material.metalnessMap = bindings.armMap;
+          material.metalness = 1;
         }
         if (source.name === 'enamel') material.emissive.set(LAMP_COLOR);
         // The far side of the thin lampshade would glint along its outline.
@@ -140,7 +139,7 @@ const RoomModel = (): React.ReactElement => {
       node.material = material;
     });
     return { root, materials: [...materials.values()] };
-  }, [scene, walnut, leather, linen]);
+  }, [scene, dressWalnut, leather, linen, bindings]);
 
   useEffect(() => {
     for (const material of materials) {
@@ -204,6 +203,6 @@ export const Room = (): React.ReactElement => (
 );
 
 useGLTF.preload(ROOM_MODEL, DRACO_DECODER_PATH);
-for (const maps of [WALNUT, LEATHER, LINEN]) {
+for (const maps of [LEATHER, LINEN, BINDINGS]) {
   useTexture.preload(Object.values(maps));
 }

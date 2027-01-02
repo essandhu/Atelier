@@ -90,9 +90,11 @@ export const RealTimeLights = ({
         color={setup.sun}
         intensity={setup.sunEnergy}
         castShadow
-        shadow-mapSize-width={2048}
+        // Wide enough for the bookcase too. The wall shades it from the sun, and
+        // anything outside this view would be lit as if the wall were not there.
+        shadow-mapSize-width={2800}
         shadow-mapSize-height={2048}
-        shadow-camera-left={-1.9}
+        shadow-camera-left={-3.3}
         shadow-camera-right={1.9}
         shadow-camera-top={1.9}
         shadow-camera-bottom={-1.9}

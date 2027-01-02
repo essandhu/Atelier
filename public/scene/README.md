@@ -36,6 +36,10 @@ PR otherwise.
   by `scripts/blender/room.py`. See `scripts/bake-lightmaps.md`.
 - `models/<object>.glb`: one file per interactive object, each built by a
   script in `scripts/blender/`.
+- `props/<name>.glb`: objects that only decorate or frame something: cup, pen,
+  plant, pinboard and picture frame. Also built by scripts in
+  `scripts/blender/`, and compressed with
+  `MODEL_DIR=public/scene/props node scripts/asset-pipeline/compress-geometry.mjs`.
 - `view/<state>.webp`: the blurred view outside the window, made from a CC0
   panorama by `scripts/blender/window_view.py`.
 - `textures/<material>/`: small WebP maps made from CC0 scans by

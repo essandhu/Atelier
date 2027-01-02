@@ -1,15 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { readFileSync } from 'node:fs';
+import { readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 
 /**
  * Scene geometry budget guard (P9-02).
  *
- * Parses every scene source listed in SCANNED_FILES and asserts each
+ * Parses every scene source and asserts each
  * primitive geometry's segment-count args stay within the ceiling documented
  * in `docs/perf-gates.md` under "Scene geometry budget". Regex scan, no R3F
- * render — fast, CI-cheap, fails loudly if someone adds a site that isn't
- * listed here so the audit doesn't silently drift.
+ * render — fast and CI-cheap. Models have their own budget in
+ * `glb-validation.test.ts`.
  *
  * Caps (from `docs/perf-gates.md`):
  * - sphereGeometry: widthSegments ≤ 32, heightSegments ≤ 24
@@ -17,29 +17,18 @@ import path from 'node:path';
  * - torusGeometry: radialSegments ≤ 16, tubularSegments ≤ 12
  *
  * Not budgeted (fixed by content semantics or zero-segment):
- * - ContributionGrid: 13×7 instanced mesh, content-sized.
  * - boxGeometry / planeGeometry: have no segment args in the sites scanned.
  */
 
 const PROJECT_ROOT = path.resolve(__dirname, '..', '..');
 
-// Full enumeration of every scene source that renders primitive geometry.
-// Adding a new file must be accompanied by adding it here — the final test
-// asserts every scanned file matched at least one primitive.
-const SCANNED_FILES = [
-  'src/scene/Lamp.tsx',
-  'src/scene/Globe.tsx',
-  'src/scene/SkillsCatalog.tsx',
-  'src/scene/ambient/CoffeeCup.tsx',
-  'src/scene/ambient/Pen.tsx',
-  'src/scene/ambient/Plant.tsx',
-  'src/scene/ambient/ContactCard.tsx',
-  'src/scene/background/WallPiece.tsx',
-  'src/scene/hero-book/HeroBookPlaceholder.tsx',
-  'src/scene/project-books/ProjectBook.tsx',
-  'src/scene/room/Room.tsx',
-  'src/scene/room/WindowView.tsx',
-];
+// Every scene source, so that a new file is checked without listing it here.
+const SCANNED_FILES = readdirSync(path.join(PROJECT_ROOT, 'src/scene'), {
+  recursive: true,
+  encoding: 'utf8',
+})
+  .filter((file) => file.endsWith('.tsx'))
+  .map((file) => path.join('src/scene', file));
 
 interface GeometryHit {
   file: string;
@@ -102,12 +91,7 @@ const collectGeometry = (file: string): GeometryHit[] => {
 describe('Scene geometry budget (P9-02)', () => {
   const allHits = SCANNED_FILES.flatMap(collectGeometry);
 
-  it('scans every listed source file', () => {
-    // Sanity: the scan produced hits for every file that ships primitive
-    // geometry in the segmentable set. Files like ContactCard and
-    // Room are box/plane-only and produce zero segmentable hits — that's
-    // fine, they're in the scan list only to guarantee the audit is
-    // exhaustive.
+  it('finds the primitives that are left', () => {
     expect(allHits.length).toBeGreaterThan(0);
   });
 

@@ -7,7 +7,7 @@ import * as THREE from 'three';
 import { useReturnFocus } from '@/interaction/return-focus';
 import { ModelBoundary } from '@/asset/ModelBoundary';
 import type { Project } from '@/content/projects/schemas';
-import { sceneStore, useSceneStore } from '@/store/scene-store';
+import { pointedOut, sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { createPointerHandlers } from '@/interaction/pointer';
 import { createFocusHandlers } from '@/interaction/marker/focus-handlers';
@@ -63,7 +63,7 @@ export const HeroBook = ({
   const presentation = useDiegeticPresentation();
   const isActive = activeId === project.id;
   const isPointedOut = useSceneStore(
-    (s) => (s.focusedObject ?? s.hoveredObject) === project.id,
+    (s) => pointedOut(s) === project.id,
   );
 
   // <Html transform> mount gate: the diegetic surface only hosts the panel
@@ -98,6 +98,7 @@ export const HeroBook = ({
     return registerMarked(project.id, {
       name: project.title,
       kind: 'Project',
+      panel: { kind: 'project', id: project.id },
       object: liftRef.current,
       ring: { size: [bookWidth, 0.022, bookDepth], centre: [0, 0.005, 0] },
     });

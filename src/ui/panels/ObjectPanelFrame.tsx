@@ -3,21 +3,11 @@
 import { useEffect, useRef, useState } from 'react';
 import { ChevronDownIcon, XIcon } from 'lucide-react';
 import type { PanelFrameProps } from '@/ui/panels/PanelFrame';
+import { PAPER, paperVars } from '@/ui/panels/paper';
 import { Button } from '@/ui/primitives/button';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-const PAPER = '#ecdfc8';
-
-// Dark ink on paper. Panel bodies read these variables, so the same content
-// stays legible on the dark dialog and on a cream page.
-const paperVars = {
-  '--panel-ink-rgb': '31 21 16',
-  '--color-ink': '#1f1510',
-  '--accent': '#8a4a17',
-  '--panel-title-font': 'var(--font-title)',
-} as React.CSSProperties;
 
 const LINE_PX = 48;
 
@@ -124,6 +114,7 @@ export const ObjectPanelFrame = ({
       // Focusable, so arrow keys and Page Down scroll it.
       tabIndex={0}
       data-testid="object-panel-frame"
+      data-head-scroll
       data-title-id={titleId}
       onKeyDown={onKeyDown}
       onScroll={updateScrollCue}
@@ -160,6 +151,7 @@ export const ObjectPanelFrame = ({
           variant="ghost"
           size="icon"
           aria-label="Close panel"
+          data-head-target="close"
           onClick={onClose}
           style={{ backgroundColor: PAPER }}
         >

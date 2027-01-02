@@ -1,5 +1,6 @@
 import * as THREE from 'three';
 import type { Project } from '@/content/projects/schemas';
+import { seeded } from '@/scene/materials/print';
 import { breakLines } from '@/scene/hero-book/typeset';
 import { rosette, TITLE_FAMILY } from '@/scene/project-books/stamp';
 
@@ -25,15 +26,6 @@ type Side = 'left' | 'right';
 
 const font = (px: number, style = ''): string =>
   `${style} ${px}px ${TITLE_FAMILY}`.trim();
-
-/** Small repeatable random numbers, so the paper is the same on every visit. */
-const seeded = (seed: number): (() => number) => {
-  let state = seed;
-  return () => {
-    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
-    return state / 4294967296;
-  };
-};
 
 const paper = (ctx: Ctx, seed: number): void => {
   ctx.fillStyle = PAPER;

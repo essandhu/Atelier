@@ -50,3 +50,6 @@ so commit that file together with the images.
   surfaces.
 - Exposure, bloom and colour grading are in `src/time-of-day/presets.ts` and
   need no baking.
+- The pinboard, picture frame and plant are separate models, but they shade the
+  wall and floor in the bake. After moving one, change its place in `SHADING` in
+  `room.py` and bake again.

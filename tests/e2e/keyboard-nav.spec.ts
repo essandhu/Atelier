@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 // P10-16 wired ProjectBook / HeroBook / ContactCard / SkillsCatalog through
 // `useDockDriver`, whose spring settle takes ~15s under SwiftShader on CI.
@@ -34,7 +35,7 @@ test('Tab traversal starts at the skip-to-fallback link', async ({ page }) => {
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
 
   await resetFocusToBody(page);
@@ -58,7 +59,7 @@ test('The intro Begin button exposes the documented tabIndex', async ({
 }) => {
   await page.goto('/?time=evening');
   await expect(page.getByTestId('intro-overlay')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const begin = page.getByTestId('intro-begin');
   await expect(begin).toBeVisible();
@@ -71,7 +72,7 @@ test('Tab walks skip → intro Begin → webcam toggle while the intro is visibl
 }) => {
   await page.goto('/?time=evening');
   await expect(page.getByTestId('intro-overlay')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   // WebcamToggle is hidden on narrow viewports; this spec uses the default
   // Playwright viewport (1280×720) so it renders.
@@ -98,10 +99,10 @@ test('After dismissing intro, Tab walks skip → hero book → project books in 
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('project-book-stack')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await resetFocusToBody(page);
@@ -137,16 +138,16 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('contact-card')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   await expect(page.getByTestId('skills-catalog-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   await expect(page.getByTestId('globe-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   // P10-09 retired LiveActivityBook (which owned the legacy
   // `live-activity-hotspot` on its right page). P10-12's wall pinboard is
@@ -154,7 +155,7 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
   // TAB_ORDER.pinboard = 170 between globe and the reserved eventsFeed
   // slot. Swap the expectation accordingly.
   await expect(page.getByTestId('pinboard-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await resetFocusToBody(page);
@@ -187,10 +188,10 @@ test('Focus restoration — hero-book panel Escape returns focus to the hero hot
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('hero-book')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await resetFocusToBody(page);
@@ -215,10 +216,10 @@ test('Focus restoration — skills panel Escape returns focus to catalog hotspot
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('skills-catalog-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await page.getByTestId('skills-catalog-hotspot').focus();
@@ -241,10 +242,10 @@ test('Focus restoration — globe panel Escape returns focus to globe hotspot', 
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('globe-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await page.getByTestId('globe-hotspot').focus();
@@ -265,13 +266,13 @@ test('Focus restoration — events panel Escape returns focus to pinboard hotspo
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   // P10-09 retired the LiveActivityBook; the pinboard is now the keyboard
   // opener for the EventsFeedPanel. Same Radix-dialog focus-return
   // contract, different opener testid.
   await expect(page.getByTestId('pinboard-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await page.getByTestId('pinboard-hotspot').focus();
@@ -286,49 +287,6 @@ test('Focus restoration — events panel Escape returns focus to pinboard hotspo
   await expect.poll(() => focusedTestId(page)).toBe('pinboard-hotspot');
 });
 
-test('Focus-visible renders a visible outline on the focused scene anchor', async ({
-  page,
-}) => {
-  await dismissIntro(page);
-  await page.goto('/?time=evening');
-  await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
-  );
-  await expect(page.getByTestId('contact-card')).toBeAttached({
-    timeout: 15_000,
-  });
-
-  await resetFocusToBody(page);
-  // Keyboard-Tab triggers :focus-visible; pointer/script focus does not.
-  // Skip link, hero book and three project books come before the card.
-  for (let i = 0; i < 6; i += 1) await page.keyboard.press('Tab');
-  expect(await focusedTestId(page)).toBe('contact-card');
-
-  // `.scene-focus-ring:focus-visible` renders `outline: 2px solid var(--accent)`
-  // *on a visible element*. The original Phase-9 assertion checked only
-  // outline-width, which computes correctly even when the element has
-  // `opacity: 0` inline (and therefore paints nothing). Assert all three
-  // properties so a future regression to the inline opacity:0 vs.
-  // stylesheet opacity:1 cascade can't slip through.
-  const visible = await page.evaluate(() => {
-    const el = document.activeElement as HTMLElement | null;
-    if (!el) return null;
-    const cs = getComputedStyle(el);
-    return {
-      outlineWidthPx: parseFloat(cs.outlineWidth) || 0,
-      outlineStyle: cs.outlineStyle,
-      opacity: cs.opacity,
-    };
-  });
-  expect(visible).not.toBeNull();
-  expect(visible!.outlineWidthPx).toBeGreaterThanOrEqual(1);
-  expect(visible!.outlineStyle).not.toBe('none');
-  // opacity must be exactly '1' so the ring actually paints. Inline
-  // `style={{ opacity: 0 }}` on the anchor would defeat the rule without the
-  // `!important` markers in `.scene-focus-ring:focus-visible`.
-  expect(visible!.opacity).toBe('1');
-});
-
 for (const { object, testId, tabs, name } of [
   { object: 'hero book', testId: 'hero-book', tabs: 2, name: 'Atelier' },
   {
@@ -337,13 +295,32 @@ for (const { object, testId, tabs, name } of [
     tabs: 4,
     name: 'Sentinel',
   },
+  {
+    object: 'contact card',
+    testId: 'contact-card',
+    tabs: 6,
+    name: 'Contact',
+  },
+  {
+    object: 'card catalogue',
+    testId: 'skills-catalog-hotspot',
+    tabs: 7,
+    name: 'Skills',
+  },
+  { object: 'globe', testId: 'globe-hotspot', tabs: 8, name: 'Location' },
+  {
+    object: 'pinboard',
+    testId: 'pinboard-hotspot',
+    tabs: 9,
+    name: 'GitHub activity',
+  },
 ]) {
   test(`A focused ${object} is ringed and named on screen`, async ({
     page,
   }) => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
-    await expect(page.getByTestId(testId)).toBeAttached({ timeout: 15_000 });
+    await expect(page.getByTestId(testId)).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await resetFocusToBody(page);
     for (let i = 0; i < tabs; i += 1) await page.keyboard.press('Tab');
@@ -354,7 +331,9 @@ for (const { object, testId, tabs, name } of [
     // The ring has to have a real size and sit on screen.
     await expect
       .poll(async () => {
-        const box = await marker.locator('path').last().boundingBox();
+        const box = await marker
+          .locator('.object-marker-ring')
+          .boundingBox();
         return box !== null && box.width > 40 && box.height > 15 && box.x > 0;
       })
       .toBe(true);

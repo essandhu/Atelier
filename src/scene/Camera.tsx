@@ -4,6 +4,11 @@ import { useMemo, useRef } from 'react';
 import { PerspectiveCamera } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import {
+  HOME_CAMERA_POSITION,
+  HOME_CAMERA_TARGET,
+} from '@/interaction/camera-dock/poses';
+import { sceneStore } from '@/store/scene-store';
 import { parallaxStore } from '@/store/parallax-store';
 
 interface CameraProps {
@@ -20,8 +25,8 @@ export interface Framing {
 
 // The reading poses in `camera-dock/poses.ts` are placed for this view.
 const LANDSCAPE: Framing = {
-  position: [0, 1.5, 2.2],
-  lookAt: [0, 0.9, 0],
+  position: HOME_CAMERA_POSITION,
+  lookAt: HOME_CAMERA_TARGET,
   fov: 35,
 };
 // A phone held upright. Stepping back keeps the globe, the lamp and the book
@@ -49,7 +54,11 @@ export const framingFor = (aspect: number): Framing => {
   };
 };
 
-const OFFSET_LERP = 0.18; // per-frame low-pass; hides source jitter at 60 fps
+// Follows the head at the same speed on slow and fast screens.
+const OFFSET_RATE = 12;
+// A page held up to read is close to the camera, so the smallest step would
+// move it a long way.
+const READING_SHARE = 0.08;
 
 export const Camera = ({ parallaxOffset }: CameraProps): React.ReactElement => {
   const aspect = useThree((s) => s.size.width / Math.max(s.size.height, 1));
@@ -71,17 +80,20 @@ export const Camera = ({ parallaxOffset }: CameraProps): React.ReactElement => {
   const cameraRef = useRef<THREE.PerspectiveCamera>(null);
   const appliedOffset = useRef({ x: 0, y: 0, z: 0 });
 
-  useFrame(() => {
+  useFrame((_, delta) => {
     if (parallaxOffset) return; // prop mode — no live subscription
     const cam = cameraRef.current;
     if (!cam) return;
     const target = parallaxStore.getState().offset;
-    appliedOffset.current.x +=
-      (target.x - appliedOffset.current.x) * OFFSET_LERP;
-    appliedOffset.current.y +=
-      (target.y - appliedOffset.current.y) * OFFSET_LERP;
-    appliedOffset.current.z +=
-      (target.z - appliedOffset.current.z) * OFFSET_LERP;
+    const share = sceneStore.getState().phase === 'closed' ? 1 : READING_SHARE;
+    for (const axis of ['x', 'y', 'z'] as const) {
+      appliedOffset.current[axis] = THREE.MathUtils.damp(
+        appliedOffset.current[axis],
+        target[axis] * share,
+        OFFSET_RATE,
+        delta,
+      );
+    }
     cam.position.set(
       basePosition[0] + appliedOffset.current.x,
       basePosition[1] + appliedOffset.current.y,

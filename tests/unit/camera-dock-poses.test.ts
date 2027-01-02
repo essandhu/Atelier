@@ -1,6 +1,11 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
-import { POSES, type DockableKind } from '@/interaction/camera-dock/poses';
+import {
+  HOME_CAMERA_POSITION,
+  HOME_CAMERA_TARGET,
+  POSES,
+  type DockableKind,
+} from '@/interaction/camera-dock/poses';
 import type { ReadingPose } from '@/interaction/camera-dock/pose';
 
 const ALL_KINDS: DockableKind[] = [
@@ -38,10 +43,12 @@ describe('camera-dock POSES table', () => {
     expect(pose.domSize.h).toBeGreaterThan(0);
   });
 
-  // The camera rests at (0, 1.5, 2.2) looking at (0, 0.9, 0). Content that is
+  // Seen from where the camera rests. Content that is
   // edge-on or outside the view is unreadable however it is styled.
-  const camera = new THREE.Vector3(0, 1.5, 2.2);
-  const view = new THREE.Vector3(0, 0.9, 0).sub(camera).normalize();
+  const camera = new THREE.Vector3(...HOME_CAMERA_POSITION);
+  const view = new THREE.Vector3(...HOME_CAMERA_TARGET)
+    .sub(camera)
+    .normalize();
   const READING_NORMAL: Record<DockableKind, THREE.Vector3> = {
     projectBook: new THREE.Vector3(0, 1, 0),
     heroBook: new THREE.Vector3(0, 1, 0),
@@ -57,7 +64,11 @@ describe('camera-dock POSES table', () => {
   });
 
   it.each(ALL_KINDS)('pose %s sits within arm\'s reach, near centre', (kind) => {
-    const offset = new THREE.Vector3(...POSES[kind].position).sub(camera);
+    const { position, rotation, surface = [0, 0, 0] } = POSES[kind];
+    const offset = new THREE.Vector3(...surface)
+      .applyEuler(new THREE.Euler(...rotation))
+      .add(new THREE.Vector3(...position))
+      .sub(camera);
     expect(offset.length()).toBeGreaterThan(0.3);
     expect(offset.length()).toBeLessThan(0.65);
     expect(offset.normalize().dot(view)).toBeGreaterThan(0.98);

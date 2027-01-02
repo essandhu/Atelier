@@ -1,3 +1,5 @@
+import { readFileSync } from 'node:fs';
+import { join } from 'node:path';
 import type { Page } from '@playwright/test';
 
 export type WebcamMockOutcome = 'granted' | 'denied' | 'unsupported';
@@ -92,4 +94,44 @@ export const getGumCallCount = async (page: Page): Promise<number> => {
     };
     return w.__atelierMockCalls?.getUserMedia ?? 0;
   });
+};
+
+/** Shows a drawn face, which a test can move with `moveFace`. */
+export const installFaceWebcam = async (page: Page): Promise<void> => {
+  const image = `data:image/svg+xml;base64,${readFileSync(
+    join(__dirname, 'face.svg'),
+  ).toString('base64')}`;
+  await page.addInitScript((src) => {
+    const canvas = document.createElement('canvas');
+    canvas.width = 320;
+    canvas.height = 240;
+    const ctx = canvas.getContext('2d')!;
+    const face = new Image();
+    face.src = src;
+    const at = { x: 0, y: 0, isHere: true };
+    (window as unknown as { __face: typeof at }).__face = at;
+    setInterval(() => {
+      ctx.fillStyle = '#556';
+      ctx.fillRect(0, 0, 320, 240);
+      const width = (240 * face.width) / face.height;
+      if (at.isHere && face.width) {
+        ctx.drawImage(face, 160 - width / 2 + at.x, at.y, width, 240);
+      }
+    }, 33);
+    const getUserMedia = () => Promise.resolve(canvas.captureStream(30));
+    Object.defineProperty(navigator, 'mediaDevices', {
+      configurable: true,
+      value: { getUserMedia },
+    });
+  }, image);
+};
+
+/** Pixels in a picture 320 wide. The visitor's right is the picture's left. */
+export const moveFace = async (
+  page: Page,
+  to: { x?: number; y?: number; isHere?: boolean },
+): Promise<void> => {
+  await page.evaluate((change) => {
+    Object.assign((window as unknown as { __face: object }).__face, change);
+  }, to);
 };

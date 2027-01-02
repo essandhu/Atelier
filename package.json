@@ -9,8 +9,8 @@
   },
   "scripts": {
     "preinstall": "npx only-allow pnpm",
-    "dev": "next dev",
-    "build": "next build",
+    "dev": "node scripts/copy-head-tracking.mjs && next dev",
+    "build": "node scripts/copy-head-tracking.mjs && next build",
     "start": "next start",
     "lint": "next lint",
     "format": "prettier --write .",

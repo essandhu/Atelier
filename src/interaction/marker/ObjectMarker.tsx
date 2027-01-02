@@ -3,14 +3,11 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { sceneStore, useSceneStore } from '@/store/scene-store';
+import { pointedOut, sceneStore, useSceneStore } from '@/store/scene-store';
+import { headStore } from '@/store/head-store';
 import { getMarked, type MarkedBox } from '@/interaction/marker/registry';
-import {
-  convexHull,
-  expand,
-  roundedPath,
-  type Point,
-} from '@/interaction/marker/outline';
+import { expand, roundedPath, type Point } from '@/interaction/marker/outline';
+import { projectBox } from '@/interaction/marker/project-box';
 
 const GAP_PX = 7;
 const CORNER_PX = 9;
@@ -20,13 +17,14 @@ const EDGE_PX = 8;
 export interface MarkerElements {
   halo: React.RefObject<SVGPathElement | null>;
   ring: React.RefObject<SVGPathElement | null>;
+  /** Fills along the ring while the head holds still on the object. */
+  fill: React.RefObject<SVGPathElement | null>;
   label: React.RefObject<HTMLDivElement | null>;
 }
 
-/** The object to point out: keyboard focus first, then the pointer. */
 const useMarkedId = (): string | null =>
   useSceneStore((s) =>
-    s.phase === 'closed' ? (s.focusedObject ?? s.hoveredObject) : null,
+    s.phase === 'closed' ? pointedOut(s) : null,
   );
 
 /**
@@ -41,6 +39,8 @@ export const ObjectMarker = ({
 }): React.ReactElement => {
   const id = useMarkedId();
   const marked = id ? getMarked(id) : undefined;
+  // With every name on show, only the ring is left to say which one it is.
+  const namesShown = useSceneStore((s) => s.namesShown);
   return (
     <div
       aria-hidden="true"
@@ -54,8 +54,17 @@ export const ObjectMarker = ({
           <svg width="100%" height="100%">
             <path ref={elements.halo} className="object-marker-halo" />
             <path ref={elements.ring} className="object-marker-ring" />
+            <path
+              ref={elements.fill}
+              className="object-marker-fill"
+              pathLength={1}
+            />
           </svg>
-          <div ref={elements.label} className="object-marker-label">
+          <div
+            ref={elements.label}
+            className="object-marker-label"
+            hidden={namesShown}
+          >
             <span className="object-marker-name">{marked.name}</span>
             <span className="object-marker-kind">{marked.kind}</span>
           </div>
@@ -63,35 +72,6 @@ export const ObjectMarker = ({
       ) : null}
     </div>
   );
-};
-
-const corner = new THREE.Vector3();
-
-/** Screen outline of a box that moves with `object`. */
-const projectBox = (
-  object: THREE.Object3D,
-  box: MarkedBox,
-  camera: THREE.Camera,
-  width: number,
-  height: number,
-): Point[] => {
-  const points: Point[] = [];
-  object.updateWorldMatrix(true, false);
-  for (let i = 0; i < 8; i += 1) {
-    corner
-      .set(
-        box.centre[0] + (i & 1 ? 0.5 : -0.5) * box.size[0],
-        box.centre[1] + (i & 2 ? 0.5 : -0.5) * box.size[1],
-        box.centre[2] + (i & 4 ? 0.5 : -0.5) * box.size[2],
-      )
-      .applyMatrix4(object.matrixWorld)
-      .project(camera);
-    points.push([
-      ((corner.x + 1) / 2) * width,
-      ((1 - corner.y) / 2) * height,
-    ]);
-  }
-  return convexHull(points);
 };
 
 /** Lives inside the canvas and keeps the marker on its object as it moves. */
@@ -102,16 +82,17 @@ export const ObjectMarkerTracker = ({
 }): null => {
   const cursor = useRef('');
   useFrame(({ camera, size, gl }) => {
-    const { phase, hoveredObject, focusedObject } = sceneStore.getState();
+    const state = sceneStore.getState();
+    const { phase, hoveredObject } = state;
     const pointing = phase === 'closed' && hoveredObject ? 'pointer' : '';
     if (pointing !== cursor.current) {
       cursor.current = pointing;
       gl.domElement.style.cursor = pointing;
     }
 
-    const id = focusedObject ?? hoveredObject;
+    const id = pointedOut(state);
     const marked = id ? getMarked(id) : undefined;
-    const { halo, ring, label } = elements;
+    const { halo, ring, fill, label } = elements;
     if (!marked || !ring.current || !halo.current || !label.current) return;
 
     const outlineOf = (box: MarkedBox): Point[] =>
@@ -123,6 +104,11 @@ export const ObjectMarkerTracker = ({
     const path = roundedPath(outline, CORNER_PX);
     halo.current.setAttribute('d', path);
     ring.current.setAttribute('d', path);
+    if (fill.current) {
+      const { progress } = headStore.getState();
+      fill.current.setAttribute('d', progress > 0 ? path : '');
+      fill.current.style.strokeDashoffset = `${1 - progress}`;
+    }
 
     const xs = outline.map((p) => p[0]);
     const ys = (marked.clear ? outlineOf(marked.clear) : outline).map(
