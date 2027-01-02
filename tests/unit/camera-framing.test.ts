@@ -3,10 +3,12 @@ import * as THREE from 'three';
 import { framingFor } from '@/scene/Camera';
 import { HOME_CAMERA_POSITION } from '@/interaction/camera-dock/poses';
 import { GLOBE_POSITION, GLOBE_RADIUS } from '@/scene/globe/positions';
+import { DESK, DESK_TOP_Y } from '@/scene/room/layout';
 import { LAMP_BULB_POSITION } from '@/scene/lamp/positions';
 import { STACK_CENTER_X, STACK_Z } from '@/scene/project-books/stack-config';
 import { CONTACT_CARD_POSITION } from '@/scene/ambient/positions';
 import { HERO_BOOK_POSITION } from '@/scene/hero-book/positions';
+import { PHONE_ASPECT, PHONE_MOVES } from '@/scene/phone-layout';
 import { PINBOARD_POSITION } from '@/scene/background/positions';
 
 const screenPosition = (
@@ -41,13 +43,37 @@ describe('framingFor', () => {
     'hero book': HERO_BOOK_POSITION,
     pinboard: PINBOARD_POSITION,
   };
-  const views = { phone: 390 / 844, tablet: 820 / 1180, laptop: 1.6 };
+  const moves: Record<string, readonly [number, number, number]> = {
+    globe: PHONE_MOVES.globe,
+    'project books': PHONE_MOVES.books,
+  };
+  const views = {
+    phone: 390 / 844,
+    'phone with browser bars': 390 / 664,
+    'small phone': 375 / 667,
+    tablet: 820 / 1180,
+    laptop: 1.6,
+  };
 
   for (const [view, aspect] of Object.entries(views)) {
-    it.each(Object.entries(objects))(`shows the %s on a ${view}`, (_, at) => {
-      const { x, y } = screenPosition(at, aspect);
+    it.each(Object.entries(objects))(`shows the %s on a ${view}`, (name, home) => {
+      const by = aspect < PHONE_ASPECT ? moves[name] : undefined;
+      const at = home.map((n, i) => n + (by?.[i] ?? 0));
+      const { x, y } = screenPosition([at[0]!, at[1]!, at[2]!], aspect);
       expect(Math.abs(x)).toBeLessThan(1);
       expect(Math.abs(y)).toBeLessThan(1);
     });
   }
+
+  // A phone once showed bare wall and floor on half of its screen.
+  it.each(['phone', 'phone with browser bars', 'small phone'] as const)(
+    'fills a %s from the picture on the wall to the front of the desk',
+    (view) => {
+      const picture = screenPosition([0.21, 1.6, -2.4], views[view]);
+      const front = screenPosition([0, DESK_TOP_Y, DESK.frontZ], views[view]);
+      expect(picture.y).toBeGreaterThan(0.8);
+      expect(picture.y).toBeLessThan(1);
+      expect(front.y).toBeLessThan(-0.8);
+    },
+  );
 });
