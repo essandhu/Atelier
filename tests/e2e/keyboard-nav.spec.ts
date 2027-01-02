@@ -295,6 +295,15 @@ test('Focus restoration — events panel Escape returns focus to pinboard hotspo
   await expect.poll(() => focusedTestId(page)).toBe('pinboard-hotspot');
 });
 
+const DESK_STOPS = [
+  'hero-book',
+  ...BOOK_IDS.map((id) => `project-book-${id}`),
+  'contact-card',
+  'skills-catalog-hotspot',
+  'globe-hotspot',
+  'pinboard-hotspot',
+];
+
 for (const { object, testId, tabs, name } of [
   { object: 'hero book', testId: 'hero-book', tabs: 2, name: 'Atelier' },
   {
@@ -328,7 +337,12 @@ for (const { object, testId, tabs, name } of [
   }) => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
-    await expect(page.getByTestId(testId)).toBeAttached({ timeout: SCENE_LOAD_MS });
+    // Objects arrive one by one, and each missing one shortens the tab path.
+    for (const stop of DESK_STOPS) {
+      await expect(page.getByTestId(stop)).toBeAttached({
+        timeout: SCENE_LOAD_MS,
+      });
+    }
 
     await resetFocusToBody(page);
     for (let i = 0; i < tabs; i += 1) await page.keyboard.press('Tab');

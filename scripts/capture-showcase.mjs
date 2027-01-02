@@ -112,6 +112,11 @@ const openObject = (hotspot, panel) => async (page) => {
 
 // --- The recording -----------------------------------------------------------
 
+const middleOf = async (target, below = 0) => {
+  const { x, y, width, height } = await target.boundingBox();
+  return [x + width / 2, y + height / 2 + below];
+};
+
 /** Moves a page on by single frames and keeps a picture of each. */
 const createRecorder = async (page, dir, { fps = FPS, type = 'png' } = {}) => {
   await page.evaluate(() => {
@@ -186,16 +191,6 @@ const createRecorder = async (page, dir, { fps = FPS, type = 'png' } = {}) => {
       }
     },
     click: () => page.mouse.click(...at),
-    scroll: async (pixels, seconds) => {
-      const frames = Math.round(seconds * fps);
-      let done = 0;
-      for (let i = 1; i <= frames; i++) {
-        const next = pixels * ease(i / frames);
-        await page.mouse.wheel(0, next - done);
-        done = next;
-        await frame();
-      }
-    },
   };
 };
 
@@ -207,7 +202,7 @@ const recordDemo = async (browser) => {
     time: 'evening',
     screen: 'recording',
   });
-  const { movePointer, hold, glide, click, scroll } = await createRecorder(
+  const { movePointer, hold, glide, click } = await createRecorder(
     page,
     FRAMES,
   );
@@ -217,10 +212,11 @@ const recordDemo = async (browser) => {
   await glide(450, 405, 0.8);
   await hold(0.4);
   await click();
-  await hold(2.3);
-  await glide(560, 330, 0.5);
-  await scroll(320, 1.5);
-  await hold(0.5);
+  await hold(3.2);
+  const next = page.getByRole('button', { name: 'Next page' });
+  await glide(...(await middleOf(next)), 0.6);
+  await click();
+  await hold(2);
   await page.keyboard.press('Escape');
   await hold(1);
 
@@ -261,10 +257,6 @@ const recordClip = async (browser, out) => {
     dir,
     { fps: CLIP_FPS, type: 'jpg' },
   );
-  const middleOf = async (target, below = 0) => {
-    const { x, y, width, height } = await target.boundingBox();
-    return [x + width / 2, y + height / 2 + below];
-  };
   const marks = {};
   const mark = (name) => (marks[name] = frames() / CLIP_FPS);
   await movePointer(600, 900);

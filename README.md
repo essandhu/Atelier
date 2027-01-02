@@ -4,7 +4,7 @@ A developer portfolio you walk into instead of scroll through: a study, rendered
 
 **[www.ericksandhu.dev](https://www.ericksandhu.dev)** · [text edition](https://www.ericksandhu.dev/fallback), the same content without the 3D or JavaScript
 
-![The desk in the evening. The open book lifts towards the camera, turns a page and shows a project description, which scrolls. Then the card catalogue opens to show a list of skills.](.github/media/demo.gif)
+![The desk in the evening. The open book comes up to the camera with a short film of the project on the left page and its description on the right. A page turns to two captioned pictures. Then the card catalogue opens to show a list of skills.](.github/media/demo.gif)
 
 <sub>Recorded from the live site. Every picture here can be taken again with [`scripts/capture-showcase.mjs`](scripts/capture-showcase.mjs).</sub>
 
@@ -12,7 +12,7 @@ A developer portfolio you walk into instead of scroll through: a study, rendered
 
 | Object | What it holds |
 |---|---|
-| Open book and the stack beside it | One project each, with the problem, the approach and the outcome |
+| Open book and the stack beside it | One project each, as a short picture book: a demo, how it works, and the details. Pointing at a book plays its demo in small |
 | Card catalogue | Skills, grouped by drawer and linked to the projects that use them |
 | Pinboard | Commits, streak, merged pull requests and contributions from the last 90 days on GitHub |
 | Globe | Location. It spins |
@@ -20,7 +20,7 @@ A developer portfolio you walk into instead of scroll through: a study, rendered
 
 An opened object comes up to the camera and the text is set on the object itself. It is real HTML, so it can be selected, scrolled and read by a screen reader.
 
-![The open book close to the camera. The right page shows the description of Atelier as readable text, and the left page lists the technologies used.](.github/media/open-book.jpg)
+![The open book close to the camera. The left page plays a film of the desk, and the right page describes Atelier, with a link to its source.](.github/media/open-book.jpg)
 
 The room follows the visitor's clock. Add `?time=morning`, `day`, `evening` or `night` to the address to choose.
 
@@ -41,7 +41,7 @@ On a phone the camera looks down from higher up, so the whole desk fits an uprig
   <tr>
     <td width="33%"><img src=".github/media/phone.jpg" alt="The study on a phone: the pictures and pinboard above, the desk with the open book, globe, cup, card catalogue and stacked books below"><p align="center"><sub>The desk</sub></p></td>
     <td width="33%"><img src=".github/media/phone-names.jpg" alt="The same view with a name label on every object that can be opened"><p align="center"><sub>With names shown</sub></p></td>
-    <td width="33%"><img src=".github/media/phone-page.jpg" alt="The description of Atelier as a full-screen page of text on a phone"><p align="center"><sub>An open project</sub></p></td>
+    <td width="33%"><img src=".github/media/phone-page.jpg" alt="Atelier's book on a phone: a film at the top, the description below it, and arrows to turn the page"><p align="center"><sub>An open project</sub></p></td>
   </tr>
 </table>
 
