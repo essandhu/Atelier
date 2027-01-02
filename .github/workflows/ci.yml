@@ -1,15 +1,47 @@
 name: CI
 
+# Branches are checked through their pull request, whatever it is based on, so a
+# commit is not tested once for the push and once for the pull request.
 on:
   push:
-    branches: ['**']
-  pull_request:
     branches: [main]
+  pull_request:
+
+# A newer push replaces the run of the older one.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
 
 env:
   NODE_VERSION: '20'
 
 jobs:
+  changes:
+    name: Find out what changed
+    runs-on: ubuntu-latest
+    outputs:
+      browser-tests: ${{ steps.diff.outputs.browser-tests }}
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          # A pull request is checked out merged into its base, so the first
+          # parent is the base and the difference is the whole pull request.
+          fetch-depth: 2
+      - id: diff
+        name: Skip browser tests when only documents and README pictures changed
+        # main always runs everything: a run there can replace an unfinished one
+        # for an earlier merge, so it has to cover that merge too.
+        run: |
+          needed=true
+          if [ "$GITHUB_EVENT_NAME" = pull_request ]; then
+            git diff --name-only --no-renames HEAD^1 HEAD > "$RUNNER_TEMP/changed"
+            cat "$RUNNER_TEMP/changed"
+            if ! grep -qvE '\.md$|^LICENSE$|^\.github/media/' "$RUNNER_TEMP/changed"; then
+              needed=false
+            fi
+          fi
+          echo "browser-tests=$needed" | tee -a "$GITHUB_OUTPUT"
+
   install:
     name: Install dependencies
     runs-on: ubuntu-latest
@@ -62,7 +94,17 @@ jobs:
       - run: pnpm test
 
   e2e:
-    needs: install
+    name: Browser tests (${{ matrix.shard }} of 8)
+    needs: [install, changes]
+    if: needs.changes.outputs.browser-tests == 'true'
+    strategy:
+      # One failing group does not hide the results of the others.
+      fail-fast: false
+      matrix:
+        # Without a graphics card each test takes up to a minute and a half, one
+        # at a time, so the tests are shared out over several machines.
+        # Includes the accessibility tests in tests/e2e/a11y.
+        shard: [1, 2, 3, 4, 5, 6, 7, 8]
     # Playwright supports specific Ubuntu releases; `latest` moves past them.
     runs-on: ubuntu-24.04
     env:
@@ -80,27 +122,7 @@ jobs:
           cache: pnpm
       - run: pnpm install --frozen-lockfile
       - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e
-
-  a11y-axe:
-    name: A11y — axe-core
-    needs: install
-    # Playwright supports specific Ubuntu releases; `latest` moves past them.
-    runs-on: ubuntu-24.04
-    env:
-      GITHUB_PAT: ${{ secrets.GITHUB_PAT_READ_USER || 'dummy-ci-token' }}
-      GITHUB_USERNAME: ${{ vars.GITHUB_USERNAME || 'octocat' }}
-      REVALIDATE_SECRET: dummy-secret-for-ci
-    steps:
-      - uses: actions/checkout@v4
-      - uses: pnpm/action-setup@v4
-      - uses: actions/setup-node@v4
-        with:
-          node-version: ${{ env.NODE_VERSION }}
-          cache: pnpm
-      - run: pnpm install --frozen-lockfile
-      - run: pnpm exec playwright install --with-deps chromium
-      - run: pnpm e2e tests/e2e/a11y/axe.spec.ts
+      - run: pnpm e2e --shard=${{ matrix.shard }}/8
 
   assets-verify:
     needs: install
@@ -135,7 +157,10 @@ jobs:
 
   lighthouse:
     name: Lighthouse (night state)
-    if: github.event_name == 'pull_request'
+    # Paused: it looks up the Vercel preview in GitHub's list of deployments, and
+    # Vercel does not add this project's previews there. Set the repository
+    # variable VERCEL_PREVIEWS to true once the preview can be found.
+    if: github.event_name == 'pull_request' && vars.VERCEL_PREVIEWS == 'true'
     needs: install
     runs-on: ubuntu-latest
     steps:
