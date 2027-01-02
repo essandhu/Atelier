@@ -336,7 +336,7 @@ def curtain(x0, x1, folds, seed):
             V.append((x0 + (x1 - x0) * (u + .1 * math.sin(2 * a)) / folds, y, .105 + .032 * e(swell) * (.55 + .45 * fall) * math.sin(a)))
     for j in range(ny):
         for i in range(nx): q = j * (nx + 1) + i; F.append((q, q + nx + 1, q + nx + 2, q + 1))
-    o = solid('curtain', V, F, linen, .55, bay)
+    o = solid('curtain', V, F, linen, 1.3, bay)
     if sum(p.normal.y for p in o.data.polygons) > 0: o.data.flip_normals()
     uv = o.data.uv_layers.new(name='Sheet'); width = (x1 - x0) * 1.9
     own = o.data.attributes.new('lmOwn', 'FLOAT', 'FACE'); own.data.foreach_set('value', [1] * len(o.data.polygons))
@@ -495,7 +495,8 @@ def merge():
     for p in me.polygons:
         if own[p.index]:
             side = 0 if p.center.x > -.9 else 9  # one island for each curtain
-            for li in p.loop_indices: lm.data[li].uv = me.uv_layers['Sheet'].data[li].uv * density + Vector((side, 9))
+            # The folds are deep, and need the room their cloth really takes up.
+            for li in p.loop_indices: u, v = me.uv_layers['Sheet'].data[li].uv; lm.data[li].uv = (u * 1.6 * density + side, v * density + 9)
     w = np.empty(len(me.polygons)); me.attributes['lmWeight'].data.foreach_get('value', w)
     lm = me.uv_layers['Lightmap']
     for p in me.polygons:

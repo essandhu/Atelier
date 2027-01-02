@@ -127,8 +127,9 @@ const RoomModel = (): React.ReactElement => {
           material.polygonOffsetFactor = 2;
           material.polygonOffsetUnits = 2;
         }
-        // The far side of the thin lampshade would glint along its outline.
-        if (source.name === 'enamel' || source.name === 'shade') {
+        // The far side of the thin lampshade and its stem would glint along
+        // their outlines.
+        if (['brass', 'enamel', 'shade'].includes(source.name)) {
           material.side = THREE.FrontSide;
         }
         material.onBeforeCompile = (shader) => {
