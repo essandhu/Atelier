@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 // P10-16 wired ProjectBook / HeroBook / ContactCard / SkillsCatalog through
 // `useDockDriver`, whose spring settle takes ~15s under SwiftShader on CI.
@@ -58,7 +59,7 @@ test('The intro Begin button exposes the documented tabIndex', async ({
 }) => {
   await page.goto('/?time=evening');
   await expect(page.getByTestId('intro-overlay')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const begin = page.getByTestId('intro-begin');
   await expect(begin).toBeVisible();
@@ -71,7 +72,7 @@ test('Tab walks skip → intro Begin → webcam toggle while the intro is visibl
 }) => {
   await page.goto('/?time=evening');
   await expect(page.getByTestId('intro-overlay')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   // WebcamToggle is hidden on narrow viewports; this spec uses the default
   // Playwright viewport (1280×720) so it renders.
@@ -101,7 +102,7 @@ test('After dismissing intro, Tab walks skip → hero book → project books in 
     { timeout: 15_000 },
   );
   await expect(page.getByTestId('project-book-stack')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await resetFocusToBody(page);
@@ -140,13 +141,13 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
     { timeout: 15_000 },
   );
   await expect(page.getByTestId('contact-card')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   await expect(page.getByTestId('skills-catalog-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   await expect(page.getByTestId('globe-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   // P10-09 retired LiveActivityBook (which owned the legacy
   // `live-activity-hotspot` on its right page). P10-12's wall pinboard is
@@ -154,7 +155,7 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
   // TAB_ORDER.pinboard = 170 between globe and the reserved eventsFeed
   // slot. Swap the expectation accordingly.
   await expect(page.getByTestId('pinboard-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await resetFocusToBody(page);
@@ -190,7 +191,7 @@ test('Focus restoration — hero-book panel Escape returns focus to the hero hot
     { timeout: 15_000 },
   );
   await expect(page.getByTestId('hero-book')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await resetFocusToBody(page);
@@ -218,7 +219,7 @@ test('Focus restoration — skills panel Escape returns focus to catalog hotspot
     { timeout: 15_000 },
   );
   await expect(page.getByTestId('skills-catalog-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await page.getByTestId('skills-catalog-hotspot').focus();
@@ -244,7 +245,7 @@ test('Focus restoration — globe panel Escape returns focus to globe hotspot', 
     { timeout: 15_000 },
   );
   await expect(page.getByTestId('globe-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await page.getByTestId('globe-hotspot').focus();
@@ -271,7 +272,7 @@ test('Focus restoration — events panel Escape returns focus to pinboard hotspo
   // opener for the EventsFeedPanel. Same Radix-dialog focus-return
   // contract, different opener testid.
   await expect(page.getByTestId('pinboard-hotspot')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await page.getByTestId('pinboard-hotspot').focus();
@@ -319,7 +320,7 @@ for (const { object, testId, tabs, name } of [
   }) => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
-    await expect(page.getByTestId(testId)).toBeAttached({ timeout: 15_000 });
+    await expect(page.getByTestId(testId)).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await resetFocusToBody(page);
     for (let i = 0; i < tabs; i += 1) await page.keyboard.press('Tab');

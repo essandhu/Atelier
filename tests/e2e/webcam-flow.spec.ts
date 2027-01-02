@@ -19,6 +19,7 @@ import {
   installWebcamMock,
   moveFace,
 } from './fixtures/webcam-mock';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 // Intentionally leave the IntroOverlay mounted — the WebcamToggle lives
 // inside it and the spec exercises the in-overlay enable / disable flow.
@@ -30,7 +31,7 @@ test('granted path: toggle enables webcam parallax, stream persists', async ({
   await installWebcamMock(page, 'granted');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await expect(toggle).toBeVisible();
@@ -62,7 +63,7 @@ test('denied path: toggle stays off, inline denied copy renders', async ({
   await installWebcamMock(page, 'denied');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
@@ -77,7 +78,7 @@ test('teardown path: second click stops every track', async ({ page }) => {
   await installWebcamMock(page, 'granted');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
@@ -131,7 +132,7 @@ test('reduced-motion short-circuit: getUserMedia is never called', async ({
   await installWebcamMock(page, 'granted');
   await page.goto('/');
   await expect(page.getByTestId('scene-canvas')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();

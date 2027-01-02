@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 /**
  * P10-19 — camera-dock flows.
@@ -85,10 +86,10 @@ test.describe('camera-dock — reduced motion (single-frame snap)', () => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('hero-book');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -112,10 +113,10 @@ test.describe('camera-dock — reduced motion (single-frame snap)', () => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const card = page.getByTestId('contact-card');
-    await expect(card).toBeAttached({ timeout: 15_000 });
+    await expect(card).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await card.focus();
     await page.keyboard.press('Enter');
@@ -139,10 +140,10 @@ test.describe('camera-dock — full-spring flow', () => {
     test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('hero-book');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -162,7 +163,7 @@ test.describe('camera-dock — full-spring flow', () => {
     // ProjectPanel body is the same DOM used by the 2D path, so asserting
     // its testid proves the on-object surface reached the docked state.
     await expect(page.getByTestId('project-panel-atelier')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await expectReadableOnObject(page);
 
@@ -181,10 +182,10 @@ test.describe('camera-dock — full-spring flow', () => {
     test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const card = page.getByTestId('contact-card');
-    await expect(card).toBeAttached({ timeout: 15_000 });
+    await expect(card).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await card.focus();
     await page.keyboard.press('Enter');
@@ -197,7 +198,7 @@ test.describe('camera-dock — full-spring flow', () => {
       .toBe('open');
 
     await expect(page.getByTestId('contact-panel')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await expectReadableOnObject(page);
 
@@ -216,10 +217,10 @@ test.describe('camera-dock — keyboard overrides', () => {
     test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('hero-book');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     // Precondition: default mode is 'auto'.
     await expect
@@ -251,10 +252,10 @@ test.describe('camera-dock — keyboard overrides', () => {
     test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('hero-book');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');

@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 test.beforeEach(async ({ page }) => {
   // P10-16 wraps SkillsCatalog through useDockDriver; under SwiftShader
@@ -15,10 +16,10 @@ test.describe('skills catalog', () => {
   test('focus → Enter opens panel, Escape closes it', async ({ page }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('skills-catalog-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -33,10 +34,10 @@ test.describe('skills catalog', () => {
   test('grouped headings render', async ({ page }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('skills-catalog-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -70,10 +71,10 @@ test.describe('skills catalog', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('skills-catalog-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');

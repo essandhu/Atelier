@@ -1,6 +1,7 @@
 import AxeBuilder from '@axe-core/playwright';
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from '../fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from '../fixtures/scene-load';
 
 /**
  * axe-core baseline (P9-05).
@@ -65,7 +66,7 @@ const runAxe = async (page: Page, label: string): Promise<void> => {
 const waitForScene = async (page: Page): Promise<void> => {
   await expect(
     page.getByTestId('scene-canvas').locator('canvas'),
-  ).toBeAttached({ timeout: 15_000 });
+  ).toBeAttached({ timeout: SCENE_LOAD_MS });
 };
 
 test.describe('Accessibility — root route', () => {
@@ -140,7 +141,7 @@ test.describe('Accessibility — panels', () => {
     // tree is the same `project-panel-atelier` as before because both the
     // HeroBook and a project book share the ProjectPanel body.
     await expect(page.getByTestId('hero-book')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await page.getByTestId('hero-book').focus();
     await page.keyboard.press('Enter');
@@ -155,7 +156,7 @@ test.describe('Accessibility — panels', () => {
     await page.goto('/?time=evening');
     await waitForScene(page);
     await expect(page.getByTestId('skills-catalog-hotspot')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await page.getByTestId('skills-catalog-hotspot').focus();
     await page.keyboard.press('Enter');
@@ -168,7 +169,7 @@ test.describe('Accessibility — panels', () => {
     await page.goto('/?time=evening');
     await waitForScene(page);
     await expect(page.getByTestId('globe-hotspot')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await page.getByTestId('globe-hotspot').focus();
     await page.keyboard.press('Enter');

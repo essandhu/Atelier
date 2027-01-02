@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 test.beforeEach(async ({ page }) => {
   await dismissIntro(page);
@@ -18,12 +19,12 @@ test('home page mounts the scene canvas with a working WebGL2 context', async ({
   expect(response?.status()).toBe(200);
 
   const wrapper = page.getByTestId('scene-canvas');
-  await expect(wrapper).toBeAttached({ timeout: 15_000 });
+  await expect(wrapper).toBeAttached({ timeout: SCENE_LOAD_MS });
   const canvas = wrapper.locator('canvas');
-  await expect(canvas).toBeAttached({ timeout: 15_000 });
+  await expect(canvas).toBeAttached({ timeout: SCENE_LOAD_MS });
 
   const book = page.getByTestId('hero-book');
-  await expect(book).toBeAttached({ timeout: 15_000 });
+  await expect(book).toBeAttached({ timeout: SCENE_LOAD_MS });
 
   const hasWebGL = await page.evaluate(() => {
     const el = document.querySelector(

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 test.beforeEach(async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' });
@@ -8,7 +9,7 @@ test.beforeEach(async ({ page }) => {
 test('IntroOverlay marks itself as reduced-motion', async ({ page }) => {
   await page.goto('/?time=evening');
   const overlay = page.getByTestId('intro-overlay');
-  await expect(overlay).toBeAttached({ timeout: 15_000 });
+  await expect(overlay).toBeAttached({ timeout: SCENE_LOAD_MS });
   await expect(overlay).toHaveAttribute('data-reduced-motion', 'true');
 });
 
@@ -47,7 +48,7 @@ test('Opening a project book under reduced motion uses the shortened path', asyn
     { timeout: 15_000 },
   );
   await expect(page.getByTestId('project-book-stack')).toBeAttached({
-    timeout: 15_000,
+    timeout: SCENE_LOAD_MS,
   });
 
   await page.evaluate(() => document.body.focus());
