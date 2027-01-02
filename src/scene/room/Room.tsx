@@ -55,6 +55,16 @@ const LINEN = {
   normalMap: '/scene/textures/cloth/normal.webp',
   detailMap: '/scene/textures/cloth/detail.webp',
 };
+// One picture holds the spine of every book on the shelves. `bookshelf.py`
+// paints it.
+const BINDINGS = {
+  map: '/scene/textures/spines/albedo.webp',
+  normalMap: '/scene/textures/spines/normal.webp',
+  armMap: '/scene/textures/spines/arm.webp',
+};
+// The surroundings image knows nothing of the shelves, so without this the
+// window would be reflected by wood and leather that cannot see it.
+const SHELF_REFLECTION = 0.12;
 // Light from the bulb on the white inside of the lampshade.
 const SHADE_GLOW = 0.08;
 
@@ -63,6 +73,7 @@ const RoomModel = (): React.ReactElement => {
   const dressWalnut = useWalnut();
   const leather = useTexture(LEATHER);
   const linen = useTexture(LINEN);
+  const bindings = useTexture(BINDINGS);
   const baked = useLightmap();
   const glow = presets[useResolvedTimeOfDay()].lampEmissionStrength;
 
@@ -71,6 +82,9 @@ const RoomModel = (): React.ReactElement => {
       asTilingMap(scan.normalMap);
       asTilingMap(scan.detailMap);
     }
+    asTilingMap(bindings.map, true);
+    asTilingMap(bindings.normalMap);
+    asTilingMap(bindings.armMap);
     const materials = new Map<string, THREE.MeshStandardMaterial>();
     const root = scene.clone();
     root.traverse((node) => {
@@ -81,7 +95,12 @@ const RoomModel = (): React.ReactElement => {
       let material = materials.get(source.uuid);
       if (!material) {
         material = source.clone();
-        if (source.name === 'walnut') dressWalnut(material);
+        if (source.name === 'walnut' || source.name === 'shelving') {
+          dressWalnut(material);
+        }
+        if (source.name === 'shelving' || source.name === 'bindings') {
+          material.envMapIntensity = SHELF_REFLECTION;
+        }
         const scan = { leather, linen }[source.name];
         if (scan) {
           material.normalMap = scan.normalMap;
@@ -89,6 +108,16 @@ const RoomModel = (): React.ReactElement => {
           // Roughness is read from the green channel, where the scan keeps it.
           material.roughnessMap = scan.detailMap;
           material.roughness = 1;
+        }
+        if (source.name === 'bindings') {
+          material.color.set('#ffffff');
+          material.map = bindings.map;
+          material.normalMap = bindings.normalMap;
+          material.normalScale.set(1, -1);
+          material.roughnessMap = bindings.armMap;
+          material.roughness = 1;
+          material.metalnessMap = bindings.armMap;
+          material.metalness = 1;
         }
         if (source.name === 'enamel') material.emissive.set(LAMP_COLOR);
         // The far side of the thin lampshade would glint along its outline.
@@ -110,7 +139,7 @@ const RoomModel = (): React.ReactElement => {
       node.material = material;
     });
     return { root, materials: [...materials.values()] };
-  }, [scene, dressWalnut, leather, linen]);
+  }, [scene, dressWalnut, leather, linen, bindings]);
 
   useEffect(() => {
     for (const material of materials) {
@@ -174,6 +203,6 @@ export const Room = (): React.ReactElement => (
 );
 
 useGLTF.preload(ROOM_MODEL, DRACO_DECODER_PATH);
-for (const maps of [LEATHER, LINEN]) {
+for (const maps of [LEATHER, LINEN, BINDINGS]) {
   useTexture.preload(Object.values(maps));
 }

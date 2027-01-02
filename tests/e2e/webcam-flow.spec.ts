@@ -146,6 +146,10 @@ test('reduced-motion short-circuit: getUserMedia is never called', async ({
 test('head control opens, scrolls and closes a page without mouse or keys', async ({
   page,
 }) => {
+  // Four gestures in a row, each with its own limit below. Together they can
+  // take longer than the usual two minutes where the scene is drawn without a
+  // graphics card.
+  test.setTimeout(240_000);
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await dismissIntro(page);
   await installFaceWebcam(page);

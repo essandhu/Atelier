@@ -13,6 +13,9 @@ lighting objects that move) and the brightness scale in light-scale.json.
 Direct sun and lamp light are left out of the bakes: the site renders those
 live, so objects that move take their shadows with them.
 
+The bookcase's books come from `bookshelf.py`. It also paints their spines, so
+run it first if the books change.
+
 Positions come from src/scene/room/layout.json, which the site also reads.
 three.js (x, y, z) is Blender (x, -z, y). Changing any geometry here means
 running `build` and all four bakes again, because the lightmap layout changes.
@@ -22,6 +25,8 @@ from pathlib import Path
 import bpy
 import numpy as np
 from mathutils import Vector
+sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
+import bookshelf
 
 ROOT = os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 L = json.load(open(os.path.join(ROOT, 'src/scene/room/layout.json')))
@@ -55,6 +60,8 @@ def mat(name, color, rough=.7, metal=0):
 # Walnut carries scanned maps on the site. This is their average colour, which
 # is all the bounced light needs.
 walnut = mat('walnut', '#55351d', .5)
+# The bookcase: the same scan, stained darker. It reflects less of the room.
+shelving = mat('shelving', '#301d11', .55)
 brass = mat('brass', '#a9803f', .26, 1)
 trim = mat('trim', '#33201a', .6)
 plaster = mat('plaster', '#cfc8bb', .95)
@@ -64,8 +71,8 @@ green = mat('shade', '#1c4232', .2)
 linen = mat('linen', '#b9a88a', .95)
 leather = mat('leather', '#1d2e26', .5)
 gilt = mat('gilt', '#b98f45', .35, 1)
-SPINES = ['#4a2b20', '#2f3d36', '#6b5a44', '#27303f', '#7a6a55', '#5a2f2a', '#39322b', '#8a7c66']
-spines = [mat('spine%d' % i, c, .7) for i, c in enumerate(SPINES)]
+# The picture of the spines gives the books their colour. This is the average.
+bindings = mat('bindings', '#5d4232', .7)
 parts = []
 
 
@@ -343,21 +350,77 @@ place = lambda q: np.array([W['position'][0] + q[0] * c + q[2] * sn, W['position
 tube([place(q) for q in rod], .009, brass, .3)
 
 random.seed(4)
-# --- bookshelf ----------------------------------------------------------------
+# --- bookcase -----------------------------------------------------------------
+# A dark walnut case: cupboards below, three open shelves above. `bookshelf.py`
+# decides which books stand where, and paints their spines.
 (bx, by, bz), (sw, sh, sd) = L['bookshelf']['position'], L['bookshelf']['size']
-shelves = [.02, .45, .9, 1.35, sh - .02]
-for y in shelves: box((bx, y, bz), (sw, .025, sd), trim)
-for s in (-1, 1): box((bx + s * sw / 2, sh / 2, bz), (.03, sh, sd), trim)
-box((bx, sh / 2, bz - sd / 2 + .005), (sw, sh, .01), trim, 0, weight=.5)
-for y in shelves[:-1]:
-    x = bx - sw / 2 + .03
-    while x < bx + sw / 2 - .08:
-        if random.random() < .1:
-            x += random.uniform(.05, .14); continue
-        w, h = random.uniform(.018, .045), random.uniform(.22, .34)
-        box((x + w / 2, y + .0125 + h / 2, bz + .03), (w, h, random.uniform(.17, .22)),
-            random.choice(spines), .003, weight=.6, segments=1)
-        x += w + .001
+x0, x1, zr, zs = bx - sw / 2, bx + sw / 2, bz - sd / 2, bz + sd / 2
+SIDE, MID, BOARD, LOW = bookshelf.SIDE_WALL, bookshelf.MIDDLE, bookshelf.BOARD, bookshelf.SHELVES[0]
+CORNICE, PLINTH = .05, .075
+
+
+def stained(o, tone=.5):
+    """Darker than the desk, from the same tree."""
+    o['tone'] = tone
+    return o
+
+
+def moulding(levels, weight=.5):
+    """A profile of (outset, height) run around the front and both sides."""
+    V = []; n = len(levels)
+    for out, y in levels: V += [(x0 - out, y, zr), (x0 - out, y, zs + out), (x1 + out, y, zs + out), (x1 + out, y, zr)]
+    F = [(4 * j + k, 4 * j + (k + 1) % 4, 4 * j + 4 + (k + 1) % 4, 4 * j + 4 + k) for j in range(n - 1) for k in range(4)] + [(0, 1, 2, 3), tuple(range(4 * n - 4, 4 * n))]
+    return stained(solid('moulding', V, F, shelving, weight))
+
+
+moulding([(.006, 0), (.006, PLINTH - .014), (.004, PLINTH - .006), (-.002, PLINTH)], .3)
+top_y = sh - CORNICE
+moulding([(-.002, top_y), (.004, top_y + .004), (.004, top_y + .010)] + [(.005 + .015 * (1 - math.cos(t)), top_y + .012 + .020 * math.sin(t)) for t in [math.radians(a) for a in (0, 30, 60, 90)]] + [(.024, top_y + .034), (.024, sh - .002), (.022, sh)])
+for x, wide, out in ((x0 + SIDE / 2, SIDE, 0), (x1 - SIDE / 2, SIDE, 0), (bx, MID, -.002)):
+    stained(box((x, (PLINTH + top_y) / 2, bz + out / 2), (wide, top_y - PLINTH, sd + out), shelving, .0025, weight=.6, segments=1))
+# The back is made of upright boards, so it catches a little light at the joints.
+back = 12
+for i in range(back):
+    a, b = x0 + (x1 - x0) * i / back, x0 + (x1 - x0) * (i + 1) / back; y0, y1, e = LOW, top_y, .003
+    o = solid('back', [(a + e, y0, zr + .012), (b - e, y0, zr + .012), (b - e, y1, zr + .012), (a + e, y1, zr + .012), (a, y0, zr + .008), (b, y0, zr + .008), (b, y1, zr + .008), (a, y1, zr + .008)], [(0, 1, 2, 3), (4, 0, 3, 7), (1, 5, 6, 2)], shelving, .45)
+    if o.data.polygons[0].normal.y > 0: o.data.flip_normals()
+    stained(o, .36)
+bays = ((x0 + SIDE, bx - MID / 2), (bx + MID / 2, x1 - SIDE))
+for y in (*bookshelf.SHELVES, top_y - BOARD / 2 + .004):
+    lo, hi, f = y - BOARD / 2, y + BOARD / 2, zs - .003
+    for a, b in bays:
+        stained(board([(zr + .01, lo), (f - .004, lo), (f - .001, lo + .003), (f, y), (f - .001, hi - .003), (f - .004, hi), (zr + .01, hi)], a, b, shelving, .8))
+# Cupboard doors: a frame with a raised panel, and a small brass knob.
+for a, b in bays:
+    mid = (a + b) / 2; y0, y1 = PLINTH + .003, LOW - BOARD / 2 - .003; rail = .048; f = zs - .006
+    for s, (p, q) in enumerate(((a + .003, mid - .0015), (mid + .0015, b - .003))):
+        for x in (p + rail / 2, q - rail / 2): stained(box((x, (y0 + y1) / 2, f - .009), (rail, y1 - y0, .018), shelving, 0, weight=.3))
+        for y in (y0 + rail / 2, y1 - rail / 2): stained(box(((p + q) / 2, y, f - .009), (q - p - 2 * rail, rail, .018), shelving, 0, weight=.3))
+        V = []
+        for inset, deep in ((0, .010), (.012, .010), (.034, .002)):
+            e = rail + inset; V += [(p + e, y0 + e, f - deep), (q - e, y0 + e, f - deep), (q - e, y1 - e, f - deep), (p + e, y1 - e, f - deep)]
+        o = solid('panel', V, [(4 * j + k, 4 * j + (k + 1) % 4, 4 * j + 4 + (k + 1) % 4, 4 * j + 4 + k) for j in (0, 1) for k in range(4)] + [(8, 9, 10, 11)], shelving, .3)
+        if o.data.polygons[-1].normal.y > 0: o.data.flip_normals()
+        stained(o)
+        bpy.ops.mesh.primitive_uv_sphere_add(segments=10, ring_count=6, radius=.011, location=P(q - rail / 2 if s == 0 else p + rail / 2, y1 - .10, f + .012))
+        o = bpy.context.object; o.data.materials.append(brass); finish(o, None, .4)
+
+V, F, U, K = bookshelf.books_mesh((sw, sh, sd))
+me = bpy.data.meshes.new('books'); me.from_pydata([P(x0 + x, y, zs - .02 + z) for x, y, z in V], [], F); me.update()
+me.uv_layers.new(name='Sheet').data.foreach_set('uv', np.ravel(U))
+me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER').data.foreach_set('color', np.ravel(K))
+me.materials.append(bindings)
+o = bpy.data.objects.new('books', me); C.objects.link(o); finish(o, None, .9)
+
+for name, x, y in bookshelf.plan((sw, sh, sd))[1]:
+    at = (x0 + x, y, zs - .13)
+    if name == 'vase':
+        lathe(at, [(0, 0), (.026, 0)] + smooth([(.028, .003), (.042, .028), (.047, .052), (.04, .076), (.02, .099), (.0145, .118), (.021, .134)], 2) + [(.019, .134), (.012, .12)], green, .5, 30)
+    elif name == 'ball':
+        stained(lathe(at, [(0, 0), (.04, 0), (.04, .008), (.032, .014), (.014, .02), (.011, .034), (.02, .042), (.02, .046), (0, .046)], shelving, .5, 20), .6)
+        lathe((at[0], y + .044, at[2]), [(.042 * math.sin(t), .042 * (1 - math.cos(t))) for t in [math.pi * k / 12 for k in range(13)]], brass, .5, 24)
+    elif name == 'jar':
+        lathe(at, [(0, 0), (.036, 0)] + smooth([(.038, .004), (.05, .045), (.06, .09), (.054, .122), (.034, .14)], 3) + [(.034, .152), (.041, .153), (.042, .168)] + smooth([(.039, .176), (.022, .183), (.008, .186)], 2) + [(.011, .192), (.007, .2), (0, .201)], plaster, .6, 30)
 
 # --- plant stand --------------------------------------------------------------
 (px, _, pz), sth, sr = L['plantStand']['position'], L['plantStand']['height'], L['plantStand']['radius']
@@ -374,7 +437,7 @@ def material_coordinates(o):
     starts at a random place in the scan and gets its own tone, so no two
     planks look alike. Units are metres, except that wood is stretched to
     repeat every 2 m along the grain: planks are at most that long."""
-    me = o.data; wood = me.materials[0] is walnut
+    me = o.data; wood = me.materials[0] in (walnut, shelving)
     for uv in list(me.uv_layers):
         if uv.name != 'Sheet': me.uv_layers.remove(uv)
     uv = me.uv_layers.new(name='UVMap')
@@ -394,7 +457,9 @@ def material_coordinates(o):
         for li in p.loop_indices:
             v = co[me.loops[li].vertex_index]
             uv.data[li].uv = (v[a] * (.5 if wood else fine) + du, v[b] * fine + dv + (v[k] if wood else 0))
-    tone = random.uniform(.74, 1) if wood else 1
+    if 'Color' in me.color_attributes:
+        me.color_attributes.active_color = me.color_attributes['Color']; return
+    tone = random.uniform(.74, 1) * o.get('tone', 1) if wood else 1
     colour = me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
     shades = np.tile([tone, tone ** 1.08, tone ** 1.15, 1], (len(me.loops), 1))
     if o.name.startswith('board'):  # dirt and old polish gather in the joints
