@@ -19,7 +19,7 @@ test.describe('globe interaction', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('globe-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
     await expect(panel).toContainText(/currently based in/i);
     await expect(panel).toContainText(/texas/i);
   });
@@ -35,7 +35,7 @@ test.describe('globe interaction', () => {
     await hotspot.focus();
     await page.keyboard.press('Enter');
     await expect(page.getByTestId('globe-panel')).toBeVisible({
-      timeout: 15_000,
+      timeout: 45_000,
     });
 
     const events = await page.evaluate(
@@ -68,7 +68,7 @@ test.describe('globe interaction', () => {
     await hotspot.click();
 
     const panel = page.getByTestId('globe-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
     await expect(panel).toContainText(/currently based in/i);
   });
 

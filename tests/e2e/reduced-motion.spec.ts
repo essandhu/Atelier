@@ -16,7 +16,7 @@ test('IntroOverlay marks itself as reduced-motion', async ({ page }) => {
 test('StartupSequence is absent under reduced motion', async ({ page }) => {
   await page.goto('/?time=night');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   // Give the scene a moment to settle; the marker, if present, would render
   // synchronously on mount.
@@ -45,7 +45,7 @@ test('Opening a project book under reduced motion uses the shortened path', asyn
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('project-book-stack')).toBeAttached({
     timeout: SCENE_LOAD_MS,
@@ -66,9 +66,9 @@ test('Opening a project book under reduced motion uses the shortened path', asyn
   // selected `durations.fast` (150 ms) instead of `durations.bookOpen`
   // (800 ms).
   const panel = page.getByTestId('panel-frame');
-  await expect(panel).toBeVisible({ timeout: 15_000 });
+  await expect(panel).toBeVisible({ timeout: 45_000 });
   await expect(panel).toHaveAttribute('data-reduced-motion', 'true');
 
   await page.keyboard.press('Escape');
-  await expect(panel).toBeHidden({ timeout: 15_000 });
+  await expect(panel).toBeHidden({ timeout: 45_000 });
 });

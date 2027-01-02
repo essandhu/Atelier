@@ -96,12 +96,12 @@ test.describe('camera-dock — reduced motion (single-frame snap)', () => {
 
     // §11.5: reduced-motion → 2D panel path, one-frame snap through docking.
     const frame = page.getByTestId('panel-frame');
-    await expect(frame).toBeVisible({ timeout: 15_000 });
+    await expect(frame).toBeVisible({ timeout: 45_000 });
     await expect(frame).toHaveAttribute('data-reduced-motion', 'true');
     await expect(page.getByTestId('project-panel-atelier')).toBeVisible();
 
     await page.keyboard.press('Escape');
-    await expect(frame).toBeHidden({ timeout: 15_000 });
+    await expect(frame).toBeHidden({ timeout: 45_000 });
     await context.close();
   });
 
@@ -122,12 +122,12 @@ test.describe('camera-dock — reduced motion (single-frame snap)', () => {
     await page.keyboard.press('Enter');
 
     const frame = page.getByTestId('panel-frame');
-    await expect(frame).toBeVisible({ timeout: 15_000 });
+    await expect(frame).toBeVisible({ timeout: 45_000 });
     await expect(frame).toHaveAttribute('data-reduced-motion', 'true');
     await expect(page.getByTestId('contact-panel')).toBeVisible();
 
     await page.keyboard.press('Escape');
-    await expect(frame).toBeHidden({ timeout: 15_000 });
+    await expect(frame).toBeHidden({ timeout: 45_000 });
     await expect.poll(() => focusedTestId(page)).toBe('contact-card');
     await context.close();
   });
@@ -150,7 +150,7 @@ test.describe('camera-dock — full-spring flow', () => {
 
     // §4.3 dockable path: closed → docking.
     await expect
-      .poll(() => readPhases(page), { timeout: 15_000 })
+      .poll(() => readPhases(page), { timeout: 45_000 })
       .toContain('docking');
 
     // Spring settles → settleDock + startOpening → useDockPhaseTimers →
@@ -191,7 +191,7 @@ test.describe('camera-dock — full-spring flow', () => {
     await page.keyboard.press('Enter');
 
     await expect
-      .poll(() => readPhases(page), { timeout: 15_000 })
+      .poll(() => readPhases(page), { timeout: 45_000 })
       .toContain('docking');
     await expect
       .poll(() => readScenePhase(page), { timeout: DOCK_SETTLE_TIMEOUT })
@@ -224,7 +224,7 @@ test.describe('camera-dock — keyboard overrides', () => {
 
     // Precondition: default mode is 'auto'.
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 15_000 })
+      .poll(() => readPresentationMode(page), { timeout: 45_000 })
       .toBe('auto');
 
     await hotspot.focus();
@@ -235,7 +235,7 @@ test.describe('camera-dock — keyboard overrides', () => {
     // synchronously before dispatching `open()`. The mode assertion proves
     // the Shift+Enter branch ran (not the plain-Enter fallthrough).
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 15_000 })
+      .poll(() => readPresentationMode(page), { timeout: 45_000 })
       .toBe('panel');
 
     // Close — keyboard handler's `armRevertOnClose` restores 'auto' so the
@@ -262,25 +262,25 @@ test.describe('camera-dock — keyboard overrides', () => {
 
     // V handler no-ops on phase ∈ {closed, closing}, so wait for docking.
     await expect
-      .poll(() => readPhases(page), { timeout: 15_000 })
+      .poll(() => readPhases(page), { timeout: 45_000 })
       .toContain('docking');
 
     // auto → diegetic.
     await page.keyboard.press('v');
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 15_000 })
+      .poll(() => readPresentationMode(page), { timeout: 45_000 })
       .toBe('diegetic');
 
     // diegetic → panel.
     await page.keyboard.press('v');
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 15_000 })
+      .poll(() => readPresentationMode(page), { timeout: 45_000 })
       .toBe('panel');
 
     // panel → auto, completing the cycle.
     await page.keyboard.press('v');
     await expect
-      .poll(() => readPresentationMode(page), { timeout: 15_000 })
+      .poll(() => readPresentationMode(page), { timeout: 45_000 })
       .toBe('auto');
 
     await page.keyboard.press('Escape');

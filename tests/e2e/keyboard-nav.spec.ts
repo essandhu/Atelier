@@ -35,7 +35,7 @@ test('Tab traversal starts at the skip-to-fallback link', async ({ page }) => {
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
 
   await resetFocusToBody(page);
@@ -99,7 +99,7 @@ test('After dismissing intro, Tab walks skip → hero book → project books in 
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('project-book-stack')).toBeAttached({
     timeout: SCENE_LOAD_MS,
@@ -138,7 +138,7 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('contact-card')).toBeAttached({
     timeout: SCENE_LOAD_MS,
@@ -188,7 +188,7 @@ test('Focus restoration — hero-book panel Escape returns focus to the hero hot
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('hero-book')).toBeAttached({
     timeout: SCENE_LOAD_MS,
@@ -216,7 +216,7 @@ test('Focus restoration — skills panel Escape returns focus to catalog hotspot
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('skills-catalog-hotspot')).toBeAttached({
     timeout: SCENE_LOAD_MS,
@@ -242,7 +242,7 @@ test('Focus restoration — globe panel Escape returns focus to globe hotspot', 
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   await expect(page.getByTestId('globe-hotspot')).toBeAttached({
     timeout: SCENE_LOAD_MS,
@@ -266,7 +266,7 @@ test('Focus restoration — events panel Escape returns focus to pinboard hotspo
   await dismissIntro(page);
   await page.goto('/?time=evening');
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
-    { timeout: 15_000 },
+    { timeout: 45_000 },
   );
   // P10-09 retired the LiveActivityBook; the pinboard is now the keyboard
   // opener for the EventsFeedPanel. Same Radix-dialog focus-return

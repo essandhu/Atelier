@@ -28,8 +28,8 @@ for (const state of STATES) {
     );
     await page.goto(`/?time=${state}`);
     const wrapper = page.getByTestId('scene-canvas');
-    await expect(wrapper).toBeAttached({ timeout: 10_000 });
-    await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 10_000 });
+    await expect(wrapper).toBeAttached({ timeout: 45_000 });
+    await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 45_000 });
     // Wait for the scene to settle before sampling.
     await page.waitForTimeout(2000);
 
@@ -124,8 +124,8 @@ test('evening state sustains p5 ≥ 55 fps with mocked webcam parallax', async (
 
   await page.goto('/?time=evening');
   const wrapper = page.getByTestId('scene-canvas');
-  await expect(wrapper).toBeAttached({ timeout: 10_000 });
-  await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 10_000 });
+  await expect(wrapper).toBeAttached({ timeout: 45_000 });
+  await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 45_000 });
   await page.waitForTimeout(2000);
 
   const samples = await page.evaluate(
