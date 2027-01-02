@@ -26,7 +26,7 @@ import {
   HERO_BOOK_POSITION,
   HERO_BOOK_ROTATION,
   HERO_BOOK_SIZE,
-  HERO_PAGE,
+  HERO_SPREAD,
 } from '@/scene/hero-book/positions';
 
 export interface HeroBookProps {
@@ -38,12 +38,11 @@ export interface HeroBookProps {
 const HOVER_LIFT = 0.012;
 const HOVER_LEAN = 0.035;
 const HOVER_RATE = 11;
-const PAGE_CLEARANCE = 0.0007;
 
 /**
  * The open book at the centre of the desk, which presents the visitor's first
  * case study: this site. Opening it brings the book up to the camera, turns a
- * leaf, and shows the text on the page underneath.
+ * leaf, and shows the text on the two pages underneath.
  */
 export const HeroBook = ({
   project,
@@ -62,9 +61,7 @@ export const HeroBook = ({
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
   const presentation = useDiegeticPresentation();
   const isActive = activeId === project.id;
-  const isPointedOut = useSceneStore(
-    (s) => pointedOut(s) === project.id,
-  );
+  const isPointedOut = useSceneStore((s) => pointedOut(s) === project.id);
 
   // <Html transform> mount gate: the diegetic surface only hosts the panel
   // body while (a) this object owns the active panel, (b) the visitor is
@@ -163,29 +160,20 @@ export const HeroBook = ({
             </ModelBoundary>
           </group>
 
-          {/* Text to read lies on the flat part of the right page. Its DOM
-            faces local +Z, so it is turned to face up out of the page. */}
-          <group
-            position={HERO_PAGE.centre}
-            rotation={[0, 0, -HERO_PAGE.slope]}
-          >
-            {showDiegeticBody ? (
-              <group
-                position={[0, PAGE_CLEARANCE, 0]}
-                rotation={[-Math.PI / 2, 0, 0]}
-              >
-                <DiegeticSurface
-                  pose={pose}
-                  worldWidth={HERO_PAGE.width}
-                >
-                  <ProjectPanel
-                    project={project}
-                    onClose={() => sceneStore.getState().close()}
-                  />
-                </DiegeticSurface>
-              </group>
-            ) : null}
-          </group>
+          {/* The DOM faces local +Z, so it is turned to face up. */}
+          {showDiegeticBody ? (
+            <group
+              position={[0, HERO_SPREAD.aboveOrigin, 0]}
+              rotation={[-Math.PI / 2, 0, 0]}
+            >
+              <DiegeticSurface pose={pose} worldWidth={HERO_SPREAD.width}>
+                <ProjectPanel
+                  project={project}
+                  onClose={() => sceneStore.getState().close()}
+                />
+              </DiegeticSurface>
+            </group>
+          ) : null}
         </group>
 
         {/* Hotspot — zero-size DOM anchor that carries testid, tabIndex,

@@ -6,13 +6,48 @@ demo, how it works, and the details. Its files are in `public/projects/<id>/`.
 They are recorded from the real app, close up and at twice the size, so that
 they can be read on a page:
 
-1. `<id>.spec.ts` drives the app and saves frames and stills.
+1. `<id>.mjs` drives the app and saves frames and stills. `film.mjs` records a
+   browser page, `terminal.mjs` shows a command line with its real output.
 2. `make_video.py` cuts the frames to one clip with a moving camera, as
    `demo.mp4`, `demo.webm` and the still `demo.webp`.
 3. `crop_stills.py` cuts the stills to the part that matters.
 
-`<id>.json` holds the camera's moves and the crops, in shares of the picture.
-Keep a clip under about 2 MB. It is only loaded when its book opens.
+`<id>.json` holds the camera's moves and the crops, in shares of the picture,
+and with `wait` a stretch of waiting to cut out, in seconds. Keep a clip under
+about 2 MB. It is only loaded when its book opens.
+
+The first lines of a recorder say what to give it. All need Playwright, Pillow
+and ffmpeg. For example:
+
+```bash
+node scripts/project-media/sentinel.mjs ../Sentinel /tmp/sentinel
+python scripts/project-media/make_video.py /tmp/sentinel scripts/project-media/sentinel.json public/projects/sentinel/demo
+python scripts/project-media/crop_stills.py /tmp/sentinel scripts/project-media/sentinel.json public/projects/sentinel
+```
+
+Nothing in the pictures is real customer, market or personal data. Say so in the
+caption where a visitor could think otherwise.
+
+| Project         | Start first                                                                  | What is staged                                                     |
+| --------------- | ---------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Artisan         | The app and its database, as in its README, with the built-in stand-in agent | The agent's answers. It costs nothing to run. The clip is sped up  |
+| Sentinel        | `pnpm install && pnpm build`. The recorder starts the rest                   | One line of CSS in the demo site is broken on purpose              |
+| SynapseOMS      | The whole system, as in its README                                           | The exchange is the simulated one                                  |
+| Ledger Service  | PostgreSQL and Keycloak from its compose file, the service and its console   | The accounts. A superuser changes one balance, then puts it back   |
+| Clarity         | The web app                                                                  | It plays back runs that its repository recorded with a local model |
+| Twitch Chat Lab | See below                                                                    | The chat                                                           |
+| Atelier         | Nothing. See below                                                           | Nothing                                                            |
+
+## Atelier
+
+The clip comes from `scripts/capture-showcase.mjs`, which also takes the
+pictures in the README:
+
+```bash
+node scripts/capture-showcase.mjs --url=https://www.ericksandhu.dev --clip=/tmp/atelier
+python scripts/project-media/make_video.py /tmp/atelier scripts/project-media/atelier.json public/projects/atelier/demo
+python scripts/project-media/atelier_stills.py <folder with the phone screens> public/projects/atelier
+```
 
 ## Twitch Chat Lab
 

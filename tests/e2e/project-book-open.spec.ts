@@ -12,10 +12,9 @@ test.beforeEach(async ({ page }) => {
   await dismissIntro(page);
 });
 
-// Atelier now lives on the desk-centre HeroBook (P10-09); use the first
-// remaining project-book-stack entry to exercise the same open / scroll /
-// escape / telemetry flow.
-const PUBLIC_ID = 'synapse-oms';
+// The book whose page is one text, without pictures. Picture books have their
+// own spec.
+const PUBLIC_ID = 'notch';
 const MAX_TABS = 15;
 
 const tabUntil = async (page: Page, testId: string): Promise<void> => {

@@ -1,5 +1,6 @@
-import { atelierProject } from '@/content/projects/atelier';
+import { notchProject } from '@/content/projects/notch';
 
 export const fixtures = {
-  public: atelierProject,
+  /** Has no pictures, so its page is one text. */
+  public: notchProject,
 } as const;
