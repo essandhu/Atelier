@@ -3,6 +3,7 @@
 import { createContext, useContext, useEffect, useRef, useState } from 'react';
 import { PauseIcon, PlayIcon } from 'lucide-react';
 import type { Pictures } from '@/content/projects/schemas';
+import { savesData } from '@/lib/saves-data';
 import { usePrefsStore } from '@/store/prefs-store';
 
 /**
@@ -20,10 +21,6 @@ export const captureFrame = (video: HTMLVideoElement | null): string => {
   canvas.getContext('2d')?.drawImage(video, 0, 0);
   return canvas.toDataURL('image/jpeg', 0.85);
 };
-
-const savesData = (): boolean =>
-  (navigator as { connection?: { saveData?: boolean } }).connection
-    ?.saveData === true;
 
 /**
  * A silent, looping demo. It plays by itself unless the visitor asked for less

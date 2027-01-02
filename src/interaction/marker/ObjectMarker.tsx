@@ -1,18 +1,18 @@
 'use client';
 
-import { useRef } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { useFrame } from '@react-three/fiber';
-import * as THREE from 'three';
 import { pointedOut, sceneStore, useSceneStore } from '@/store/scene-store';
 import { headStore } from '@/store/head-store';
+import { targetId } from '@/interaction/choose';
 import { getMarked, type MarkedBox } from '@/interaction/marker/registry';
 import { expand, roundedPath, type Point } from '@/interaction/marker/outline';
+import { labelSpot } from '@/interaction/marker/label-spot';
+import { ObjectPreview } from '@/interaction/marker/ObjectPreview';
 import { projectBox } from '@/interaction/marker/project-box';
 
 const GAP_PX = 7;
 const CORNER_PX = 9;
-const LABEL_GAP_PX = 12;
-const EDGE_PX = 8;
 
 export interface MarkerElements {
   halo: React.RefObject<SVGPathElement | null>;
@@ -28,6 +28,23 @@ const useMarkedId = (): string | null =>
   );
 
 /**
+ * Whether the keyboard is only back on a project because its book was closed.
+ * Its demo has just been seen then, and would play over the desk.
+ */
+const useIsJustRead = (id: string | null): boolean => {
+  const openId = useSceneStore((s) =>
+    s.activePanel ? targetId(s.activePanel) : null,
+  );
+  const isHovered = useSceneStore((s) => s.hoveredObject === id);
+  const [readId, setReadId] = useState<string | null>(null);
+  useEffect(() => {
+    if (openId) setReadId(openId);
+    else if (id) setReadId((last) => (last === id ? last : null));
+  }, [openId, id]);
+  return id !== null && id === readId && !isHovered;
+};
+
+/**
  * The name label and ring. One pair serves every object, so mouse, keyboard
  * and head tracking all point things out in the same way. It repeats what the
  * focused control already announces, so screen readers skip it.
@@ -41,6 +58,7 @@ export const ObjectMarker = ({
   const marked = id ? getMarked(id) : undefined;
   // With every name on show, only the ring is left to say which one it is.
   const namesShown = useSceneStore((s) => s.namesShown);
+  const isJustRead = useIsJustRead(id);
   return (
     <div
       aria-hidden="true"
@@ -65,8 +83,13 @@ export const ObjectMarker = ({
             className="object-marker-label"
             hidden={namesShown}
           >
-            <span className="object-marker-name">{marked.name}</span>
-            <span className="object-marker-kind">{marked.kind}</span>
+            {marked.demo && !namesShown && !isJustRead ? (
+              <ObjectPreview demo={marked.demo} />
+            ) : null}
+            <div className="object-marker-title">
+              <span className="object-marker-name">{marked.name}</span>
+              <span className="object-marker-kind">{marked.kind}</span>
+            </div>
           </div>
         </div>
       ) : null}
@@ -114,15 +137,16 @@ export const ObjectMarkerTracker = ({
     const ys = (marked.clear ? outlineOf(marked.clear) : outline).map(
       (p) => p[1],
     );
-    const { offsetWidth: w, offsetHeight: h } = label.current;
-    const middle = (Math.min(...xs) + Math.max(...xs)) / 2;
-    const x = THREE.MathUtils.clamp(
-      middle - w / 2,
-      EDGE_PX,
-      Math.max(EDGE_PX, size.width - w - EDGE_PX),
+    const [x, y] = labelSpot(
+      {
+        left: Math.min(...xs),
+        right: Math.max(...xs),
+        top: Math.min(...ys),
+        bottom: Math.max(...ys),
+      },
+      { width: label.current.offsetWidth, height: label.current.offsetHeight },
+      size,
     );
-    const above = Math.min(...ys) - LABEL_GAP_PX - h;
-    const y = above < EDGE_PX ? Math.max(...ys) + LABEL_GAP_PX : above;
     label.current.style.transform = `translate(${x.toFixed(1)}px, ${y.toFixed(1)}px)`;
   });
   return null;

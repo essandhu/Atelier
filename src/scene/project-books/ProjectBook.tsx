@@ -163,11 +163,12 @@ export const ProjectBook = ({
     return registerMarked(project.id, {
       name: project.title,
       kind: 'Project',
+      demo: project.pictures?.demo,
       target: { kind: 'project', id: project.id },
       object: outerRef.current,
       ...markedBoxes(dims, booksAbove),
     });
-  }, [project.id, project.title, dims, booksAbove]);
+  }, [project, dims, booksAbove]);
 
   // A slow device can skip drawing a short phase, so each direction starts from
   // any phase that calls for it.

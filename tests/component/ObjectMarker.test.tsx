@@ -1,10 +1,17 @@
-import { afterEach, beforeEach, describe, expect, it } from 'vitest';
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
+import {
+  act,
+  cleanup,
+  fireEvent,
+  render,
+  screen,
+} from '@testing-library/react';
 import { createRef } from 'react';
 import * as THREE from 'three';
 import { ObjectMarker } from '@/interaction/marker/ObjectMarker';
 import { createFocusHandlers } from '@/interaction/marker/focus-handlers';
 import { registerMarked } from '@/interaction/marker/registry';
+import { prefsStore } from '@/store/prefs-store';
 import { sceneStore } from '@/store/scene-store';
 
 const elements = {
@@ -96,6 +103,85 @@ describe('ObjectMarker', () => {
   it('is hidden from screen readers, which already hear the control', () => {
     render(<ObjectMarker elements={elements} />);
     expect(marker().getAttribute('aria-hidden')).toBe('true');
+  });
+});
+
+describe('the preview of a project', () => {
+  const demo = {
+    video: '/projects/atlas/demo',
+    src: '/projects/atlas/demo.webp',
+    width: 1200,
+    height: 960,
+    alt: 'A map.',
+    caption: 'A map being drawn.',
+  };
+  let unregister = (): void => {};
+
+  beforeEach(() => {
+    vi.useFakeTimers();
+    reset();
+    unregister = registerMarked('atlas', {
+      name: 'Atlas',
+      kind: 'Project',
+      demo,
+      target: { kind: 'project', id: 'atlas' },
+      object: new THREE.Group(),
+      ring: { size: [1, 1, 1], centre: [0, 0, 0] },
+    });
+  });
+
+  afterEach(() => {
+    cleanup();
+    reset();
+    unregister();
+    prefsStore.setState({ reducedMotion: false });
+    vi.useRealTimers();
+  });
+
+  const pointAt = (): HTMLElement => {
+    render(<ObjectMarker elements={elements} />);
+    act(() => sceneStore.getState().setHovered('atlas'));
+    return screen.getByTestId('object-preview');
+  };
+
+  it('is a still first, and plays once the pointer rests', () => {
+    const preview = pointAt();
+    expect(preview.querySelector('img')?.getAttribute('src')).toBe(demo.src);
+    expect(preview.querySelector('video')).toBeNull();
+    act(() => vi.advanceTimersByTime(500));
+    expect(preview.querySelector('video')).not.toBeNull();
+  });
+
+  it('stays a still with reduced motion', () => {
+    prefsStore.setState({ reducedMotion: true });
+    const preview = pointAt();
+    act(() => vi.advanceTimersByTime(500));
+    expect(preview.querySelector('video')).toBeNull();
+  });
+
+  it('does not play again when a closed book gives the keyboard back', () => {
+    render(<ObjectMarker elements={elements} />);
+    act(() => sceneStore.getState().setFocused('atlas'));
+    expect(screen.queryByTestId('object-preview')).not.toBeNull();
+    act(() =>
+      sceneStore.setState({
+        phase: 'open',
+        activePanel: { kind: 'project', id: 'atlas' },
+      }),
+    );
+    act(() => sceneStore.setState({ phase: 'closed', activePanel: null }));
+    expect(screen.queryByTestId('object-preview')).toBeNull();
+    act(() => sceneStore.getState().setHovered('atlas'));
+    expect(screen.queryByTestId('object-preview')).not.toBeNull();
+  });
+
+  it('is left out while every name is on show', () => {
+    render(<ObjectMarker elements={elements} />);
+    act(() => {
+      sceneStore.getState().setHovered('atlas');
+      sceneStore.getState().setNamesShown(true);
+    });
+    expect(screen.queryByTestId('object-preview')).toBeNull();
   });
 });
 
