@@ -105,13 +105,13 @@ export const skills: Skill[] = [
     id: 'rest-graphql',
     label: 'REST and GraphQL APIs',
     category: 'backend',
-    relatedProjectIds: ['ledger-service', 'notch', 'sentinel'],
+    relatedProjectIds: ['ledger-service', 'sentinel'],
   },
   {
     id: 'sql',
     label: 'SQL',
     category: 'backend',
-    relatedProjectIds: ['notch', 'synapse-oms', 'ledger-service'],
+    relatedProjectIds: ['synapse-oms', 'ledger-service'],
   },
   {
     id: 'kafka',

@@ -7,6 +7,9 @@
 //   --url=https://www.ericksandhu.dev     take them from the live site instead,
 //                                         with its real GitHub activity
 //   --only=evening,demo                   only some of them (see SHOTS)
+//   --clip=/tmp/atelier                   the frames of the clip in Atelier's own
+//                                         book instead, for make_video.py in
+//                                         scripts/project-media
 //
 // Needs ffmpeg for the recording. CHROMIUM_PATH picks another browser.
 //
@@ -18,7 +21,7 @@
 // browser has none.
 
 import { execFileSync } from 'node:child_process';
-import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { mkdir, mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -38,10 +41,12 @@ const SCREENS = {
     hasTouch: true,
   },
   recording: { viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 },
+  clip: { viewport: { width: 1200, height: 960 }, deviceScaleFactor: 1 },
 };
 const STILL_WIDTH = 1920;
 const GIF_WIDTH = 800;
 const FPS = 12;
+const CLIP_FPS = 15;
 const LOAD_MS = 120_000;
 
 const args = Object.fromEntries(
@@ -67,7 +72,7 @@ const openDesk = async (browser, { time, screen }) => {
   await page.addInitScript(() => {
     localStorage.setItem('atelier:prefs:hasSeenIntro', 'true');
   });
-  if (screen === 'recording') await page.clock.install();
+  if (screen === 'recording' || screen === 'clip') await page.clock.install();
   await page.goto(`${BASE}/?time=${time}&resolution=full`, {
     waitUntil: 'domcontentloaded',
   });
@@ -108,7 +113,7 @@ const openObject = (hotspot, panel) => async (page) => {
 // --- The recording -----------------------------------------------------------
 
 /** Moves a page on by single frames and keeps a picture of each. */
-const createRecorder = async (page, dir) => {
+const createRecorder = async (page, dir, { fps = FPS, type = 'png' } = {}) => {
   await page.evaluate(() => {
     const pointer = document.createElement('div');
     pointer.id = 'capture-pointer';
@@ -122,7 +127,7 @@ const createRecorder = async (page, dir) => {
   const now = await page.evaluate(() => Date.now());
   await page.clock.pauseAt(now + 20_000);
   let count = 0;
-  let at = REST;
+  let at = [0, 0];
 
   const movePointer = async (x, y) => {
     at = [x, y];
@@ -132,10 +137,8 @@ const createRecorder = async (page, dir) => {
       pointer.style.transform = `translate(${px}px, ${py}px)`;
     }, at);
   };
-  await movePointer(...at);
-
   const frame = async () => {
-    const step = 1000 / FPS;
+    const step = 1000 / fps;
     await page.clock.fastForward(step);
     // CSS transitions follow the browser's own clock.
     await page.evaluate((ms) => {
@@ -147,9 +150,20 @@ const createRecorder = async (page, dir) => {
         if (Number.isFinite(end) && next >= end) animation.finish();
         else animation.currentTime = next;
       }
+      // So do films. This one plays on, but hardly.
+      const film = document.querySelector('video');
+      if (!film) return;
+      film.playbackRate = 0.0625;
+      film.dataset.at = Number(film.dataset.at ?? 0) + ms / 1000;
+      film.currentTime = Number(film.dataset.at);
+      return new Promise((done) => {
+        film.addEventListener('seeked', done, { once: true });
+        setTimeout(done, 1000);
+      });
     }, step);
     await page.screenshot({
-      path: path.join(dir, `${String(count).padStart(4, '0')}.png`),
+      path: path.join(dir, `${String(count).padStart(4, '0')}.${type}`),
+      ...(type === 'jpg' && { type: 'jpeg', quality: 95 }),
       timeout: LOAD_MS,
     });
     count += 1;
@@ -157,12 +171,14 @@ const createRecorder = async (page, dir) => {
 
   const ease = (t) => t * t * (3 - 2 * t);
   return {
+    movePointer,
+    frames: () => count,
     hold: async (seconds) => {
-      for (let i = 0; i < seconds * FPS; i++) await frame();
+      for (let i = 0; i < seconds * fps; i++) await frame();
     },
     glide: async (x, y, seconds) => {
       const [x0, y0] = at;
-      const frames = Math.round(seconds * FPS);
+      const frames = Math.round(seconds * fps);
       for (let i = 1; i <= frames; i++) {
         const t = ease(i / frames);
         await movePointer(x0 + (x - x0) * t, y0 + (y - y0) * t);
@@ -171,7 +187,7 @@ const createRecorder = async (page, dir) => {
     },
     click: () => page.mouse.click(...at),
     scroll: async (pixels, seconds) => {
-      const frames = Math.round(seconds * FPS);
+      const frames = Math.round(seconds * fps);
       let done = 0;
       for (let i = 1; i <= frames; i++) {
         const next = pixels * ease(i / frames);
@@ -191,7 +207,11 @@ const recordDemo = async (browser) => {
     time: 'evening',
     screen: 'recording',
   });
-  const { hold, glide, click, scroll } = await createRecorder(page, FRAMES);
+  const { movePointer, hold, glide, click, scroll } = await createRecorder(
+    page,
+    FRAMES,
+  );
+  await movePointer(...REST);
 
   await hold(0.5);
   await glide(450, 405, 0.8);
@@ -230,6 +250,61 @@ const recordDemo = async (browser) => {
   );
 };
 
+/** The clip in Atelier's own book: a book is opened, leafed through and left. */
+const recordClip = async (browser, out) => {
+  const page = await openDesk(browser, { time: 'evening', screen: 'clip' });
+  const dir = path.join(out, 'frames');
+  await rm(dir, { recursive: true, force: true });
+  await mkdir(dir, { recursive: true });
+  const { movePointer, frames, hold, glide, click } = await createRecorder(
+    page,
+    dir,
+    { fps: CLIP_FPS, type: 'jpg' },
+  );
+  const middleOf = async (target, below = 0) => {
+    const { x, y, width, height } = await target.boundingBox();
+    return [x + width / 2, y + height / 2 + below];
+  };
+  const marks = {};
+  const mark = (name) => (marks[name] = frames() / CLIP_FPS);
+  await movePointer(600, 900);
+
+  await hold(0.8);
+  await glide(
+    // On its spine, which shows below the book that lies on top of it.
+    ...(await middleOf(page.getByTestId('project-book-twitch-chat-lab'), 20)),
+    0.9,
+  );
+  await hold(0.5);
+  mark('book');
+  await click();
+  await hold(4.6);
+  const next = page.getByRole('button', { name: 'Next page' });
+  await glide(...(await middleOf(next)), 0.7);
+  mark('turn');
+  await click();
+  await hold(2.6);
+  await page.keyboard.press('Escape');
+  mark('close');
+  await hold(1.4);
+  await glide(
+    ...(await middleOf(page.getByTestId('skills-catalog-hotspot'), -30)),
+    0.8,
+  );
+  await hold(0.4);
+  mark('skills');
+  await click();
+  await hold(3.4);
+  await page.keyboard.press('Escape');
+  await hold(1.2);
+  const times = Array.from({ length: frames() }, (_, i) => i / CLIP_FPS);
+  await writeFile(
+    path.join(out, 'frames.json'),
+    JSON.stringify({ marks, times }),
+  );
+  await page.close();
+};
+
 // --- What to take ------------------------------------------------------------
 
 const SHOTS = {
@@ -261,7 +336,7 @@ const SHOTS = {
   demo: recordDemo,
 };
 
-const names = args.only?.split(',') ?? Object.keys(SHOTS);
+const names = args.clip ? [] : (args.only?.split(',') ?? Object.keys(SHOTS));
 for (const name of names) {
   if (!SHOTS[name]) throw new Error(`No such shot: ${name}`);
 }
@@ -270,6 +345,7 @@ await mkdir(MEDIA, { recursive: true });
 const FRAMES = await mkdtemp(path.join(tmpdir(), 'atelier-showcase-'));
 const browser = await launch();
 try {
+  if (args.clip) await recordClip(browser, path.resolve(args.clip));
   for (const name of names) {
     await SHOTS[name](browser);
     console.log(`[showcase] ${name}`);

@@ -26,14 +26,14 @@ export const HERO_BOOK_ROTATION = BOOK_REST.rotation;
 // two pages fan symmetrically along local X from the spine centre.
 export const HERO_BOOK_SIZE: [number, number, number] = [0.44, 0.008, 0.29];
 
-// The flat part of the right page, where text to read goes. heroBook.glb marks
-// its centre with the node `heroBook:page`.
-export const HERO_PAGE: {
-  centre: [number, number, number];
-  /** How far the page falls towards its outer edge, in radians. */
-  slope: number;
-  width: number;
-} = { centre: [0.11625, 0.01403, 0], slope: 0.0192, width: 0.178 };
+// Where text to read lies: flat across both pages, just above the crest beside
+// the gutter. The pages fall away from it by 4 mm towards their outer edges.
+// heroBook.glb marks the middle of the right page with `heroBook:page`.
+export const HERO_SPREAD = {
+  width: 0.41,
+  height: 0.27,
+  aboveOrigin: 0.0168,
+} as const;
 
 // Page-fan tilt of the placeholder off the desk plane (radians). ~10° reads as an open
 // book rather than a closed hardcover laid flat.

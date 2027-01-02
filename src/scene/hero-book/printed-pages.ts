@@ -5,8 +5,7 @@ import { breakLines } from '@/scene/hero-book/typeset';
 import { rosette, TITLE_FAMILY } from '@/scene/project-books/stamp';
 
 /**
- * Prints the open book: its title page, the opening of its text, and the back
- * of the leaf that turns. The words are the project's own. They are set dressing
+ * Prints the open book: its title page and the opening of its text. The words are the project's own. They are set dressing
  * seen from the desk; a visitor reads the same text on the page that opens.
  */
 const WIDTH = 1024;
@@ -199,32 +198,13 @@ const openingPage = (ctx: Ctx, project: Project): void => {
   pageNumber(ctx, '1', side);
 };
 
-const materialsPage = (ctx: Ctx, project: Project): void => {
-  const side = 'left';
-  ctx.font = font(30);
-  centred(ctx, project.title.toUpperCase(), HEAD - 46, side, 8);
-  ctx.font = font(50, '500');
-  centred(ctx, 'Materials', HEAD + 112, side, 1);
-  rule(ctx, HEAD + 150, side, 180);
-  ctx.font = font(40, 'italic');
-  const room = FOOT - 260 - (HEAD + 240);
-  const leading = Math.min(62, room / Math.max(1, project.stack.length));
-  for (const [index, item] of project.stack.entries()) {
-    centred(ctx, item, HEAD + 240 + index * leading, side);
-  }
-  ctx.fillStyle = RED;
-  ctx.strokeStyle = RED;
-  rosette(ctx, columnCentre(side), FOOT - 90, 84);
-  ctx.fillStyle = INK;
-  pageNumber(ctx, '2', side);
-};
-
-const blankPage = (ctx: Ctx): void => pageNumber(ctx, '3', 'right');
+/** Under the text to read, which brings its own words. */
+const blankPage = (): void => undefined;
 
 const PAGES = {
   paperLeft: titlePage,
   leafFront: openingPage,
-  leafBack: materialsPage,
+  leafBack: blankPage,
   paperRight: blankPage,
 } as const;
 

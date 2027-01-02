@@ -12,10 +12,7 @@ test.beforeEach(async ({ page }) => {
   await dismissIntro(page);
 });
 
-// Atelier now lives on the desk-centre HeroBook (P10-09); use the first
-// remaining project-book-stack entry to exercise the same open / scroll /
-// escape / telemetry flow.
-const PUBLIC_ID = 'synapse-oms';
+const PUBLIC_ID = 'notch';
 const MAX_TABS = 15;
 
 const tabUntil = async (page: Page, testId: string): Promise<void> => {
@@ -30,7 +27,7 @@ const tabUntil = async (page: Page, testId: string): Promise<void> => {
 };
 
 test.describe('project book open flow', () => {
-  test('tab → enter → scroll → escape restores focus and fires telemetry', async ({
+  test('tab → enter → turn the page → escape restores focus and fires telemetry', async ({
     page,
   }) => {
     const consoleErrors: string[] = [];
@@ -56,15 +53,10 @@ test.describe('project book open flow', () => {
     const panel = page.getByTestId(`project-panel-${PUBLIC_ID}`);
     await expect(panel).toBeVisible({ timeout: 45_000 });
 
-    const scrollTop = await panel.evaluate((el) => {
-      const scrollable = el.closest(
-        '[data-testid="panel-frame"]',
-      ) as HTMLElement | null;
-      if (!scrollable) return -1;
-      scrollable.scrollTop = scrollable.scrollHeight;
-      return scrollable.scrollTop;
-    });
-    expect(scrollTop).toBeGreaterThan(0);
+    await page.keyboard.press('ArrowRight');
+    await expect(
+      panel.getByRole('group', { name: 'How it works' }),
+    ).toBeVisible();
 
     await page.keyboard.press('Escape');
     await expect(panel).toBeHidden({ timeout: 45_000 });

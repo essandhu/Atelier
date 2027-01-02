@@ -1,6 +1,6 @@
 import { CONTACT_CARD_SIZE } from '@/scene/ambient/positions';
 import { framingFor, LANDSCAPE } from '@/scene/framing';
-import { HERO_PAGE } from '@/scene/hero-book/positions';
+import { HERO_SPREAD } from '@/scene/hero-book/positions';
 import { SPREAD } from '@/scene/project-books/spine-design';
 import { INDEX_CARD } from '@/scene/skills/positions';
 import type { ReadingPose } from '@/interaction/camera-dock/pose';
@@ -54,14 +54,13 @@ const READINGS: Record<DockableKind, Reading> = {
     domSize: { w: 1120, h: 700 },
   },
 
-  // Shifted left so the right-hand page, which carries the text, is centred.
+  // Lies open already, with both pages to read.
   heroBook: {
-    distance: 0.55,
-    width: HERO_PAGE.width,
+    distance: 0.52,
+    width: HERO_SPREAD.width,
     faces: 'up',
-    aside: -HERO_PAGE.centre[0],
     surfaceNode: 'heroBook:page',
-    domSize: { w: 450, h: 688 },
+    domSize: { w: 1120, h: 738 },
   },
 
   // Small object, so it comes closest. Portrait, like the card itself.
@@ -88,8 +87,7 @@ const READINGS: Record<DockableKind, Reading> = {
 /** Share of a narrow screen's width that a page takes up. */
 const WIDEST_SHARE = 0.92;
 
-const halfTan = (fovDeg: number): number =>
-  Math.tan((fovDeg * Math.PI) / 360);
+const halfTan = (fovDeg: number): number => Math.tan((fovDeg * Math.PI) / 360);
 
 /** Where to put the origin so that `surface` comes to lie at `at`. */
 const withSurfaceAt = (

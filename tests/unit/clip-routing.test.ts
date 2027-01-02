@@ -57,6 +57,15 @@ describe('clip-routing / active object', () => {
     expect(action.loop).toBe(true);
   });
 
+  it.each(['docked', 'opening', 'open'] as const)(
+    'takes the open pose when the model only arrives in %s',
+    (next) => {
+      expect(
+        resolveClipAction(baseCtx({ prev: null, next, isActive: true })),
+      ).toEqual({ kind: 'snap-to-end', clip: 'open' });
+    },
+  );
+
   it('does nothing when phase does not change meaningfully', () => {
     const action = resolveClipAction(
       baseCtx({ prev: 'docking', next: 'docked', isActive: true }),
