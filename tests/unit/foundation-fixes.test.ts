@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
 import * as THREE from 'three';
 import nextConfig from '../../next.config.mjs';
-import { LAMP_LIGHT_COLOR } from '@/scene/lighting/RealTimeLights';
+import { LAMP_COLOR } from '@/scene/room/layout';
 import { heroPageTilt } from '@/scene/hero-book/positions';
 
 describe('lamp light', () => {
   it('is warm whatever the time of day', () => {
-    const { r, b } = new THREE.Color(LAMP_LIGHT_COLOR);
+    const { r, b } = new THREE.Color(LAMP_COLOR);
     expect(r).toBeGreaterThan(b * 2);
   });
 });

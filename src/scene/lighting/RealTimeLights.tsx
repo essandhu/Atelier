@@ -14,8 +14,6 @@ import { presets } from '@/time-of-day/presets';
 import type { TimeOfDayState } from '@/time-of-day/types';
 import '@/scene/lighting/soft-shadows';
 
-export const LAMP_LIGHT_COLOR = LAMP_COLOR;
-
 interface RealTimeLightsProps {
   state: TimeOfDayState;
 }
@@ -108,7 +106,7 @@ export const RealTimeLights = ({
       <spotLight
         position={[LAMP_BULB[0], LAMP_BULB[1] - 0.015, LAMP_BULB[2]]}
         target={lampTarget}
-        color={LAMP_LIGHT_COLOR}
+        color={LAMP_COLOR}
         intensity={lampIntensity}
         angle={LAMP_HALF_ANGLE}
         penumbra={0.6}
@@ -125,7 +123,7 @@ export const RealTimeLights = ({
       />
       <pointLight
         position={LAMP_BULB}
-        color={LAMP_LIGHT_COLOR}
+        color={LAMP_COLOR}
         intensity={lampIntensity * SHADE_GLOW}
         decay={2}
       />

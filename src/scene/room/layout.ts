@@ -14,6 +14,22 @@ const vec3 = (v: readonly number[]): Vec3 => [v[0]!, v[1]!, v[2]!];
 
 export const DESK_TOP_Y = layout.deskTopY;
 export const DESK = layout.desk;
+export const DESK_MAT = {
+  centre: [layout.deskMat.centre[0]!, layout.deskMat.centre[1]!] as const,
+  size: [layout.deskMat.size[0]!, layout.deskMat.size[1]!] as const,
+  /** Height of its upper side. */
+  top: layout.deskTopY + layout.deskMat.thickness,
+};
+const radians = (degrees: number): number => (degrees * Math.PI) / 180;
+/** Where the open book lies. Its rest is part of the room model. */
+export const BOOK_REST = {
+  position: vec3(layout.bookRest.position),
+  rotation: [
+    radians(layout.bookRest.tiltDeg),
+    radians(layout.bookRest.yawDeg),
+    0,
+  ] as Vec3,
+};
 export const BACK_WALL_Z = layout.backWallZ;
 export const WALL_HEIGHT = layout.wallHeight;
 export const WINDOW = {

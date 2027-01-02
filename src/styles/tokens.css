@@ -22,6 +22,14 @@
   src: url('/fonts/eb-garamond-variable.woff2') format('woff2-variations');
 }
 
+@font-face {
+  font-family: 'EB Garamond Variable';
+  font-style: italic;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/eb-garamond-italic-variable.woff2') format('woff2-variations');
+}
+
 :root {
   --accent: #c77a3b;
   --accent-fg: #0a0806;

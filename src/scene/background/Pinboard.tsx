@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { Html } from '@react-three/drei';
+import { useReturnFocus } from '@/interaction/return-focus';
 import { HTML_UNIT_DISTANCE_FACTOR } from '@/interaction/camera-dock/html-scale';
 import { ACCENT_FALLBACK_HEX } from '@/ui/controls/accent';
 import {
@@ -250,24 +251,8 @@ export const Pinboard = ({
     null,
   );
 
-  // Keyboard / focus restoration — follow the Globe + LiveActivityBook
-  // pattern so the shared scene-store phase machine returns focus after
-  // the events panel closes.
   const hotspotAnchorRef = useRef<HTMLDivElement>(null);
-  const phase = useSceneStore((s) => s.phase);
-  const isEventsActive = useSceneStore(
-    (s) => s.activePanel?.kind === 'events',
-  );
-  const wasActiveRef = useRef(false);
-  useEffect(() => {
-    if (isEventsActive && phase === 'opening') {
-      wasActiveRef.current = true;
-    }
-    if (phase === 'closed' && wasActiveRef.current) {
-      hotspotAnchorRef.current?.focus();
-      wasActiveRef.current = false;
-    }
-  }, [phase, isEventsActive]);
+  useReturnFocus({ kind: 'events' }, hotspotAnchorRef);
 
   const openEventsPanel = (): void => {
     sceneStore.getState().open({ kind: 'events' });

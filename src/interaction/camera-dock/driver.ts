@@ -2,9 +2,11 @@
 
 // Camera-dock spring driver (§5.5). Pure-math `step()` + thin R3F hook.
 //
-// Motion model: critically-damped harmonic oscillator with τ (tau) ≈ 200 ms.
-// The effective settle window lands at ~3.5τ ≈ 700 ms — matching
-// `durations.cameraDock` in `@/ui/motion/tokens`. We integrate with a
+// Motion model: critically-damped harmonic oscillator with τ (tau) = 150 ms.
+// 95 % of the way is covered in ~4.7τ ≈ 700 ms — matching
+// `durations.cameraDock` in `@/ui/motion/tokens`. The last centimetres take
+// about as long again, so the page opens once the object is close enough to
+// read (`hasArrived`), while it is still coming to rest. We integrate with a
 // symplectic-Euler step on the acceleration:
 //   a = (target - x) / τ² − (2 · v) / τ
 //   v_new = v + a · dt
@@ -26,7 +28,7 @@
 // Reduced-motion path (§11.5 "Dock → single-frame snap to pose"): return
 // target pose, zero velocity, settled = true.
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import type * as THREE from 'three';
 import { sceneStore, type PanelPhase } from '@/store/scene-store';
@@ -44,9 +46,10 @@ export interface DockTarget {
   rotation: readonly [number, number, number];
 }
 
-// Spring constants — τ = 0.2 s, damping ratio = 1 (critically damped).
-const TAU_SECONDS = 0.2;
+// Spring constants — τ = 0.15 s, damping ratio = 1 (critically damped).
+const TAU_SECONDS = 0.15;
 const EPSILON = 0.001; // metres (and radians) for both distance + velocity
+const ARRIVED = 0.02; // metres (and radians) from the pose
 const MAX_STEP_MS = 34; // one step per frame down to 30 fps
 const MAX_ELAPSED_MS = 3000; // the spring settles well inside this
 
@@ -217,6 +220,12 @@ export const step = (
   return next;
 };
 
+/** Close enough to the pose to start showing the page. */
+export const hasArrived = (state: DockState, target: DockTarget): boolean =>
+  state.settled ||
+  (distance3(state.position, target.position) < ARRIVED &&
+    distance3(state.rotation, target.rotation) < ARRIVED);
+
 // --- R3F hook (thin shell over `step`) -------------------------------------
 
 export interface DockHookPose {
@@ -225,18 +234,16 @@ export interface DockHookPose {
 }
 
 /**
- * Mutates the supplied object ref's position/rotation each frame. When the
- * spring crosses ε in the `docking` phase, invokes `sceneStore.settleDock()`.
+ * Mutates the supplied object ref's position/rotation each frame. Once the
+ * object arrives in the `docking` phase, invokes `sceneStore.settleDock()`.
  *
  * Reads the scene phase via `sceneStore.getState()` (no render subscription)
  * so the hook does not rerender on phase changes — §5.1 concurrency model.
  *
  * `isActive` routes the dock animation to the single object that owns the
- * active panel. Without this gate every dockable mount animates toward its
- * own pose whenever ANY panel opens — each caller subscribes independently
- * so the driver has no other way to discriminate. Passive objects stay
- * pinned at their home pose so initial composition is preserved across
- * open/close cycles.
+ * active panel; every other object stays at home. The panel is gone from the
+ * store soon after it starts closing, so an object that is still on its way
+ * keeps flying home after it stops being active.
  */
 export const useDockDriver = (
   objectRef: React.RefObject<THREE.Object3D | null>,
@@ -248,57 +255,32 @@ export const useDockDriver = (
   const stateRef = useRef<DockState>(
     makeInitialState(homePose.position, homePose.rotation),
   );
-
-  // On mount, seed state from current object transform so mid-scene remounts
-  // don't snap back to zero.
-  useEffect(() => {
-    const obj = objectRef.current;
-    if (!obj) return;
-    stateRef.current = makeInitialState(
-      [obj.position.x, obj.position.y, obj.position.z],
-      [obj.rotation.x, obj.rotation.y, obj.rotation.z],
-    );
-  }, [objectRef]);
+  const isAwayRef = useRef(false);
 
   useFrame((_, delta) => {
     const obj = objectRef.current;
     if (!obj) return;
-
-    // Passive objects freeze at home: pin the transform + keep stateRef
-    // aligned so the next activation starts from home (not a stale pose).
-    if (!isActive) {
-      obj.position.set(homePose.position[0], homePose.position[1], homePose.position[2]);
-      obj.rotation.set(homePose.rotation[0], homePose.rotation[1], homePose.rotation[2]);
-      stateRef.current = makeInitialState(homePose.position, homePose.rotation);
-      stateRef.current.settled = true;
+    if (isActive) isAwayRef.current = true;
+    if (!isAwayRef.current) {
+      obj.position.set(...homePose.position);
+      obj.rotation.set(...homePose.rotation);
       return;
     }
 
     const phase = sceneStore.getState().phase;
-    // Target flips between the pose (docking) and home (closing). Other
-    // phases freeze the driver.
-    const target: DockTarget =
-      phase === 'closing'
-        ? { position: homePose.position, rotation: homePose.rotation }
-        : { position: pose.position, rotation: pose.rotation };
-
-    const prev = stateRef.current;
-    const next = step(prev, delta * 1000, target, reducedMotion, phase);
+    const goesHome = !isActive || phase === 'closing';
+    const target: DockTarget = goesHome ? homePose : pose;
+    const next = step(stateRef.current, delta * 1000, target, reducedMotion);
     stateRef.current = next;
+    obj.position.set(...next.position);
+    obj.rotation.set(...next.rotation);
+    if (!isActive && next.settled) isAwayRef.current = false;
 
-    obj.position.set(next.position[0], next.position[1], next.position[2]);
-    obj.rotation.set(next.rotation[0], next.rotation[1], next.rotation[2]);
-
-    // Settle dispatch — only in the `docking` phase, which the dispatch itself
-    // ends, so it fires once. Do not also require `settled` to flip: an idle
-    // object is already settled, and reduced motion snaps to the pose in one
-    // step, so there would be no flip and the panel would never open.
-    // `settleDock()`
-    // advances docking → docked; we immediately chain into `startOpening`
-    // so the `<Html transform>` surface can mount in the `opening` phase
-    // without a stuck-at-docked hole in the phase machine. The PanelFrame
-    // / panel body owns the `opening → open` handoff via its own timer.
-    if (next.settled && phase === 'docking') {
+    // Only in the `docking` phase, which the dispatch itself ends, so it fires
+    // once. `settleDock()` advances docking → docked; we immediately chain
+    // into `startOpening` so the `<Html transform>` surface can mount in the
+    // `opening` phase. `useDockPhaseTimers` owns the `opening → open` handoff.
+    if (isActive && phase === 'docking' && hasArrived(next, target)) {
       sceneStore.getState().settleDock();
       sceneStore.getState().startOpening();
     }

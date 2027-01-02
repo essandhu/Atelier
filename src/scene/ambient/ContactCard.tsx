@@ -1,8 +1,9 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useRef } from 'react';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { useReturnFocus } from '@/interaction/return-focus';
 import type { Profile } from '@/content/profile';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
@@ -56,7 +57,6 @@ export const ContactCard = ({
   );
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
   const presentation = useDiegeticPresentation();
-  const wasActiveRef = useRef(false);
 
   // Diegetic body mount gate — same rule as HeroBook / ProjectBook: the
   // `<Html transform>` face-surface only mounts when the visitor is on
@@ -72,18 +72,7 @@ export const ContactCard = ({
   // owns the active diegetic panel.
   useDockPhaseTimers(isContactActive && presentation === 'diegetic');
 
-  // Focus restoration — mirror ProjectBook / SkillsCatalog / HeroBook. When
-  // the panel closes, return focus to the card hotspot so keyboard users
-  // stay oriented in the Tab chain.
-  useEffect(() => {
-    if (isContactActive && (phase === 'docked' || phase === 'opening')) {
-      wasActiveRef.current = true;
-    }
-    if (phase === 'closed' && wasActiveRef.current) {
-      anchorRef.current?.focus();
-      wasActiveRef.current = false;
-    }
-  }, [phase, isContactActive]);
+  useReturnFocus({ kind: 'contact' }, anchorRef);
 
   // Dock driver — home pose is the at-rest desk anchor; target is the
   // shared "held at chest" card pose. Stage A just runs the driver; the

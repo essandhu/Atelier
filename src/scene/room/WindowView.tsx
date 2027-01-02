@@ -1,7 +1,8 @@
 'use client';
 
-import { useEffect, useMemo } from 'react';
+import { useTexture } from '@react-three/drei';
 import * as THREE from 'three';
+import { ModelBoundary } from '@/asset/ModelBoundary';
 import { WINDOW } from '@/scene/room/layout';
 import { presets } from '@/time-of-day/presets';
 import type { TimeOfDayState } from '@/time-of-day/types';
@@ -9,54 +10,69 @@ import type { TimeOfDayState } from '@/time-of-day/types';
 // Far enough back to shift against the frame as the camera moves.
 const DISTANCE = 1.5;
 const SIZE: [number, number] = [7, 4.5];
-const LOOKUP = 256;
+// The horizon is 57.5 % of the way down the picture. From an upstairs desk it
+// belongs near eye level, but the camera looks down and would only see streets,
+// so it hangs lower.
+const HORIZON_OFFSET = 0.075 * SIZE[1];
+const HORIZON_HEIGHT = 1.02;
+// Moves the nearest tree aside, to open the view over the roofs.
+const SIDEWAYS = 0.32;
 
-// Bottom to top, relative to the sky brightness the bake uses.
-const SKY: Record<TimeOfDayState, readonly [string, string, string]> = {
-  morning: ['#f3dcc8', '#c3d3ec', '#8fb0e0'],
-  day: ['#e9eef4', '#c4d9f2', '#86b0e6'],
-  evening: ['#ffb765', '#ee9a68', '#8c7196'],
-  night: ['#33406c', '#1d2747', '#0c1226'],
+// Shown until the picture arrives, and if it does not.
+const SKY: Record<TimeOfDayState, string> = {
+  morning: '#c3d3ec',
+  day: '#c4d9f2',
+  evening: '#ee9a68',
+  night: '#1d2747',
 };
 
-const gradient = (state: TimeOfDayState): THREE.CanvasTexture => {
-  const canvas = document.createElement('canvas');
-  canvas.width = 4;
-  canvas.height = LOOKUP;
-  const ctx = canvas.getContext('2d');
-  if (ctx) {
-    const [low, middle, high] = SKY[state];
-    const fill = ctx.createLinearGradient(0, LOOKUP, 0, 0);
-    fill.addColorStop(0.25, low);
-    fill.addColorStop(0.5, middle);
-    fill.addColorStop(0.95, high);
-    ctx.fillStyle = fill;
-    ctx.fillRect(0, 0, 4, LOOKUP);
-  }
-  const texture = new THREE.CanvasTexture(canvas);
+const viewUrl = (state: TimeOfDayState): string => `/scene/view/${state}.webp`;
+
+const asPicture = (texture: THREE.Texture): void => {
   texture.colorSpace = THREE.SRGBColorSpace;
-  return texture;
+  texture.needsUpdate = true;
 };
 
-/** The sky outside. The frame around it is part of the room model. */
+const Picture = ({ state }: { state: TimeOfDayState }): React.ReactElement => {
+  const map = useTexture(viewUrl(state), asPicture);
+  return <Backdrop key={state} state={state} map={map} />;
+};
+
+const Backdrop = ({
+  state,
+  map,
+}: {
+  state: TimeOfDayState;
+  map?: THREE.Texture;
+}): React.ReactElement => {
+  // Relative to the sky brightness the bake uses.
+  const colour = new THREE.Color(map ? '#ffffff' : SKY[state]);
+  colour.multiplyScalar(presets[state].windowIntensity);
+  return (
+    <mesh>
+      <planeGeometry args={SIZE} />
+      <meshBasicMaterial map={map ?? null} color={colour} />
+    </mesh>
+  );
+};
+
+/** What lies outside. The frame around it is part of the room model. */
 export const WindowView = ({
   state,
 }: {
   state: TimeOfDayState;
-}): React.ReactElement => {
-  const texture = useMemo(() => gradient(state), [state]);
-  useEffect(() => () => texture.dispose(), [texture]);
-  const brightness = presets[state].windowIntensity;
-  return (
-    <group position={WINDOW.position} rotation={[0, WINDOW.yaw, 0]}>
-      <mesh position={[0, 0, -DISTANCE]}>
-        <planeGeometry args={SIZE} />
-        <meshBasicMaterial
-          key={state}
-          map={texture}
-          color={new THREE.Color().setScalar(brightness)}
-        />
-      </mesh>
+}): React.ReactElement => (
+  <group position={WINDOW.position} rotation={[0, WINDOW.yaw, 0]}>
+    <group
+      position={[
+        SIDEWAYS,
+        HORIZON_HEIGHT + HORIZON_OFFSET - WINDOW.position[1],
+        -DISTANCE,
+      ]}
+    >
+      <ModelBoundary fallback={<Backdrop state={state} />}>
+        <Picture state={state} />
+      </ModelBoundary>
     </group>
-  );
-};
+  </group>
+);

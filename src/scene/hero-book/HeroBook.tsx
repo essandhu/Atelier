@@ -1,26 +1,32 @@
 'use client';
 
-import { useEffect, useRef } from 'react';
+import { useEffect, useMemo, useRef } from 'react';
+import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
 import * as THREE from 'three';
+import { useReturnFocus } from '@/interaction/return-focus';
+import { ModelBoundary } from '@/asset/ModelBoundary';
 import type { Project } from '@/content/projects/schemas';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { createPointerHandlers } from '@/interaction/pointer';
+import { createFocusHandlers } from '@/interaction/marker/focus-handlers';
+import { registerMarked } from '@/interaction/marker/registry';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
 import { POSES } from '@/interaction/camera-dock/poses';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
 import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockPhaseTimers } from '@/interaction/camera-dock/phase-timers';
 import { ProjectPanel } from '@/ui/panels/ProjectPanel';
-import { BookRest } from '@/scene/hero-book/BookRest';
-import { RibbonSway } from '@/scene/ambient/RibbonSway';
+import { HeroBookModel } from '@/scene/hero-book/HeroBookModel';
+import { HeroBookPlaceholder } from '@/scene/hero-book/HeroBookPlaceholder';
+import { DESK_MAT } from '@/scene/room/layout';
 import { ContactShadow } from '@/scene/lighting/ContactShadow';
 import {
   HERO_BOOK_POSITION,
   HERO_BOOK_ROTATION,
   HERO_BOOK_SIZE,
-  heroPageTilt,
+  HERO_PAGE,
 } from '@/scene/hero-book/positions';
 
 export interface HeroBookProps {
@@ -28,37 +34,26 @@ export interface HeroBookProps {
   tabIndex: number;
 }
 
-const COVER_THICKNESS = 0.006;
-const PAGE_THICKNESS = 0.0015;
-const SPINE_WIDTH = 0.012;
-const COVER_COLOR = '#3a2015';
-const PAGE_COLOR = '#f2ead8';
-const SPINE_COLOR = '#2a150c';
+// Pointed out, the book rises off its rest and leans towards the visitor.
+const HOVER_LIFT = 0.012;
+const HOVER_LEAN = 0.035;
+const HOVER_RATE = 11;
+const PAGE_CLEARANCE = 0.0007;
 
-// `HeroBook` is the open, tilted hardcover at the desk centre that
-// presents the author's own project (Atelier) as the entry case study.
-// Geometry rules:
-// - Spine runs along the local Y axis (thin vertical dimension).
-// - Two pages fan symmetrically off the spine at `HERO_PAGE_FAN_RAD`
-//   (~10°) so the book reads as open rather than closed flat.
-// - The right page carries the `surfaceNode` name `heroBook:page`
-//   consumed by the camera-dock `<Html transform>` helper in P10-16.
-// The component is dockable: `{ kind: 'project', id: 'atelier' }` runs
-// the dock phase machine via the shared driver. The 2D fallback body is
-// the standard `ProjectPanel` rendered by Scene.tsx when the panel is
-// active; when Stage B lands, `<Html transform>` mounts on
-// `heroBook:page` during the `docked` / `opening` / `open` phases.
+/**
+ * The open book at the centre of the desk, which presents the visitor's first
+ * case study: this site. Opening it brings the book up to the camera, turns a
+ * leaf, and shows the text on the page underneath.
+ */
 export const HeroBook = ({
   project,
   tabIndex,
 }: HeroBookProps): React.ReactElement => {
   const groupRef = useRef<THREE.Group>(null);
+  const liftRef = useRef<THREE.Group>(null);
   const anchorRef = useRef<HTMLDivElement>(null);
-
+  const hover = useRef(0);
   const [bookWidth, , bookDepth] = HERO_BOOK_SIZE;
-  const pageWidth = (bookWidth - SPINE_WIDTH) / 2;
-  const pageDepth = bookDepth - 0.01;
-  const halfPage = pageWidth / 2;
 
   const phase = useSceneStore((s) => s.phase);
   const activeId = useSceneStore((s) =>
@@ -67,7 +62,9 @@ export const HeroBook = ({
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
   const presentation = useDiegeticPresentation();
   const isActive = activeId === project.id;
-  const wasActiveRef = useRef(false);
+  const isPointedOut = useSceneStore(
+    (s) => (s.focusedObject ?? s.hoveredObject) === project.id,
+  );
 
   // <Html transform> mount gate: the diegetic surface only hosts the panel
   // body while (a) this object owns the active panel, (b) the visitor is
@@ -86,25 +83,8 @@ export const HeroBook = ({
   // object owns the active diegetic panel.
   useDockPhaseTimers(isActive && presentation === 'diegetic');
 
-  // Focus restoration: when the panel closes, return focus to the hero
-  // hotspot (mirrors ProjectBook.tsx / SkillsCatalog.tsx). Driven off
-  // the scene-store phase so Radix Dialog's own restoration doesn't
-  // race with the portal teardown.
-  useEffect(() => {
-    if (isActive && (phase === 'docked' || phase === 'opening')) {
-      wasActiveRef.current = true;
-    }
-    if (phase === 'closed' && wasActiveRef.current) {
-      anchorRef.current?.focus();
-      wasActiveRef.current = false;
-    }
-  }, [phase, isActive]);
+  useReturnFocus({ kind: 'project', id: project.id }, anchorRef);
 
-  // Dock driver — target pose comes from the shared POSES table so the
-  // surface helper (P10-08) reads a consistent `heroBook:page` anchor.
-  // Home pose is the at-rest composition anchor. The driver is a thin
-  // useFrame hook; mounting it in Stage A lets P10-16 wire the phase
-  // machine to real camera motion without touching this file.
   useDockDriver(
     groupRef,
     POSES.heroBook,
@@ -113,7 +93,37 @@ export const HeroBook = ({
     isActive,
   );
 
-  const handlers = createPointerHandlers(project.id);
+  useEffect(() => {
+    if (!liftRef.current) return;
+    return registerMarked(project.id, {
+      name: project.title,
+      kind: 'Project',
+      object: liftRef.current,
+      ring: { size: [bookWidth, 0.022, bookDepth], centre: [0, 0.005, 0] },
+    });
+  }, [project.id, project.title, bookWidth, bookDepth]);
+
+  useFrame((_, delta) => {
+    const goal = isPointedOut && phase === 'closed' ? 1 : 0;
+    hover.current = THREE.MathUtils.damp(
+      hover.current,
+      goal,
+      HOVER_RATE,
+      delta,
+    );
+    const moved = reducedMotion ? 0 : hover.current;
+    liftRef.current?.position.set(0, HOVER_LIFT * moved, 0);
+    liftRef.current?.rotation.set(HOVER_LEAN * moved, 0, 0);
+  });
+
+  const handlers = useMemo(
+    () => createPointerHandlers(project.id),
+    [project.id],
+  );
+  const focusHandlers = useMemo(
+    () => createFocusHandlers(project.id),
+    [project.id],
+  );
 
   const openPanel = (): void => {
     sceneStore.getState().open({ kind: 'project', id: project.id });
@@ -127,9 +137,9 @@ export const HeroBook = ({
 
   return (
     <>
-      <BookRest />
       <ContactShadow
         at={[HERO_BOOK_POSITION[0], HERO_BOOK_POSITION[2]]}
+        y={DESK_MAT.top}
         size={[bookWidth - 0.04, bookDepth - 0.03]}
         yaw={HERO_BOOK_ROTATION[1]}
         lifted={isActive}
@@ -140,75 +150,32 @@ export const HeroBook = ({
         rotation={HERO_BOOK_ROTATION}
         name="heroBook"
       >
-        <group {...handlers}>
-          {/* Back cover — lies on the desk, spine along the local Y axis
-            (thin vertical dimension matches the spine orientation). */}
-          <mesh
-            position={[0, -COVER_THICKNESS / 2, 0]}
-            receiveShadow
-            castShadow
-          >
-            <boxGeometry args={[bookWidth, COVER_THICKNESS, bookDepth]} />
-            <meshStandardMaterial
-              color={COVER_COLOR}
-              roughness={0.55}
-              metalness={0.08}
-            />
-          </mesh>
-
-          {/* Spine strip — narrow vertical box running along local Y,
-            bridging the two pages. */}
-          <mesh position={[0, 0, 0]} receiveShadow>
-            <boxGeometry args={[SPINE_WIDTH, PAGE_THICKNESS * 2, pageDepth]} />
-            <meshStandardMaterial color={SPINE_COLOR} roughness={0.7} />
-          </mesh>
-
-          <RibbonSway />
-
-          {/* Left page — pivots on the +X edge of its local frame (the
-            spine hinge) and tilts up by HERO_PAGE_FAN_RAD to fan open. */}
-          <group
-            position={[-SPINE_WIDTH / 2, 0, 0]}
-            rotation={[0, 0, heroPageTilt('left')]}
-          >
-            <mesh position={[-halfPage, 0, 0]} receiveShadow>
-              <boxGeometry args={[pageWidth, PAGE_THICKNESS, pageDepth]} />
-              <meshStandardMaterial
-                color={PAGE_COLOR}
-                roughness={0.9}
-                metalness={0}
+        <group ref={liftRef}>
+          <group {...handlers}>
+            <ModelBoundary fallback={<HeroBookPlaceholder />}>
+              <HeroBookModel
+                project={project}
+                isActive={isActive}
+                hover={hover}
               />
-            </mesh>
+            </ModelBoundary>
           </group>
 
-          {/* Right page — symmetric mirror of the left page. Named so the
-            camera-dock surface helper can resolve `heroBook:page` and
-            mount the `<Html transform>` reading surface. */}
+          {/* Text to read lies on the flat part of the right page. Its DOM
+            faces local +Z, so it is turned to face up out of the page. */}
           <group
-            position={[SPINE_WIDTH / 2, 0, 0]}
-            rotation={[0, 0, heroPageTilt('right')]}
-            name="heroBook:page"
+            position={HERO_PAGE.centre}
+            rotation={[0, 0, -HERO_PAGE.slope]}
           >
-            <mesh position={[halfPage, 0, 0]} receiveShadow>
-              <boxGeometry args={[pageWidth, PAGE_THICKNESS, pageDepth]} />
-              <meshStandardMaterial
-                color={PAGE_COLOR}
-                roughness={0.9}
-                metalness={0}
-              />
-            </mesh>
-
-            {/* Diegetic reading surface — hosts the same `ProjectPanel` body
-              the 2D fallback renders, so the a11y tree is identical across
-              paths. Mounted flat on the page (rotated to lie on top of the
-              fanned page plane, +Y is "out" of the page), scaled so the
-              authored POSES DOM width fits the world-space page width. */}
             {showDiegeticBody ? (
               <group
-                position={[halfPage, PAGE_THICKNESS / 2 + 0.0005, 0]}
+                position={[0, PAGE_CLEARANCE, 0]}
                 rotation={[-Math.PI / 2, 0, 0]}
               >
-                <DiegeticSurface pose={POSES.heroBook} worldWidth={pageWidth}>
+                <DiegeticSurface
+                  pose={POSES.heroBook}
+                  worldWidth={HERO_PAGE.width}
+                >
                   <ProjectPanel
                     project={project}
                     onClose={() => sceneStore.getState().close()}
@@ -220,7 +187,7 @@ export const HeroBook = ({
         </group>
 
         {/* Hotspot — zero-size DOM anchor that carries testid, tabIndex,
-          keyboard handler, and focus ring. Mirrors the ProjectBook /
+          and keyboard handler. Mirrors the ProjectBook /
           Globe / SkillsCatalog pattern so focus restoration runs off
           the same scene-store phase machine. */}
         <Html center>
@@ -237,8 +204,8 @@ export const HeroBook = ({
             data-dockable="true"
             data-panel-kind="project"
             data-panel-id={project.id}
-            className="scene-focus-ring"
             onKeyDown={onKeyDown}
+            {...focusHandlers}
             style={{ width: 0, height: 0, opacity: 0 }}
           />
         </Html>

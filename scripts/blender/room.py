@@ -55,10 +55,15 @@ def mat(name, color, rough=.7, metal=0):
 # Walnut carries scanned maps on the site. This is their average colour, which
 # is all the bounced light needs.
 walnut = mat('walnut', '#55351d', .5)
-brass = mat('brass', '#b08a4a', .32, 1)
+brass = mat('brass', '#a9803f', .26, 1)
 trim = mat('trim', '#33201a', .6)
 plaster = mat('plaster', '#cfc8bb', .95)
 floor = mat('floor', '#443224', .55)
+enamel = mat('enamel', '#e8d6b8', .5)
+green = mat('shade', '#1c4232', .2)
+linen = mat('linen', '#b9a88a', .95)
+leather = mat('leather', '#1d2e26', .5)
+gilt = mat('gilt', '#b98f45', .35, 1)
 SPINES = ['#4a2b20', '#2f3d36', '#6b5a44', '#27303f', '#7a6a55', '#5a2f2a', '#39322b', '#8a7c66']
 spines = [mat('spine%d' % i, c, .7) for i, c in enumerate(SPINES)]
 parts = []
@@ -95,6 +100,54 @@ def cylinder(center, radius, height, material, weight=1.0, verts=32):
     b.width = .003; b.segments = 2; b.limit_method = 'ANGLE'
     o.data.materials.append(material)
     return finish(o, None, weight)
+
+
+def solid(name, verts, faces, material, weight=1.0, parent=None):
+    """A part made from three.js coordinates, with its normals facing out."""
+    me = bpy.data.meshes.new(name); me.from_pydata([P(*v) for v in verts], [], faces); me.update()
+    o = bpy.data.objects.new(name, me); C.objects.link(o)
+    bpy.ops.object.select_all(action='DESELECT'); o.select_set(True); bpy.context.view_layer.objects.active = o
+    bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT')
+    bpy.ops.mesh.remove_doubles(threshold=1e-6)
+    bpy.ops.mesh.normals_make_consistent(inside=False); bpy.ops.object.mode_set(mode='OBJECT')
+    me.materials.append(material)
+    return finish(o, parent, weight)
+
+
+def lathe(centre, outline, material, weight=1.0, segments=40, inwards=False):
+    """Turns an outline of (radius, height) points, listed from the bottom up."""
+    cx, cy, cz = centre; V = []; n = len(outline)
+    for i in range(segments):
+        a = i * math.tau / segments
+        V += [(cx + r * math.cos(a), cy + y, cz + r * math.sin(a)) for r, y in outline]
+    F = [(i * n + j, i * n + j + 1, (i + 1) % segments * n + j + 1, (i + 1) % segments * n + j) for i in range(segments) for j in range(n - 1)]
+    o = solid('turned', V, F, material, weight)
+    # An open shape has no inside to go by, so the outline decides.
+    me = o.data; want = -1 if inwards else 1
+    out = sum(((p.center.x - cx) * p.normal.x + (p.center.y + cz) * p.normal.y) * p.area for p in me.polygons)
+    if out * want < 0: me.flip_normals()
+    return o
+
+
+def smooth(points, steps=8):
+    """A curve through the points (Catmull-Rom)."""
+    p = [np.array(q, float) for q in points]; p = [2 * p[0] - p[1]] + p + [2 * p[-1] - p[-2]]; out = []
+    for a, b, c, d in zip(p, p[1:], p[2:], p[3:]):
+        for i in range(steps):
+            t = i / steps; out.append(.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out + [p[-2]]
+
+
+def tube(path, radius, material, weight=1.0, sides=10):
+    V, F = [], []; up = np.array([1., 0, 0])
+    for i, q in enumerate(path):
+        d = path[min(i + 1, len(path) - 1)] - path[max(i - 1, 0)]; d = d / np.linalg.norm(d)
+        u = up - d * (up @ d); u /= np.linalg.norm(u); v = np.cross(d, u); up = u
+        V += [tuple(q + radius * (u * math.cos(a) + v * math.sin(a))) for a in [k * math.tau / sides for k in range(sides)]]
+    for i in range(len(path) - 1):
+        for k in range(sides): F.append((i * sides + k, i * sides + (k + 1) % sides, (i + 1) * sides + (k + 1) % sides, (i + 1) * sides + k))
+    F += [tuple(range(sides)), tuple(range((len(path) - 1) * sides, len(path) * sides))]
+    return solid('tube', V, F, material, weight)
 
 
 # --- desk ---------------------------------------------------------------------
@@ -170,6 +223,56 @@ for sx in (-1, 1):
         m = o.modifiers.new('b', 'BEVEL'); m.width = .0035; m.segments = 2; m.limit_method = 'ANGLE'
         me.materials.append(walnut); finish(o, None, .3)
 
+# --- desk mat and book rest ------------------------------------------------------
+M = L['deskMat']; (mx, mz), (mw, md), mt = M['centre'], M['size'], M['thickness']
+def rounded(hw, hd, r, n=8):
+    out = []
+    for sx, sz, a0 in ((1, 1, 0), (-1, 1, 90), (-1, -1, 180), (1, -1, 270)):
+        for i in range(n + 1):
+            a = math.radians(a0 + 90 * i / n); out.append((mx + sx * (hw - r) + r * math.cos(a), mz + sz * (hd - r) + r * math.sin(a)))
+    return out
+def layer(ring, y0, y1, ease, material, weight):
+    n = len(ring); V = [(x, y0, z) for x, z in ring] + [(x, y1 - ease, z) for x, z in ring]
+    V += [(x + (mx - x) * ease / mw * 2, y1, z + (mz - z) * ease / md * 2) for x, z in ring]
+    return solid('mat', V, [tuple(range(n)), tuple(range(2 * n, 3 * n))] + [(k * n + i, k * n + (i + 1) % n, (k + 1) * n + (i + 1) % n, (k + 1) * n + i) for k in (0, 1) for i in range(n)], material, weight)
+layer(rounded(mw / 2, md / 2, .02), top, top + mt, .0008, leather, 1.4)
+# A gilt line, tooled into the border.
+for inset, width in ((.017, .0028), (.0235, .0012)):
+    a, b = rounded(mw / 2 - inset, md / 2 - inset, .012), rounded(mw / 2 - inset - width, md / 2 - inset - width, .011); n = len(a)
+    line = solid('line', [(x, top + mt + .0004, z) for x, z in a + b], [(i, (i + 1) % n, n + (i + 1) % n, n + i) for i in range(n)], gilt, .5)
+    if line.data.polygons[0].normal.z < 0: line.data.flip_normals()
+
+R = L['bookRest']; tilt, yaw = math.radians(R['tiltDeg']), math.radians(R['yawDeg'])
+def rest(x, y, z):
+    """From the book's own axes to the room's."""
+    y, z = y * math.cos(tilt) - z * math.sin(tilt), y * math.sin(tilt) + z * math.cos(tilt)
+    return (R['position'][0] + x * math.cos(yaw) + z * math.sin(yaw), R['position'][1] + y, R['position'][2] - x * math.sin(yaw) + z * math.cos(yaw))
+(z0, z1), hw = R['depth'], R['width'] / 2
+V = [rest(x, R['top'], z) for x in (-hw, hw) for z in (z0, z1)]
+V += [(x, top + mt, z) for x, _, z in V]
+o = solid('rest', V, [(0, 1, 3, 2), (4, 5, 7, 6), (0, 1, 5, 4), (2, 3, 7, 6), (0, 2, 6, 4), (1, 3, 7, 5)], walnut, .8)
+m = o.modifiers.new('b', 'BEVEL'); m.width = .002; m.segments = 2; m.limit_method = 'ANGLE'
+
+# --- lamp -----------------------------------------------------------------------
+B, bulb = L['lamp']['base'], L['lamp']['bulb']; POST = .585
+lathe(B, [(.0, .0), (.098, .0), (.1, .003), (.1, .009), (.097, .0125), (.091, .014), (.0895, .018), (.086, .0205), (.062, .0265), (.036, .0325),
+          (.021, .040), (.0155, .050), (.0135, .060), (.0135, .0635), (.0075, .066), (.0075, .285), (.0125, .288), (.0135, .292), (.0135, .312), (.0125, .316),
+          (.0075, .319), (.0075, POST - .03), (.011, POST - .027), (.012, POST - .022), (.012, POST - .004), (.0085, POST), (.0, POST)], brass, .8)
+arm = [(B[0], B[1] + y, B[2] + z * (bulb[2] - B[2])) for y, z in ((POST - .002, 0), (POST + .032, .03), (POST + .062, .2), (POST + .070, .5), (POST + .058, .8), (POST + .034, .97), (POST + .008, 1))]
+tube(smooth(arm), .0056, brass, .8)
+shade = (bulb[0], bulb[1] + .03, bulb[2])
+lathe(shade, [(.1172, -.0655), (.1195, -.0695), (.1226, -.0685), (.1226, -.0635), (.1192, -.0605), (.1185, -.0605)], brass, .8, 56)
+lathe(shade, [(.1188, -.0612), (.112, -.049), (.0885, -.010), (.070, .024), (.056, .050), (.0525, .0575), (.046, .0615), (.0385, .0628)], green, 1.2, 56)
+lathe(shade, [(.0385, .0625), (.0385, .0648), (.0365, .0662), (.0285, .067), (.0258, .0695), (.0245, .078), (.019, .0815), (.0, .082)], brass, .8, 40)
+lathe(shade, [(.1172, -.0655), (.1095, -.049), (.086, -.010), (.0675, .024), (.0535, .050), (.049, .055), (.0, .057)], enamel, 1.0, 56, inwards=True)
+lathe(shade, [(.0, -.008), (.012, -.008), (.0145, -.005), (.0145, .055)], brass, .4, 20)
+# Pull chain: small beads with a turned end.
+cx, cz = bulb[0] - .052, bulb[2] + .052
+tube([np.array([cx, bulb[1] + y, cz]) for y in (.03, -.02, -.07, -.105)], .0011, brass, .3, 6)
+lathe((cx, bulb[1] - .122, cz), [(.0, .0), (.0035, .001), (.0048, .005), (.004, .010), (.0018, .015), (.0018, .018), (.0, .018)], brass, .5, 14)
+cable = [(B[0] + x, top + y, B[2] + z) for x, y, z in ((0, .008, -.09), (.02, .0036, -.13), (.075, .0032, -.19), (.085, .0032, -.27), (.06, .0032, zb - B[2] + .012), (.058, -.004, zb - B[2] - .006), (.056, -.3, zb - B[2] - .008))]
+tube(smooth(cable), .0029, trim, .3, 8)
+
 # --- shell --------------------------------------------------------------------
 wz = L['backWallZ']; H = L['wallHeight']
 # Separate boxes that only touch leave hairline gaps when drawn, and the sky
@@ -177,7 +280,8 @@ wz = L['backWallZ']; H = L['wallHeight']
 E = .002
 box((0, -.01, 0), (10, .02, 10), floor, 0, weight=.10)
 box((1.84, H / 2, wz - .05), (4.72, H, .1), plaster, 0, weight=.7)
-box((-.52, H / 2, (wz - 1.02) / 2), (.08, H, -.98 - wz), plaster, 0, weight=.6)
+# Starts just behind the window wall, so that only one clean corner shows.
+box((-.524, H / 2, (wz - 1.05) / 2), (.08, H, -1.01 - wz), plaster, 0, weight=.6)
 
 # --- window wall, in the window's own frame -----------------------------------
 W = L['window']; pw, ph = W['paneWidth'], W['paneHeight']
@@ -187,18 +291,56 @@ base = -W['position'][1]; roof = H + base
 hw, hh, f = pw / 2, ph / 2, .04
 ox, oy = hw + f, hh + f
 def wb(c, s, m, bevel=.003, weight=1.0): return box(c, s, m, bevel, bay, weight)
-wb((-ox - 1.25 + E / 2, (roof + base) / 2, -.1), (2.5 + E, roof - base, .2), plaster, 0, .6)
-wb((ox + .105 - E / 2, (roof + base) / 2, -.1), (.21 + E, roof - base, .2), plaster, 0)
-wb((0, (roof + oy) / 2, -.1), (2 * ox, roof - oy, .2), plaster, 0, .6)
+# The wall above is one piece from corner to corner. Its lower edge, where it
+# meets the sides, is behind the curtains.
+wb((-ox - 1.25 + E / 2, (oy + base) / 2, -.1), (2.5 + E, oy - base + E, .2), plaster, 0, .6)
+wb((ox + .105 - E / 2, (oy + base) / 2, -.1), (.21 + E, oy - base + E, .2), plaster, 0)
+wb((-1.145, (roof + oy) / 2, -.1), (2 * ox + 2.71, roof - oy, .2), plaster, 0, .6)
 wb((0, (base - oy) / 2, -.1), (2 * ox, -oy - base, .2), plaster, 0, .6)
 for s in (-1, 1):
     wb((s * (hw + f / 2), 0, -.1), (f, ph + 2 * f, .07), trim)
     wb((0, s * (hh + f / 2), -.1), (pw, f, .07), trim)
+    # A stepped moulding inside the frame, and a flat casing around it.
+    wb((s * (hw - .005), 0, -.088), (.016, ph, .022), trim, .004, .7)
+    wb((0, s * (hh - .005), -.088), (pw - .02, .016, .022), trim, .004, .7)
+    wb((s * (ox + .038), .0, .009), (.085, ph + 2 * f + .17, .022), trim, .005, .8)
+    wb((s * (ox + .074), .0, .016), (.018, ph + 2 * f + .17, .034), trim, .006, .8)
+wb((0, oy + .038, .009), (2 * ox + .17, .085, .022), trim, .005, .5)
+# Glazing bars: a narrow nose in front of a wider strip that holds the glass.
 for i in range(1, W['columns']):
-    wb((-hw + pw * i / W['columns'], 0, -.1), (.016, ph, .035), trim, .002)
+    x = -hw + pw * i / W['columns']
+    wb((x, 0, -.092), (.013, ph, .030), trim, .004); wb((x, 0, -.106), (.024, ph, .012), trim, .002, .6)
 for i in range(1, W['rows']):
-    wb((0, -hh + ph * i / W['rows'], -.1), (pw, .016, .034), trim, .002)
-wb((0, -oy - .015, .04), (pw + .3, .03, .22), trim)
+    y = -hh + ph * i / W['rows']
+    wb((0, y, -.092), (pw, .013, .029), trim, .004); wb((0, y, -.106), (pw, .024, .011), trim, .002, .6)
+wb((0, -oy - .015, .045), (pw + .36, .032, .23), trim, .009)
+wb((0, -oy - .062, .012), (pw + .28, .065, .024), trim, .006, .6)
+
+# Linen curtains, drawn back to either side.
+def curtain(x0, x1, folds, seed):
+    r = random.Random(seed); nx, ny = folds * 12, 26; V, F = [], []; y0, y1 = base + .015, hh + .19
+    lean = [r.uniform(-.35, .35) for _ in range(folds + 1)]; swell = [r.uniform(.75, 1.25) for _ in range(folds + 1)]
+    for j in range(ny + 1):
+        t = j / ny; y = y1 + (y0 - y1) * t; fall = min(1, t * 5)
+        for i in range(nx + 1):
+            u = i / nx * folds; k = min(int(u), folds - 1); g = u - k
+            e = lambda q: q[k] * (1 - g) + q[k + 1] * g
+            a = math.tau * u + e(lean) * math.sin(t * 2.6 + k) * fall
+            V.append((x0 + (x1 - x0) * (u + .1 * math.sin(2 * a)) / folds, y, .105 + .032 * e(swell) * (.55 + .45 * fall) * math.sin(a)))
+    for j in range(ny):
+        for i in range(nx): q = j * (nx + 1) + i; F.append((q, q + nx + 1, q + nx + 2, q + 1))
+    o = solid('curtain', V, F, linen, .55, bay)
+    if sum(p.normal.y for p in o.data.polygons) > 0: o.data.flip_normals()
+    uv = o.data.uv_layers.new(name='Sheet'); width = (x1 - x0) * 1.9
+    own = o.data.attributes.new('lmOwn', 'FLOAT', 'FACE'); own.data.foreach_set('value', [1] * len(o.data.polygons))
+    for l in o.data.loops: j, i = divmod(l.vertex_index, nx + 1); uv.data[l.index].uv = (i / nx * width, (1 - j / ny) * (y1 - y0))
+    return o
+# Wide enough to hide the corner beside the window.
+curtain(hw + .035, hw + .382, 7, 3); curtain(-hw - .335, -hw - .035, 6, 8)
+rod = [np.array([x, hh + .2, .105]) for x in (-hw - .42, 0, hw + .42)]
+c, sn = math.cos(math.radians(W['yawDeg'])), math.sin(math.radians(W['yawDeg']))
+place = lambda q: np.array([W['position'][0] + q[0] * c + q[2] * sn, W['position'][1] + q[1], W['position'][2] - q[0] * sn + q[2] * c])
+tube([place(q) for q in rod], .009, brass, .3)
 
 random.seed(4)
 # --- bookshelf ----------------------------------------------------------------
@@ -233,18 +375,25 @@ def material_coordinates(o):
     planks look alike. Units are metres, except that wood is stretched to
     repeat every 2 m along the grain: planks are at most that long."""
     me = o.data; wood = me.materials[0] is walnut
-    for uv in list(me.uv_layers): me.uv_layers.remove(uv)
+    for uv in list(me.uv_layers):
+        if uv.name != 'Sheet': me.uv_layers.remove(uv)
     uv = me.uv_layers.new(name='UVMap')
     co = np.empty(len(me.vertices) * 3); me.vertices.foreach_get('co', co); co = co.reshape(-1, 3)
     grain = int(np.argmax(np.ptp(co, axis=0)))
     du, dv = (random.random(), random.random()) if wood else (0, 0)
+    sheet = me.uv_layers.get('Sheet')
+    # Leather and linen scans cover 0.2 m.
+    fine = 5 if me.materials[0] in (leather, linen) else 1
     for p in me.polygons:
+        if sheet:
+            for li in p.loop_indices: uv.data[li].uv = sheet.data[li].uv * fine
+            continue
         n = [abs(v) for v in p.normal]; k = n.index(max(n))
         rest = [i for i in (0, 1, 2) if i != k]
         a = grain if grain in rest else rest[0]; b = [i for i in rest if i != a][0]
         for li in p.loop_indices:
             v = co[me.loops[li].vertex_index]
-            uv.data[li].uv = (v[a] * (.5 if wood else 1) + du, v[b] + dv + (v[k] if wood else 0))
+            uv.data[li].uv = (v[a] * (.5 if wood else fine) + du, v[b] * fine + dv + (v[k] if wood else 0))
     tone = random.uniform(.74, 1) if wood else 1
     colour = me.color_attributes.new('Color', 'FLOAT_COLOR', 'CORNER')
     shades = np.tile([tone, tone ** 1.08, tone ** 1.15, 1], (len(me.loops), 1))
@@ -273,6 +422,15 @@ def merge():
     bpy.ops.uv.smart_project(angle_limit=1.15, island_margin=.0)
     bpy.ops.uv.select_all(action='SELECT'); bpy.ops.uv.average_islands_scale()
     bpy.ops.object.mode_set(mode='OBJECT')
+    # Cloth keeps its own flat layout; cutting it at every fold would show seams.
+    lm = me.uv_layers['Lightmap']; own = np.empty(len(me.polygons)); me.attributes['lmOwn'].data.foreach_get('value', own)
+    def uv_area(p): q = [lm.data[i].uv for i in p.loop_indices]; return abs(sum(a.x * b.y - b.x * a.y for a, b in zip(q, q[1:] + q[:1]))) / 2
+    others = [p for p in me.polygons if not own[p.index]]
+    density = math.sqrt(sum(map(uv_area, others)) / sum(p.area for p in others))
+    for p in me.polygons:
+        if own[p.index]:
+            side = 0 if p.center.x > -.9 else 9  # one island for each curtain
+            for li in p.loop_indices: lm.data[li].uv = me.uv_layers['Sheet'].data[li].uv * density + Vector((side, 9))
     w = np.empty(len(me.polygons)); me.attributes['lmWeight'].data.foreach_get('value', w)
     lm = me.uv_layers['Lightmap']
     for p in me.polygons:
@@ -280,7 +438,8 @@ def merge():
     bpy.ops.object.mode_set(mode='EDIT'); bpy.ops.mesh.select_all(action='SELECT'); bpy.ops.uv.select_all(action='SELECT')
     bpy.ops.uv.pack_islands(margin=.0015, margin_method='FRACTION', rotate=True, scale=True)
     bpy.ops.object.mode_set(mode='OBJECT')
-    me.attributes.remove(me.attributes['lmWeight'])
+    for name in ('lmWeight', 'lmOwn'): me.attributes.remove(me.attributes[name])
+    me.uv_layers.remove(me.uv_layers['Sheet'])
     bpy.ops.object.shade_auto_smooth(angle=math.radians(35))
     return o
 
@@ -314,7 +473,6 @@ sun = light('sun', 'SUN', (0, 0, 3), color=lin(K['sun'])[:3], energy=K['sunEnerg
 dx, dz = L['light']['sunDirection']
 d = Vector(P(dx, -math.tan(math.radians(K['sunElevationDeg'])), dz))
 sun.rotation_euler = d.to_track_quat('-Z', 'Y').to_euler()
-bulb = L['lamp']['bulb']
 lamp = light('lamp', 'SPOT', P(bulb[0], bulb[1] - .015, bulb[2]), color=lin(L['lamp']['color'])[:3], energy=K['lampWatts'],
              spot_size=math.radians(125), spot_blend=.6, shadow_soft_size=.03)
 lamp.rotation_euler = (math.radians(-14), 0, 0)

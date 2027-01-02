@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import { Html } from '@react-three/drei';
+import { useReturnFocus } from '@/interaction/return-focus';
 import { ModelBoundary } from '@/asset/ModelBoundary';
 import { SHIPPED_MODELS } from '@/asset/shipped-models';
 import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
@@ -109,7 +110,6 @@ export const ProjectBook = ({
     hover: 0,
     open: 0,
     direction: 'idle' as 'idle' | 'forward' | 'reverse',
-    wasActive: false,
   });
 
   const phase = useSceneStore((s) => s.phase);
@@ -167,24 +167,17 @@ export const ProjectBook = ({
     });
   }, [project.id, project.title, dims, booksAbove]);
 
-  // Drive animation direction from phase transitions on the active book.
+  // A slow device can skip drawing a short phase, so each direction starts from
+  // any phase that calls for it.
   useEffect(() => {
-    if (isActive) {
-      if (phase === 'opening') {
-        anim.current.direction = 'forward';
-        anim.current.wasActive = true;
-      } else if (phase === 'closing') {
-        anim.current.direction = 'reverse';
-      }
-    }
-    // Focus restoration happens the moment the store clears activePanel —
-    // decoupled from the book's own 800 ms close animation so keyboard users
-    // get focus back as soon as the panel DOM is gone.
-    if (phase === 'closed' && anim.current.wasActive) {
-      anchorRef.current?.focus();
-      anim.current.wasActive = false;
+    if (isActive && (phase === 'opening' || phase === 'open')) {
+      anim.current.direction = 'forward';
+    } else if (phase === 'closing' || phase === 'closed') {
+      if (anim.current.open > 0) anim.current.direction = 'reverse';
     }
   }, [phase, isActive]);
+
+  useReturnFocus({ kind: 'project', id: project.id }, anchorRef);
 
   useFrame((_, delta) => {
     const a = anim.current;

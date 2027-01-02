@@ -232,9 +232,7 @@ test('Focus restoration — skills panel Escape returns focus to catalog hotspot
 
   // Radix Dialog restores focus to the opener on close; opener was the
   // skills-catalog hotspot.
-  await expect
-    .poll(() => focusedTestId(page))
-    .toBe('skills-catalog-hotspot');
+  await expect.poll(() => focusedTestId(page)).toBe('skills-catalog-hotspot');
 });
 
 test('Focus restoration — globe panel Escape returns focus to globe hotspot', async ({
@@ -258,9 +256,7 @@ test('Focus restoration — globe panel Escape returns focus to globe hotspot', 
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('globe-panel')).not.toBeVisible();
 
-  await expect
-    .poll(() => focusedTestId(page))
-    .toBe('globe-hotspot');
+  await expect.poll(() => focusedTestId(page)).toBe('globe-hotspot');
 });
 
 test('Focus restoration — events panel Escape returns focus to pinboard hotspot', async ({
@@ -287,9 +283,7 @@ test('Focus restoration — events panel Escape returns focus to pinboard hotspo
   await page.keyboard.press('Escape');
   await expect(page.getByTestId('events-feed-panel')).not.toBeVisible();
 
-  await expect
-    .poll(() => focusedTestId(page))
-    .toBe('pinboard-hotspot');
+  await expect.poll(() => focusedTestId(page)).toBe('pinboard-hotspot');
 });
 
 test('Focus-visible renders a visible outline on the focused scene anchor', async ({
@@ -300,15 +294,15 @@ test('Focus-visible renders a visible outline on the focused scene anchor', asyn
   await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
     { timeout: 15_000 },
   );
-  await expect(page.getByTestId('hero-book')).toBeAttached({
+  await expect(page.getByTestId('contact-card')).toBeAttached({
     timeout: 15_000,
   });
 
   await resetFocusToBody(page);
   // Keyboard-Tab triggers :focus-visible; pointer/script focus does not.
-  await page.keyboard.press('Tab'); // skip
-  await page.keyboard.press('Tab'); // hero-book (first scene stop)
-  expect(await focusedTestId(page)).toBe('hero-book');
+  // Skip link, hero book and three project books come before the card.
+  for (let i = 0; i < 6; i += 1) await page.keyboard.press('Tab');
+  expect(await focusedTestId(page)).toBe('contact-card');
 
   // `.scene-focus-ring:focus-visible` renders `outline: 2px solid var(--accent)`
   // *on a visible element*. The original Phase-9 assertion checked only
@@ -335,26 +329,34 @@ test('Focus-visible renders a visible outline on the focused scene anchor', asyn
   expect(visible!.opacity).toBe('1');
 });
 
-test('A focused project book is ringed and named on screen', async ({
-  page,
-}) => {
-  await dismissIntro(page);
-  await page.goto('/?time=evening');
-  await expect(page.getByTestId('project-book-sentinel')).toBeAttached({
-    timeout: 15_000,
+for (const { object, testId, tabs, name } of [
+  { object: 'hero book', testId: 'hero-book', tabs: 2, name: 'Atelier' },
+  {
+    object: 'project book',
+    testId: 'project-book-sentinel',
+    tabs: 4,
+    name: 'Sentinel',
+  },
+]) {
+  test(`A focused ${object} is ringed and named on screen`, async ({
+    page,
+  }) => {
+    await dismissIntro(page);
+    await page.goto('/?time=evening');
+    await expect(page.getByTestId(testId)).toBeAttached({ timeout: 15_000 });
+
+    await resetFocusToBody(page);
+    for (let i = 0; i < tabs; i += 1) await page.keyboard.press('Tab');
+    expect(await focusedTestId(page)).toBe(testId);
+
+    const marker = page.getByTestId('object-marker');
+    await expect(marker).toContainText(name);
+    // The ring has to have a real size and sit on screen.
+    await expect
+      .poll(async () => {
+        const box = await marker.locator('path').last().boundingBox();
+        return box !== null && box.width > 40 && box.height > 15 && box.x > 0;
+      })
+      .toBe(true);
   });
-
-  await resetFocusToBody(page);
-  for (let i = 0; i < 4; i += 1) await page.keyboard.press('Tab');
-  expect(await focusedTestId(page)).toBe('project-book-sentinel');
-
-  const marker = page.getByTestId('object-marker');
-  await expect(marker).toContainText('Sentinel');
-  // The ring has to have a real size and sit on screen.
-  await expect
-    .poll(async () => {
-      const box = await marker.locator('path').last().boundingBox();
-      return box !== null && box.width > 40 && box.height > 15 && box.x > 0;
-    })
-    .toBe(true);
-});
+}

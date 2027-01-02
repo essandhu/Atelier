@@ -1,4 +1,4 @@
-import { PLANT_STAND } from '@/scene/room/layout';
+import { DESK_MAT, PLANT_STAND } from '@/scene/room/layout';
 
 /**
  * World-space anchors for the small objects, in metres. The desk top is at
@@ -19,14 +19,22 @@ export const PLANT_POSITION: [number, number, number] = [
 
 // Pen: centred-ish within the desk footprint, tilted 25° around Y so it
 // doesn't read as perfectly-aligned-with-desk-edge (which looks staged).
-export const PEN_POSITION: [number, number, number] = [-0.36, 0.794, 0.5];
+export const PEN_POSITION: [number, number, number] = [
+  -0.36,
+  DESK_MAT.top + 0.004,
+  0.5,
+];
 
 // Contact card: stray letterpress card in the front-centre card row
 // (brief §5.3). Dockable via `useDockDriver(POSES.contactCard)` — the
 // resting anchor here is the home pose the driver returns to on close.
 // The mesh origin is at the card's planar top face for UV stability, so
-// the y-coordinate is the desk surface plus a sliver for z-fight avoidance.
-export const CONTACT_CARD_POSITION: [number, number, number] = [0.27, 0.79175, 0.56];
+// the y-coordinate is the desk mat plus a sliver for z-fight avoidance.
+export const CONTACT_CARD_POSITION: [number, number, number] = [
+  0.27,
+  DESK_MAT.top + 0.00175,
+  0.56,
+];
 export const CONTACT_CARD_ROTATION: [number, number, number] = [
   0,
   (-7 * Math.PI) / 180,

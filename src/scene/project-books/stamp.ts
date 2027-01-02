@@ -18,7 +18,7 @@ export const COVER_HEIGHT = Math.round(STAMP_SIZE * 0.8);
 export const SPINE_TOP = Math.round(STAMP_SIZE * 0.85);
 export const SPINE_HEIGHT = STAMP_SIZE - SPINE_TOP;
 
-const TITLE_FAMILY = "'EB Garamond Variable', Georgia, serif";
+export const TITLE_FAMILY = "'EB Garamond Variable', Georgia, serif";
 const titleFont = (px: number): string => `600 ${px}px ${TITLE_FAMILY}`;
 
 const TITLE_MAX_PX = 74;
@@ -92,7 +92,7 @@ const petal = (ctx: Ctx, length: number, width: number): void => {
 };
 
 /** Eight-petalled ornament. It reads the same from either side of the desk. */
-const rosette = (ctx: Ctx, x: number, y: number, r: number): void => {
+export const rosette = (ctx: Ctx, x: number, y: number, r: number): void => {
   ctx.save();
   ctx.translate(x, y);
   for (const radius of [1, 0.93]) {
@@ -178,7 +178,7 @@ const drawCover = (ctx: Ctx, binding: Binding): void => {
 const spineRule = (ctx: Ctx, x: number, width: number): void =>
   ctx.fillRect(x - width / 2, SPINE_TOP, width, SPINE_HEIGHT);
 
-const diamond = (ctx: Ctx, x: number, y: number, r: number): void => {
+export const diamond = (ctx: Ctx, x: number, y: number, r: number): void => {
   ctx.beginPath();
   ctx.moveTo(x, y - r);
   ctx.lineTo(x + r * 0.62, y);
