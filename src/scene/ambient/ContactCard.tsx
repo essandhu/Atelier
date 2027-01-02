@@ -15,6 +15,7 @@ import { useDockPhaseTimers } from '@/interaction/camera-dock/phase-timers';
 import { ContactPanel } from '@/ui/panels/ContactPanel';
 import {
   CONTACT_CARD_POSITION,
+  CONTACT_CARD_ROTATION,
   CONTACT_CARD_SIZE,
 } from '@/scene/ambient/positions';
 
@@ -92,7 +93,7 @@ export const ContactCard = ({
     POSES.contactCard,
     {
       position: CONTACT_CARD_POSITION,
-      rotation: [0, 0, 0],
+      rotation: CONTACT_CARD_ROTATION,
     },
     reducedMotion,
     isContactActive,
@@ -114,7 +115,7 @@ export const ContactCard = ({
     <group
       ref={groupRef}
       position={CONTACT_CARD_POSITION}
-      rotation={[0, 0, 0]}
+      rotation={CONTACT_CARD_ROTATION}
       name="contactCard"
     >
       {/* Named child group whose local origin sits at the card's top face
@@ -129,6 +130,12 @@ export const ContactCard = ({
             roughness={0.95}
             metalness={0}
           />
+        </mesh>
+
+        {/* Invisible, larger than the card: on a phone the card itself is only
+            about 25 px wide, too small to tap reliably. */}
+        <mesh {...handlers} visible={false}>
+          <boxGeometry args={[cardWidth * 1.7, 0.02, cardDepth * 1.3]} />
         </mesh>
 
         {/* Diegetic reading surface — mounted flat on the card's top face

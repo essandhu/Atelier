@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { DESK_TOP_Y } from '@/scene/room/layout';
 import {
   GLOBE_POSITION,
   GLOBE_RADIUS,
@@ -14,10 +15,8 @@ describe('GLOBE_POSITION (P10-14 front-left rebalance)', () => {
     expect(GLOBE_POSITION[1]).toBeGreaterThan(0.75);
   });
 
-  it('matches architecture §8 Stage A deliverable 6 anchor (-0.65, 0.86, 0.25)', () => {
-    expect(GLOBE_POSITION[0]).toBeCloseTo(-0.65);
-    expect(GLOBE_POSITION[1]).toBeCloseTo(0.86);
-    expect(GLOBE_POSITION[2]).toBeCloseTo(0.25);
+  it('stands on the desk: the 0.12 m below its centre ends at the surface', () => {
+    expect(GLOBE_POSITION[1] - 0.12).toBeCloseTo(DESK_TOP_Y);
   });
 });
 

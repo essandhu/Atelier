@@ -5,7 +5,7 @@ import type { TimeOfDayState } from '@/time-of-day/types';
 
 describe('time-of-day presets', () => {
   it('exposes the evening lightmap path expected by Lightmaps.tsx', () => {
-    expect(presets.evening.lightmap).toBe('/scene/lightmaps/evening.ktx2');
+    expect(presets.evening.lightmap).toBe('/scene/lightmaps/evening.webp');
   });
 
   it('uses positive finite numbers for evening lamp + window intensities', () => {
@@ -29,7 +29,7 @@ describe('time-of-day presets', () => {
     for (const state of states) {
       const entry = presets[state];
       expect(entry).toBeDefined();
-      expect(entry.lightmap).toMatch(/^\/scene\/lightmaps\/.+\.ktx2$/);
+      expect(entry.lightmap).toMatch(/^\/scene\/lightmaps\/.+\.webp$/);
       expect(entry.windowColor).toBeInstanceOf(THREE.Color);
       expect(typeof entry.lampIntensity).toBe('number');
       expect(typeof entry.bloomStrength).toBe('number');

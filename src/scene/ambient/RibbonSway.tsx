@@ -7,11 +7,9 @@ import { prefsStore } from '@/store/prefs-store';
 import { ambientAmplitudeFor } from '@/scene/ambient/damping';
 import { getAccent } from '@/ui/controls/accent';
 
-// Spine y-coordinate matches the desk-centre hero book (HERO_BOOK_POSITION
-// y=0.79, cover top at ~0.796). Hardcoded here rather than imported to avoid
-// a cross-module dependency on the hero-book bundle — if the book moves,
-// update the two constants together (see src/scene/hero-book/positions.ts).
-const RIBBON_ANCHOR: [number, number, number] = [-0.05, 0.796, 0.12];
+// In the hero book's own frame: lies along the gutter and hangs over the
+// front edge. Mounted inside the book so it goes wherever the book goes.
+const RIBBON_ANCHOR: [number, number, number] = [0.004, 0.005, -0.01];
 const RIBBON_LENGTH = 0.18;
 const RIBBON_WIDTH = 0.012;
 const SEGMENTS = 12;
@@ -67,12 +65,12 @@ export const RibbonSway = (): React.ReactElement => {
     <mesh
       ref={meshRef}
       geometry={geometry}
-      // Hang the ribbon below the spine anchor: the plane's local +Y is up,
-      // and we want the anchored top to meet the book spine.
+      // The plane's +Y end is the anchored one; turn it to point up the page.
+      rotation={[-Math.PI / 2, 0, 0]}
       position={[
         RIBBON_ANCHOR[0],
-        RIBBON_ANCHOR[1] - RIBBON_LENGTH / 2,
-        RIBBON_ANCHOR[2],
+        RIBBON_ANCHOR[1],
+        RIBBON_ANCHOR[2] + RIBBON_LENGTH / 2,
       ]}
     >
       <meshStandardMaterial

@@ -5,7 +5,7 @@
  * front-left of the desk per architecture §8 Stage A deliverable 6, so the
  * book stack and lamp claim the right-hand composition and the globe
  * anchors the left. Desk centre at [0, 0.75, 0] with top surface at
- * y ≈ 0.79; the globe's stand sits at y = 0.86 with the sphere above it.
+ * y ≈ 0.79; the sphere's centre is high enough for the 0.12 m stand below it.
  * Keeping geometry constants here lets the ambient objects (coffee cup,
  * contact card, plant) import the anchor so they don't overlap — same
  * pattern as `src/scene/project-books/stack-config.ts`.
@@ -13,7 +13,7 @@
 export const GLOBE_RADIUS = 0.08;
 
 // Front-left of desk per P10-14, clear of the lamp + book stack.
-export const GLOBE_POSITION: [number, number, number] = [-0.65, 0.86, 0.25];
+export const GLOBE_POSITION: [number, number, number] = [-0.56, 0.91, 0.2];
 
 /**
  * Convert latitude + longitude (degrees, WGS-84 convention) to a cartesian

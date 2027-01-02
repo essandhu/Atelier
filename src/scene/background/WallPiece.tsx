@@ -121,7 +121,7 @@ export const WallPiece = ({
           map={texture}
           emissiveMap={texture}
           emissive="#ffffff"
-          emissiveIntensity={0.25}
+          emissiveIntensity={0.03}
           roughness={0.9}
           metalness={0.0}
         />
@@ -132,7 +132,7 @@ export const WallPiece = ({
         key="placeholder"
         color={INNER_PLACEHOLDER}
         emissive={INNER_PLACEHOLDER}
-        emissiveIntensity={0.25}
+        emissiveIntensity={0.03}
         roughness={0.9}
         metalness={0.0}
       />

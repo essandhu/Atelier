@@ -8,22 +8,26 @@ export interface EffectsParams {
   noiseOpacity: number;
   noiseAnimated: boolean;
   colorGrade: ColorGradePreset;
+  /** Stops, applied by the tone mapping. */
+  exposure: number;
 }
 
 /* Base CA offset for evening/night. Morning and day taper to ~40%. */
-const CA_BASE: [number, number] = [0.0006, 0.0012];
+const CA_BASE: [number, number] = [0.0002, 0.0003];
 
 const caScaleFor = (state: TimeOfDayState): number => {
   if (state === 'morning' || state === 'day') return 0.4;
   return 1.0;
 };
 
+// Bloom runs on unclamped light, before tone mapping. Paper in direct sun
+// reaches about 1, so these pick out only the sky, the bulb and glints.
 const luminanceThresholdFor = (
   focus: 'lamp' | 'window' | 'both',
 ): number => {
-  if (focus === 'lamp') return 0.85;
-  if (focus === 'window') return 0.6;
-  return 0.5;
+  if (focus === 'lamp') return 2.2;
+  if (focus === 'window') return 2;
+  return 1.5;
 };
 
 const baseNoiseOpacity = 0.06;
@@ -42,5 +46,6 @@ export const effectsParamsFor = (
     noiseOpacity,
     noiseAnimated: !reducedMotion,
     colorGrade: preset.colorGrade,
+    exposure: preset.exposure,
   };
 };

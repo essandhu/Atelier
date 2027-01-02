@@ -85,11 +85,11 @@ describe('effectsParamsFor', () => {
       const morning = effectsParamsFor('morning', false);
       const day = effectsParamsFor('day', false);
 
-      // 'lamp' → 0.85, 'window' → 0.6, 'both' → 0.5
-      expect(evening.luminanceThreshold).toBe(0.5);
-      expect(night.luminanceThreshold).toBe(0.85);
-      expect(morning.luminanceThreshold).toBe(0.6);
-      expect(day.luminanceThreshold).toBe(0.6);
+      // Unclamped light: 'lamp' → 2.2, 'window' → 2, 'both' → 1.5
+      expect(evening.luminanceThreshold).toBe(1.5);
+      expect(night.luminanceThreshold).toBe(2.2);
+      expect(morning.luminanceThreshold).toBe(2);
+      expect(day.luminanceThreshold).toBe(2);
     });
   });
 });

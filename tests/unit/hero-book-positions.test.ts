@@ -1,4 +1,7 @@
 import { describe, expect, it } from 'vitest';
+import * as THREE from 'three';
+import { INTERACTIVE_ASSET_CONTRACTS } from '@/asset/interactive-asset-contract';
+import { DESK_TOP_Y } from '@/scene/room/layout';
 import {
   HERO_BOOK_POSITION,
   HERO_BOOK_ROTATION,
@@ -7,14 +10,39 @@ import {
 } from '@/scene/hero-book/positions';
 
 /**
- * P10-09 — brief §5.3: open tilted hardcover at (−0.05, 0.79, 0.05),
- * spine along local Y, pages fan ~10° from the desk plane.
+ * Agreed recomposition: the open book sits front and centre on a low rest,
+ * tilted towards the viewer.
  */
 describe('hero-book anchors (P10-09)', () => {
-  it('position matches the brief §5.3 desk-centre anchor', () => {
-    expect(HERO_BOOK_POSITION[0]).toBeCloseTo(-0.05);
-    expect(HERO_BOOK_POSITION[1]).toBeCloseTo(0.79);
-    expect(HERO_BOOK_POSITION[2]).toBeCloseTo(0.05);
+  it('sits at the agreed anchor, front and centre', () => {
+    expect(HERO_BOOK_POSITION).toEqual([-0.05, 0.84, 0.38]);
+  });
+
+  it('tilts the pages towards the viewer', () => {
+    const up = new THREE.Vector3(0, 1, 0).applyEuler(
+      new THREE.Euler(...HERO_BOOK_ROTATION),
+    );
+    expect(up.z).toBeGreaterThan(0.2);
+  });
+
+  it('keeps every corner of the cover above the desk', () => {
+    const euler = new THREE.Euler(...HERO_BOOK_ROTATION);
+    for (const x of [-0.5, 0.5]) {
+      for (const z of [-0.5, 0.5]) {
+        const corner = new THREE.Vector3(
+          x * HERO_BOOK_SIZE[0],
+          -0.006,
+          z * HERO_BOOK_SIZE[2],
+        ).applyEuler(euler);
+        expect(corner.y + HERO_BOOK_POSITION[1]).toBeGreaterThan(DESK_TOP_Y);
+      }
+    }
+  });
+
+  it('has the width and depth the asset contract asks for', () => {
+    const { dimensions } = INTERACTIVE_ASSET_CONTRACTS.heroBook;
+    expect(HERO_BOOK_SIZE[0]).toBeCloseTo(dimensions.x);
+    expect(HERO_BOOK_SIZE[2]).toBeCloseTo(dimensions.z);
   });
 
   it('exports a finite rotation 3-tuple', () => {

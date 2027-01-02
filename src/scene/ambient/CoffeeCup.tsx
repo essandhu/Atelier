@@ -5,6 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { prefsStore } from '@/store/prefs-store';
 import { ambientAmplitudeFor } from '@/scene/ambient/damping';
+import { useResolvedTimeOfDay } from '@/store/time-of-day-store';
+import type { TimeOfDayState } from '@/time-of-day/types';
 import { COFFEE_CUP_POSITION } from '@/scene/ambient/positions';
 
 const CUP_POSITION = COFFEE_CUP_POSITION;
@@ -12,6 +14,13 @@ const CUP_RADIUS = 0.04;
 const CUP_HEIGHT = 0.07;
 const CUP_COLOR = '#e9dfcf';
 
+// Steam is unlit, so it has to follow the light in the room by hand.
+const STEAM_COLOR: Record<TimeOfDayState, string> = {
+  morning: '#c9d2dd',
+  day: '#e6e9ec',
+  evening: '#c79a78',
+  night: '#4a3f3c',
+};
 const STEAM_COUNT = 40;
 const STEAM_BOUNDS: [number, number, number] = [0.1, 0.3, 0.1];
 const STEAM_BASE_VELOCITY = 0.06;
@@ -70,6 +79,7 @@ const buildSteamTexture = (): THREE.Texture => {
 };
 
 export const CoffeeCup = (): React.ReactElement => {
+  const state = useResolvedTimeOfDay();
   const pointsRef = useRef<THREE.Points>(null);
   const reducedMotionRef = useRef<boolean>(
     prefsStore.getState().reducedMotion,
@@ -87,7 +97,9 @@ export const CoffeeCup = (): React.ReactElement => {
     [],
   );
 
-  useFrame((_, delta) => {
+  useFrame((_, frameDelta) => {
+    // A long frame, such as after switching tabs, would bunch every particle.
+    const delta = Math.min(frameDelta, 0.05);
     const pts = pointsRef.current;
     if (!pts) return;
     const posAttr = pts.geometry.attributes.position as THREE.BufferAttribute;
@@ -144,7 +156,7 @@ export const CoffeeCup = (): React.ReactElement => {
           transparent
           opacity={0.45}
           depthWrite={false}
-          color="#f0f0f0"
+          color={STEAM_COLOR[state]}
         />
       </points>
     </group>

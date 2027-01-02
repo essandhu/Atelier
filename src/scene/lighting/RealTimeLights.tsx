@@ -1,58 +1,132 @@
 'use client';
 
+import { useMemo } from 'react';
+import * as THREE from 'three';
+import { useLightmap } from '@/scene/lighting/Lightmaps';
+import {
+  DESK_TOP_Y,
+  LAMP_BULB,
+  LAMP_COLOR,
+  lightSetup,
+  sunDirection,
+} from '@/scene/room/layout';
 import { presets } from '@/time-of-day/presets';
 import type { TimeOfDayState } from '@/time-of-day/types';
-import { LAMP_BULB_POSITION } from '@/scene/Lamp';
-import { useLightmap } from '@/scene/lighting/Lightmaps';
 
-// Warm tungsten. The lamp is its own light source, so its colour must not
-// follow the window: at night the window is near-black (#1a1e2a) and tinting
-// the lamp with it blacks out the whole scene.
-export const LAMP_LIGHT_COLOR = '#ffb36b';
+export const LAMP_LIGHT_COLOR = LAMP_COLOR;
 
 interface RealTimeLightsProps {
   state: TimeOfDayState;
 }
 
-const AMBIENT_BASE_INTENSITY = 0.05;
-// Pre-Phase-10 fallback: when the baked lightmap is absent the scene is
-// otherwise near-black (ambient 0.05 + one point light). Bumped ambient +
-// a hemisphere light restore enough fill for composition reference capture.
-// Self-disables the moment real bakes land in /public/scene/lightmaps.
+const SUN_DISTANCE = 5;
+// Where the sun's shadow camera looks: the middle of the desk.
+const SUN_TARGET = new THREE.Vector3(0, DESK_TOP_Y, 0);
+const LAMP_TILT = (14 * Math.PI) / 180;
+const LAMP_HALF_ANGLE = (62.5 * Math.PI) / 180;
+// Light that passes through the shade instead of out of its open bottom.
+const SHADE_GLOW = 0.05;
+
+// Used only while the baked light is loading, or if it fails to load.
 const AMBIENT_FALLBACK_INTENSITY = 0.7;
 const HEMI_FALLBACK_INTENSITY = 0.5;
 
+/**
+ * The two lights that cast sharp shadows: sun and lamp. Everything softer is
+ * baked, or comes from the surroundings image. They stay live so an object
+ * that is picked up takes its shadow with it.
+ */
 export const RealTimeLights = ({
   state,
 }: RealTimeLightsProps): React.ReactElement => {
   const preset = presets[state];
-  const lightmap = useLightmap();
-  const fallback = lightmap === null;
+  const setup = lightSetup(state);
+  const fallback = useLightmap() === null;
+
+  const sunPosition = useMemo(
+    () =>
+      SUN_TARGET.clone().addScaledVector(
+        new THREE.Vector3(...sunDirection(state)),
+        -SUN_DISTANCE,
+      ),
+    [state],
+  );
+  const sunTarget = useMemo(() => {
+    const target = new THREE.Object3D();
+    target.position.copy(SUN_TARGET);
+    return target;
+  }, []);
+  const lampTarget = useMemo(() => {
+    const target = new THREE.Object3D();
+    target.position.set(
+      LAMP_BULB[0],
+      LAMP_BULB[1] - Math.cos(LAMP_TILT),
+      LAMP_BULB[2] + Math.sin(LAMP_TILT),
+    );
+    return target;
+  }, []);
+  const lampIntensity = preset.lampIntensity;
+
   return (
     <>
-      <ambientLight
-        color={preset.ambientTint}
-        intensity={fallback ? AMBIENT_FALLBACK_INTENSITY : AMBIENT_BASE_INTENSITY}
-      />
       {fallback && (
-        <hemisphereLight
-          args={[
-            preset.windowColor,
-            preset.ambientTint,
-            HEMI_FALLBACK_INTENSITY,
-          ]}
-        />
+        <>
+          <ambientLight
+            color={preset.ambientTint}
+            intensity={AMBIENT_FALLBACK_INTENSITY}
+          />
+          <hemisphereLight
+            args={[
+              preset.windowColor,
+              preset.ambientTint,
+              HEMI_FALLBACK_INTENSITY,
+            ]}
+          />
+        </>
       )}
-      <pointLight
-        position={LAMP_BULB_POSITION}
+      <primitive object={sunTarget} />
+      <directionalLight
+        position={sunPosition}
+        target={sunTarget}
+        color={setup.sun}
+        intensity={setup.sunEnergy}
+        castShadow
+        shadow-mapSize-width={2048}
+        shadow-mapSize-height={2048}
+        shadow-camera-left={-1.9}
+        shadow-camera-right={1.9}
+        shadow-camera-top={1.9}
+        shadow-camera-bottom={-1.9}
+        shadow-camera-near={0.5}
+        shadow-camera-far={9}
+        shadow-bias={-0.0004}
+        shadow-normalBias={0.008}
+        shadow-radius={3}
+      />
+      <primitive object={lampTarget} />
+      <spotLight
+        position={[LAMP_BULB[0], LAMP_BULB[1] - 0.015, LAMP_BULB[2]]}
+        target={lampTarget}
         color={LAMP_LIGHT_COLOR}
-        intensity={preset.lampIntensity}
-        distance={6}
+        intensity={lampIntensity}
+        angle={LAMP_HALF_ANGLE}
+        penumbra={0.6}
         decay={2}
         castShadow
         shadow-mapSize-width={1024}
         shadow-mapSize-height={1024}
-        shadow-bias={-0.0005}
+        // Starts below the shade, so the shade does not shadow its own light.
+        shadow-camera-near={0.15}
+        shadow-camera-far={4}
+        shadow-bias={-0.0006}
+        shadow-normalBias={0.01}
+        shadow-radius={5}
+      />
+      <pointLight
+        position={LAMP_BULB}
+        color={LAMP_LIGHT_COLOR}
+        intensity={lampIntensity * SHADE_GLOW}
+        decay={2}
       />
     </>
   );

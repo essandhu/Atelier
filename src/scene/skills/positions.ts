@@ -8,9 +8,9 @@
  * the camera.
  */
 export const SKILLS_CATALOG_POSITION: [number, number, number] = [
-  0.45,
+  0.36,
   0.83,
-  -0.15,
+  -0.2,
 ];
 
 export const SKILLS_CATALOG_SIZE: [number, number, number] = [

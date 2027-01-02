@@ -4,13 +4,26 @@ import { Suspense, useEffect, useMemo, useRef, useState } from 'react';
 import dynamic from 'next/dynamic';
 import { Canvas } from '@react-three/fiber';
 import * as THREE from 'three';
+import { AdaptiveResolution } from '@/scene/AdaptiveResolution';
+import {
+  FULL_RESOLUTION,
+  type Resolution,
+} from '@/scene/adaptive-resolution';
 import { Camera } from '@/scene/Camera';
-import { Desk } from '@/scene/Desk';
 import { Lamp } from '@/scene/Lamp';
-import { Window } from '@/scene/Window';
+import { Room } from '@/scene/room/Room';
+import { WindowView } from '@/scene/room/WindowView';
+import { ContactShadow } from '@/scene/lighting/ContactShadow';
+import { COFFEE_CUP_POSITION } from '@/scene/ambient/positions';
+import { GLOBE_POSITION } from '@/scene/globe/positions';
+import { LAMP_BASE_POSITION } from '@/scene/lamp/positions';
+import {
+  SKILLS_CATALOG_POSITION,
+  SKILLS_CATALOG_SIZE,
+} from '@/scene/skills/positions';
+import { STACK_CENTER_X, STACK_Z } from '@/scene/project-books/stack-config';
 import { Globe } from '@/scene/Globe';
 import { SkillsCatalog } from '@/scene/SkillsCatalog';
-import { Bookshelf } from '@/scene/background/Bookshelf';
 import { Pinboard } from '@/scene/background/Pinboard';
 import { WallPiece } from '@/scene/background/WallPiece';
 import { deriveActivityStats } from '@/data/github/transform';
@@ -22,7 +35,6 @@ import { CoffeeCup } from '@/scene/ambient/CoffeeCup';
 import { Plant } from '@/scene/ambient/Plant';
 import { Pen } from '@/scene/ambient/Pen';
 import { ContactCard } from '@/scene/ambient/ContactCard';
-import { RibbonSway } from '@/scene/ambient/RibbonSway';
 import { HeroBook } from '@/scene/hero-book/HeroBook';
 import { useNewEvents } from '@/scene/live-activity/useNewEvents';
 import { Lightmaps } from '@/scene/lighting/Lightmaps';
@@ -180,9 +192,9 @@ const ResolvedSceneContent = ({
   return (
     <Lightmaps state={state}>
       <RealTimeLights state={state} />
-      <Desk />
-      <Window state={state} />
-      <Bookshelf />
+      <Room />
+      <WindowView state={state} />
+      <DeskContactShadows />
       <WallPiece avatarUrl={githubSnapshot?.avatarUrl} />
       {githubSnapshot && activityStats ? (
         <Pinboard
@@ -202,13 +214,38 @@ const ResolvedSceneContent = ({
       <Plant />
       <Pen />
       <ContactCard profile={profile} tabIndex={TAB_ORDER.contactCard} />
-      <RibbonSway />
       <DustMotes state={state} />
       <LampBreathe targetRef={lampBulbRef} state={state} />
       <PageFlutter targetRef={pageMeshRef} />
     </Lightmaps>
   );
 };
+
+// Objects that lift off the desk bring their own (see HeroBook).
+const DeskContactShadows = (): React.ReactElement => (
+  <>
+    <ContactShadow
+      at={[LAMP_BASE_POSITION[0], LAMP_BASE_POSITION[2]]}
+      size={[0.2, 0.2]}
+      radius={0.1}
+    />
+    <ContactShadow
+      at={[GLOBE_POSITION[0], GLOBE_POSITION[2]]}
+      size={[0.1, 0.1]}
+      radius={0.05}
+    />
+    <ContactShadow
+      at={[COFFEE_CUP_POSITION[0], COFFEE_CUP_POSITION[2]]}
+      size={[0.07, 0.07]}
+      radius={0.035}
+    />
+    <ContactShadow
+      at={[SKILLS_CATALOG_POSITION[0], SKILLS_CATALOG_POSITION[2]]}
+      size={[SKILLS_CATALOG_SIZE[0], SKILLS_CATALOG_SIZE[2]]}
+    />
+    <ContactShadow at={[STACK_CENTER_X, STACK_Z]} size={[0.2, 0.16]} />
+  </>
+);
 
 const ResolvedEffects = (): React.ReactElement => {
   const state = useResolvedTimeOfDay();
@@ -239,10 +276,15 @@ export const Scene = (props: SceneProps): React.ReactElement => {
     setEffectsDisabled(q === 'off');
   }, []);
 
+  // `?resolution=full` keeps screenshots sharp on machines that draw slowly.
+  const [resolution, setResolution] = useState<Resolution>(FULL_RESOLUTION);
+  const lowerResolution = (next: Resolution): void => {
+    const q = new URL(window.location.href).searchParams.get('resolution');
+    if (q !== 'full') setResolution(next);
+  };
+
   const webcamOptIn = usePrefsStore((s) => s.webcamOptIn);
-  const deviceOrientationOptIn = usePrefsStore(
-    (s) => s.deviceOrientationOptIn,
-  );
+  const deviceOrientationOptIn = usePrefsStore((s) => s.deviceOrientationOptIn);
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
   const activeStream = useWebcamStreamStore((s) => s.activeStream);
 
@@ -267,16 +309,25 @@ export const Scene = (props: SceneProps): React.ReactElement => {
     ) {
       return;
     }
+    // A fast phase can begin and end between two looks from outside.
+    const phases: string[] = [sceneStore.getState().phase];
+    const stopRecording = sceneStore.subscribe((state, previous) => {
+      if (state.phase !== previous.phase) phases.push(state.phase);
+    });
     (window as unknown as Record<string, unknown>).__atelier = {
       parallaxOffset: () => parallaxStore.getState().offset,
+      // Lets screenshots check the scene from the furthest head positions.
+      setParallaxOffset: parallaxStore.getState().setOffset,
       activeStream: () => webcamStreamStore.getState().activeStream,
       // P10-19: expose scene-store phase so e2e specs can wait on phase
       // transitions without racing the dock spring animation tick.
       scenePhase: () => sceneStore.getState().phase,
+      scenePhases: () => phases,
       activePanel: () => sceneStore.getState().activePanel,
       presentationMode: () => prefsStore.getState().presentationMode,
     };
     return () => {
+      stopRecording();
       delete (window as unknown as Record<string, unknown>).__atelier;
     };
   }, []);
@@ -299,9 +350,14 @@ export const Scene = (props: SceneProps): React.ReactElement => {
   return (
     <>
       <Canvas
-        shadows
-        dpr={[1, 2]}
-        gl={{ antialias: true, alpha: false }}
+        shadows="percentage"
+        dpr={resolution}
+        gl={{
+          antialias: true,
+          alpha: false,
+          // Only seen with `?effects=off`; the composer applies its own.
+          toneMapping: THREE.AgXToneMapping,
+        }}
         onCreated={onCanvasCreated}
         onPointerMissed={onPointerMissed}
         style={{ width: '100%', height: '100dvh', display: 'block' }}
@@ -310,6 +366,7 @@ export const Scene = (props: SceneProps): React.ReactElement => {
         <color attach="background" args={[SURFACE_COLOR]} />
         <Suspense fallback={null}>
           <Camera />
+          <AdaptiveResolution onChange={lowerResolution} />
           <ResolvedSceneContent
             lampBulbRef={lampBulbRef}
             pageMeshRef={pageMeshRef}

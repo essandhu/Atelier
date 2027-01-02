@@ -38,6 +38,15 @@ const readScenePhase = (page: Page): Promise<string> =>
     return w.__atelier?.scenePhase?.() ?? 'no-hook';
   });
 
+/** Every phase so far, because docking can be over before a poll sees it. */
+const readPhases = (page: Page): Promise<string[]> =>
+  page.evaluate(() => {
+    const w = window as unknown as {
+      __atelier?: { scenePhases?: () => string[] };
+    };
+    return w.__atelier?.scenePhases?.() ?? [];
+  });
+
 const DOCK_SETTLE_TIMEOUT = 90_000;
 
 const MAX_TABS = 25;
@@ -150,8 +159,8 @@ test.describe('contact card — full-spring flow', () => {
     await page.keyboard.press('Enter');
 
     await expect
-      .poll(() => readScenePhase(page), { timeout: 15_000 })
-      .toBe('docking');
+      .poll(() => readPhases(page), { timeout: 15_000 })
+      .toContain('docking');
     await expect
       .poll(() => readScenePhase(page), { timeout: DOCK_SETTLE_TIMEOUT })
       .toBe('open');
