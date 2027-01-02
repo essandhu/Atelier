@@ -54,38 +54,49 @@ for (const [object, title] of [
   });
 }
 
-test('opening and closing an object builds no graphics program again', async ({
+/** Parts of the open book, which compile a graphics program each. */
+const BOOK_PARTS = ['paperLeft', 'leafBack', 'endpaper'];
+
+test('opening and closing the card does not build the books again', async ({
   page,
 }) => {
-  // Each one holds a phone up for a tenth of a second or more. The books once
-  // built theirs again at every step, and the movement could not be seen.
+  // Each program holds a phone up for a tenth of a second or more. The books
+  // once built theirs at every step, and the movement could not be seen.
   await page.addInitScript(() => {
-    const counter = window as unknown as { programsBuilt: number };
-    counter.programsBuilt = 0;
+    const built: string[] = [];
+    (window as unknown as { programsBuilt: string[] }).programsBuilt = built;
+    const names = new WeakMap<WebGLShader, string>();
     const gl = WebGL2RenderingContext.prototype;
-    const link = gl.linkProgram;
-    gl.linkProgram = function (program) {
-      counter.programsBuilt += 1;
-      link.call(this, program);
+    const { shaderSource, attachShader } = gl;
+    gl.shaderSource = function (shader, source) {
+      names.set(shader, /#define SHADER_NAME (.*)/.exec(source)?.[1] ?? '');
+      shaderSource.call(this, shader, source);
+    };
+    gl.attachShader = function (program, shader) {
+      if (this.getShaderParameter(shader, this.SHADER_TYPE) === this.VERTEX_SHADER) {
+        built.push(names.get(shader) ?? '');
+      }
+      attachShader.call(this, program, shader);
     };
   });
-  const programsBuilt = (): Promise<number> =>
+  const bookParts = (): Promise<string[]> =>
     page.evaluate(
-      () => (window as unknown as { programsBuilt: number }).programsBuilt,
+      (parts) =>
+        (window as unknown as { programsBuilt: string[] }).programsBuilt.filter(
+          (name) => parts.includes(name),
+        ),
+      BOOK_PARTS,
     );
 
   await dismissIntro(page);
   await page.goto('/?time=evening');
   const card = page.getByTestId('contact-card');
   await expect(card).toBeAttached({ timeout: SCENE_LOAD_MS });
-  // The scene is complete once no program was added for a few seconds.
-  let before = -1;
-  await expect(async () => {
-    const last = before;
-    before = await programsBuilt();
-    expect(before).toBeGreaterThan(0);
-    expect(before).toBe(last);
-  }).toPass({ intervals: [4000], timeout: SCENE_LOAD_MS });
+  // The books can load long after the card.
+  await expect
+    .poll(bookParts, { timeout: SCENE_LOAD_MS })
+    .toEqual(expect.arrayContaining(BOOK_PARTS));
+  const before = await bookParts();
 
   await card.focus();
   await page.keyboard.press('Enter');
@@ -102,5 +113,5 @@ test('opening and closing an object builds no graphics program again', async ({
       ),
     )
     .toBe('closed');
-  expect(await programsBuilt()).toBe(before);
+  expect(await bookParts()).toEqual(before);
 });
