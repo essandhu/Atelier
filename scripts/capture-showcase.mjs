@@ -29,9 +29,17 @@ const MEDIA = path.resolve(
   path.dirname(fileURLToPath(import.meta.url)),
   '../.github/media',
 );
-const STILL_VIEWPORT = { width: 1280, height: 800 };
+const SCREENS = {
+  laptop: { viewport: { width: 1280, height: 800 }, deviceScaleFactor: 2 },
+  phone: {
+    viewport: { width: 390, height: 844 },
+    deviceScaleFactor: 2,
+    isMobile: true,
+    hasTouch: true,
+  },
+  recording: { viewport: { width: 960, height: 600 }, deviceScaleFactor: 1 },
+};
 const STILL_WIDTH = 1920;
-const GIF_VIEWPORT = { width: 960, height: 600 };
 const GIF_WIDTH = 800;
 const FPS = 12;
 const LOAD_MS = 120_000;
@@ -54,15 +62,12 @@ const launch = () =>
         : undefined,
   });
 
-const openDesk = async (browser, { time, isStepped = false }) => {
-  const page = await browser.newPage({
-    viewport: isStepped ? GIF_VIEWPORT : STILL_VIEWPORT,
-    deviceScaleFactor: isStepped ? 1 : 2,
-  });
+const openDesk = async (browser, { time, screen }) => {
+  const page = await browser.newPage(SCREENS[screen]);
   await page.addInitScript(() => {
     localStorage.setItem('atelier:prefs:hasSeenIntro', 'true');
   });
-  if (isStepped) await page.clock.install();
+  if (screen === 'recording') await page.clock.install();
   await page.goto(`${BASE}/?time=${time}&resolution=full`, {
     waitUntil: 'domcontentloaded',
   });
@@ -78,17 +83,19 @@ const openDesk = async (browser, { time, isStepped = false }) => {
 const saveStill = async (page, name) => {
   const png = await page.screenshot({ timeout: LOAD_MS });
   await sharp(png)
-    .resize({ width: STILL_WIDTH })
+    .resize({ width: STILL_WIDTH, withoutEnlargement: true })
     .jpeg({ quality: 84, mozjpeg: true })
     .toFile(path.join(MEDIA, `${name}.jpg`));
 };
 
-const still = (name, time, prepare) => async (browser) => {
-  const page = await openDesk(browser, { time });
-  await prepare?.(page);
-  await saveStill(page, name);
-  await page.close();
-};
+const still =
+  (name, time, prepare, screen = 'laptop') =>
+  async (browser) => {
+    const page = await openDesk(browser, { time, screen });
+    await prepare?.(page);
+    await saveStill(page, name);
+    await page.close();
+  };
 
 /** Opens an object with the keyboard and waits until its page can be read. */
 const openObject = (hotspot, panel) => async (page) => {
@@ -180,7 +187,10 @@ const createRecorder = async (page, dir) => {
 const REST = [480, 555];
 
 const recordDemo = async (browser) => {
-  const page = await openDesk(browser, { time: 'evening', isStepped: true });
+  const page = await openDesk(browser, {
+    time: 'evening',
+    screen: 'recording',
+  });
   const { hold, glide, click, scroll } = await createRecorder(page, FRAMES);
 
   await hold(0.5);
@@ -231,6 +241,22 @@ const SHOTS = {
     'open-book',
     'evening',
     openObject('hero-book', 'project-panel-atelier'),
+  ),
+  phone: still('phone', 'evening', undefined, 'phone'),
+  names: still(
+    'phone-names',
+    'evening',
+    async (page) => {
+      await page.getByTestId('names-toggle').tap();
+      await page.waitForTimeout(3000);
+    },
+    'phone',
+  ),
+  page: still(
+    'phone-page',
+    'evening',
+    openObject('hero-book', 'project-panel-atelier'),
+    'phone',
   ),
   demo: recordDemo,
 };

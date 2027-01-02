@@ -35,6 +35,16 @@ The room follows the visitor's clock. Add `?time=morning`, `day`, `evening` or `
   </tr>
 </table>
 
+On a phone the camera looks down from higher up, so the whole desk fits an upright screen, and an opened object fills it with a flat page that is easy to scroll.
+
+<table>
+  <tr>
+    <td width="33%"><img src=".github/media/phone.jpg" alt="The study on a phone: the pictures and pinboard above, the desk with the open book, globe, cup, card catalogue and stacked books below"><p align="center"><sub>The desk</sub></p></td>
+    <td width="33%"><img src=".github/media/phone-names.jpg" alt="The same view with a name label on every object that can be opened"><p align="center"><sub>With names shown</sub></p></td>
+    <td width="33%"><img src=".github/media/phone-page.jpg" alt="The description of Atelier as a full-screen page of text on a phone"><p align="center"><sub>An open project</sub></p></td>
+  </tr>
+</table>
+
 ## Ways to get around
 
 | With | How |
