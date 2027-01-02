@@ -70,6 +70,22 @@ describe('createPointerHandlers', () => {
     handlers.onClick(makeEvent() as never);
     expect(sceneStore.getState().activePanel).toEqual({ kind: 'skills' });
   });
+
+  it('opens a link in a new tab, and only while no panel is open', () => {
+    const open = vi.spyOn(window, 'open').mockReturnValue(null);
+    const href = 'https://github.com/essandhu';
+    const handlers = createPointerHandlers({ kind: 'link', id: 'github', href });
+    handlers.onPointerOver(makeEvent());
+    expect(sceneStore.getState().hoveredObject).toBe('github');
+    handlers.onClick(makeEvent());
+    expect(open).toHaveBeenCalledWith(href, '_blank', 'noopener,noreferrer');
+    expect(sceneStore.getState().phase).toBe('closed');
+
+    sceneStore.getState().open({ kind: 'skills' });
+    handlers.onClick(makeEvent());
+    expect(open).toHaveBeenCalledTimes(1);
+    open.mockRestore();
+  });
 });
 
 describe('usePointerMissed', () => {

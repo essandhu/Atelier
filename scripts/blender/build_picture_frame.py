@@ -4,14 +4,14 @@ Usage (Blender as a Python module, `pip install bpy`), from the repo root:
   python scripts/blender/build_picture_frame.py public/scene/props
   MODEL_DIR=public/scene/props node scripts/asset-pipeline/compress-geometry.mjs
 
-The site puts the avatar on `avatarSurface`. The origin is the middle of the
+The site hangs two, and puts a profile picture on `avatarSurface`. The origin is the middle of the
 frame's back, so it hangs on the wall at the origin.
 """
 import math, os, sys
 from kit import *
 
 OUT = sys.argv[-1]
-SIZE, EDGE, PICTURE = .4, .02, .28
+SIZE, EDGE, PICTURE = .36, .018, .26
 start()
 black = material('frame', '#1c1512', .55); mount = material('mount', '#eee5d3', .95); bevel = material('bevel', '#fbf6ea', .9); brass = material('brass', '#b58a46', .3, 1)
 root = empty('pictureFrame')

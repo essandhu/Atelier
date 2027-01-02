@@ -98,7 +98,7 @@ export const HeroBook = ({
     return registerMarked(project.id, {
       name: project.title,
       kind: 'Project',
-      panel: { kind: 'project', id: project.id },
+      target: { kind: 'project', id: project.id },
       object: liftRef.current,
       ring: { size: [bookWidth, 0.022, bookDepth], centre: [0, 0.005, 0] },
     });

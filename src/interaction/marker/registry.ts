@@ -1,5 +1,5 @@
 import type * as THREE from 'three';
-import type { ActivePanel } from '@/store/scene-store';
+import type { Target } from '@/interaction/choose';
 
 /** A box in an object's own axes, in metres. */
 export interface MarkedBox {
@@ -14,7 +14,7 @@ export interface MarkedObject {
   /** What kind of thing it is, in a word or two. */
   kind: string;
   /** What opens when it is chosen. */
-  panel: ActivePanel;
+  target: Target;
   /** Group that moves with the object. */
   object: THREE.Object3D;
   /** What the ring goes around: the part of the object that can be seen. */

@@ -2,7 +2,7 @@ export interface Credential {
   id: string;
   title: string;
   issuer: string;
-  /** Shown as written, such as a range of dates, a year or "In progress". */
+  /** Shown as written, such as a range of dates or a year. */
   when: string;
 }
 
@@ -27,11 +27,5 @@ export const certifications: Credential[] = [
     title: 'Cloud Developer',
     issuer: 'Google Cloud Skills',
     when: '2024',
-  },
-  {
-    id: 'aws-developer-associate',
-    title: 'AWS Certified Developer – Associate',
-    issuer: 'Amazon Web Services',
-    when: 'In progress',
   },
 ];

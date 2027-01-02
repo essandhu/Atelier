@@ -526,17 +526,18 @@ if mode == 'build':
 # Their places repeat `src/scene/background/positions.ts` and `ambient/positions.ts`;
 # a test keeps the two alike.
 SHADING = {
-    'pinboard': (.21, .815, -2.378),
-    'pictureFrame': (.21, 1.375, -2.4),
-    'plant': (L['plantStand']['position'][0], L['plantStand']['height'], L['plantStand']['position'][2]),
+    'pinboard': [(.21, .815, -2.378)],
+    'pictureFrame': [(0, 1.385, -2.4), (.42, 1.385, -2.4)],
+    'plant': [(L['plantStand']['position'][0], L['plantStand']['height'], L['plantStand']['position'][2])],
 }
-for name, place in SHADING.items():
-    before = set(bpy.data.objects)
+for name, places in SHADING.items():
     plain = os.path.join(tempfile.mkdtemp(), f'{name}.glb')
     subprocess.run(['node', 'scripts/asset-pipeline/decompress-geometry.mjs', f'public/scene/props/{name}.glb', plain], cwd=ROOT, check=True)
-    bpy.ops.import_scene.gltf(filepath=plain)
-    for o in set(bpy.data.objects) - before:
-        if not o.parent: o.location = P(*place)
+    for place in places:
+        before = set(bpy.data.objects)
+        bpy.ops.import_scene.gltf(filepath=plain)
+        for o in set(bpy.data.objects) - before:
+            if not o.parent: o.location = P(*place)
 
 # --- light --------------------------------------------------------------------
 K = L['light'][state]

@@ -3,6 +3,7 @@
 import { useEffect, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
+import { choose } from '@/interaction/choose';
 import { listMarked } from '@/interaction/marker/registry';
 import { projectBox } from '@/interaction/marker/project-box';
 import {
@@ -15,12 +16,19 @@ import { headStore } from '@/store/head-store';
 import { prefsStore } from '@/store/prefs-store';
 import { sceneStore } from '@/store/scene-store';
 
+/**
+ * What the head can choose. Links to other sites are left out: browsers only
+ * open a new tab for a click, a tap or a key.
+ */
+const panelObjects = () =>
+  listMarked().filter(([, { target }]) => target.kind !== 'link');
+
 const deskSpots = (
   camera: THREE.Camera,
   width: number,
   height: number,
 ): Spot[] =>
-  listMarked().map(([id, { object, ring }]) => {
+  panelObjects().map(([id, { object, ring }]) => {
     const box = projectBox(object, ring, camera, width, height);
     const xs = box.map((p) => p[0]);
     const ys = box.map((p) => p[1]);
@@ -86,7 +94,7 @@ export const HandsFree = ({
 
   useFrame(({ camera, size, clock }, delta) => {
     const { pointer, setProgress } = headStore.getState();
-    const { setHeadObject, headObject, open, close } = sceneStore.getState();
+    const { setHeadObject, headObject, close } = sceneStore.getState();
     const target = findTarget();
     const place = placeFor(target, () =>
       deskSpots(camera, size.width, size.height),
@@ -120,7 +128,7 @@ export const HandsFree = ({
     if (!now.isConfirmed) return;
     if (place.kind === 'desk') {
       const chosen = listMarked().find(([id]) => id === now.chosen);
-      if (chosen) open(chosen[1].panel);
+      if (chosen) choose(chosen[1].target);
     } else if (now.chosen === 'close') {
       close();
     } else {

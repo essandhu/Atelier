@@ -10,7 +10,7 @@ test.describe('background (Phase 7)', () => {
     await dismissIntro(page);
   });
 
-  test('bookshelf + wall piece anchors render after scene load', async ({
+  test('bookshelf and wall pictures render after scene load', async ({
     page,
   }) => {
     await page.goto('/?time=evening');
@@ -19,7 +19,36 @@ test.describe('background (Phase 7)', () => {
     ).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await expect(page.getByTestId('bookshelf-anchor')).toBeAttached();
-    await expect(page.getByTestId('wall-piece-anchor')).toBeAttached();
+    await expect(page.getByTestId('wall-picture-github')).toBeAttached({
+      timeout: SCENE_LOAD_MS,
+    });
+  });
+
+  test('each picture is a link to the profile it comes from', async ({
+    page,
+    context,
+  }) => {
+    await page.goto('/?time=evening');
+    for (const [id, name, href] of [
+      ['linkedin', 'LinkedIn', 'https://linkedin.com/in/erick-sandhu'],
+      ['github', 'GitHub', 'https://github.com/essandhu'],
+    ] as const) {
+      const link = page.getByTestId(`wall-picture-${id}`);
+      await expect(link).toBeAttached({ timeout: SCENE_LOAD_MS });
+      await expect(link).toHaveAttribute('href', href);
+      await expect(link).toHaveAccessibleName(
+        `Erick Sandhu on ${name}, opens in a new tab`,
+      );
+    }
+
+    // Both sites are answered here, so the test does not depend on them.
+    await context.route(/linkedin\.com|github\.com/, (route) =>
+      route.fulfill({ contentType: 'text/html', body: 'A profile' }),
+    );
+    await page.getByTestId('wall-picture-github').focus();
+    const opened = context.waitForEvent('page');
+    await page.keyboard.press('Enter');
+    expect((await opened).url()).toBe('https://github.com/essandhu');
   });
 
   test('background anchors are not in the focus path', async ({ page }) => {
@@ -47,7 +76,6 @@ test.describe('background (Phase 7)', () => {
           ) ?? null,
       );
       expect(focusedTestId).not.toBe('bookshelf-anchor');
-      expect(focusedTestId).not.toBe('wall-piece-anchor');
     }
   });
 
@@ -66,7 +94,9 @@ test.describe('background (Phase 7)', () => {
       await expect(resolved).toBeAttached({ timeout: SCENE_LOAD_MS });
 
       await expect(page.getByTestId('bookshelf-anchor')).toBeAttached();
-      await expect(page.getByTestId('wall-piece-anchor')).toBeAttached();
+      await expect(page.getByTestId('wall-picture-github')).toBeAttached({
+      timeout: SCENE_LOAD_MS,
+    });
     }
   });
 });

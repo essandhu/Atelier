@@ -1,3 +1,4 @@
+import { artisanProject } from '@/content/projects/artisan';
 import { atelierProject } from '@/content/projects/atelier';
 import { clarityProject } from '@/content/projects/clarity';
 import { ledgerServiceProject } from '@/content/projects/ledger-service';
@@ -12,10 +13,11 @@ import type { Project } from '@/content/projects/schemas';
 // TAB_ORDER.projectBookMax).
 const projects: Project[] = [
   atelierProject,
-  clarityProject,
-  twitchChatLabProject,
   notchProject,
+  twitchChatLabProject,
+  clarityProject,
   sentinelProject,
+  artisanProject,
   synapseOmsProject,
   ledgerServiceProject,
 ];

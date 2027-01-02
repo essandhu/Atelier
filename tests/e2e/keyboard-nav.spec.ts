@@ -136,7 +136,7 @@ test('After dismissing intro, Tab walks skip → hero book → project books in 
   expect(stackCount).toBe(expectedBookIds.length + 1);
 });
 
-test('Tab continues hero → project books → contact-card → skills-catalog → globe → pinboard hotspot', async ({
+test('Tab continues hero → project books → contact-card → skills-catalog → globe → pinboard → wall pictures', async ({
   page,
 }) => {
   await dismissIntro(page);
@@ -184,6 +184,10 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
   expect(await focusedTestId(page)).toBe('globe-hotspot');
   await page.keyboard.press('Tab');
   expect(await focusedTestId(page)).toBe('pinboard-hotspot');
+  for (const id of ['linkedin', 'github']) {
+    await page.keyboard.press('Tab');
+    expect(await focusedTestId(page)).toBe(`wall-picture-${id}`);
+  }
 });
 
 test('Focus restoration — hero-book panel Escape returns focus to the hero hotspot', async ({

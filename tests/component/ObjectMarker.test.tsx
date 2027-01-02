@@ -18,7 +18,7 @@ const mark = (id: string, name: string): (() => void) =>
   registerMarked(id, {
     name,
     kind: 'Project',
-    panel: { kind: 'project', id },
+    target: { kind: 'project', id },
     object: new THREE.Group(),
     ring: { size: [1, 1, 1], centre: [0, 0, 0] },
   });

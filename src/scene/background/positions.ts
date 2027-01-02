@@ -14,14 +14,18 @@ export const BACKGROUND_Z_CEILING = -1.6;
 export const BOOKSHELF_POSITION = BOOKSHELF.position;
 export const BOOKSHELF_SIZE = BOOKSHELF.size;
 
-// Phase 10 brief §5.6 — square avatar frame on the centre back wall. The
-// texture is authored from `public/scene/avatar.jpg` (P10-03 fetch script)
-// with a runtime failover to the GitHub redirect URL.
-export const WALL_PIECE_POSITION: [number, number, number] = [0.21, 1.375, -2.4];
-export const WALL_PIECE_SIZE: [number, number] = [0.4, 0.4];
+// Two framed profile pictures side by side above the pinboard, each a link.
+// The brief (§5.6) had one frame of 0.4 m; two of 0.36 m keep to the width of
+// the board and to the top edge of a phone's view. The origin is the middle of
+// a frame's back.
+export const WALL_PICTURE_POSITIONS = {
+  linkedin: [0, 1.385, -2.4],
+  github: [0.42, 1.385, -2.4],
+} as const satisfies Record<string, readonly [number, number, number]>;
+export const WALL_PICTURE_SIZE: [number, number, number] = [0.36, 0.36, 0.0255];
 
 // Phase 10 §5.11 — corkboard pinboard hosting four live-activity cards.
-// Sits below the avatar frame on the centre back wall, and is large enough for
+// Sits below the framed pictures on the centre back wall, and is large enough for
 // its cards to be read from the desk. The origin is the middle of the cork.
 export const PINBOARD_POSITION: [number, number, number] = [
   0.21, 0.815, -2.378,

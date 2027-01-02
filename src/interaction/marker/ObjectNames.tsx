@@ -2,7 +2,8 @@
 
 import { useRef, useSyncExternalStore } from 'react';
 import { useFrame } from '@react-three/fiber';
-import { sceneStore, useSceneStore } from '@/store/scene-store';
+import { choose } from '@/interaction/choose';
+import { useSceneStore } from '@/store/scene-store';
 import { listMarked, onMarkedChange } from '@/interaction/marker/registry';
 import { placeTags } from '@/interaction/marker/name-layout';
 import { projectBox } from '@/interaction/marker/project-box';
@@ -34,14 +35,14 @@ export const ObjectNames = ({
           <line key={id} />
         ))}
       </svg>
-      {objects.map(([id, { name, panel }]) => (
+      {objects.map(([id, { name, target }]) => (
         <button
           key={id}
           type="button"
           tabIndex={-1}
           className="object-name"
           data-object={id}
-          onClick={() => sceneStore.getState().open(panel)}
+          onClick={() => choose(target)}
         >
           {name}
         </button>

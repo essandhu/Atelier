@@ -7,7 +7,7 @@
  *
  * Reading order:
  *   skip → intro → webcam → hero book → project books → contact card →
- *   skills catalog → globe → pinboard → (eventsFeed reserved) → corner controls
+ *   skills catalog → globe → pinboard → wall pictures → (eventsFeed reserved) → corner controls
  *
  * Any change here is a user-visible behaviour change — update
  * docs/keyboard-nav.md alongside.
@@ -43,6 +43,8 @@ export const TAB_ORDER = {
   // hotspot between the desk surfaces and the reserved eventsFeed slot.
   // Enter / Space opens the EventsFeedPanel in 2D.
   pinboard: 170,
+  // The framed pictures above the board, left to right. Each is a link.
+  wallPictureStart: 180,
   // Events feed hotspot — historically owned by the LiveActivityBook right
   // page (retired in P10-09) and now reached via the pinboard. Slot kept
   // reserved so any back-compat path has a stable landing.

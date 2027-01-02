@@ -7,7 +7,7 @@ import { buildPinboardCards } from '@/scene/background/pinboard-cards';
 import {
   PINBOARD_CARD_OFFSET,
   PINBOARD_POSITION,
-  WALL_PIECE_POSITION,
+  WALL_PICTURE_POSITIONS,
 } from '@/scene/background/positions';
 import { weeksOf } from '@/scene/background/printed-cards';
 import { DRAWERS, drawerNames } from '@/scene/skills/drawer-labels';
@@ -60,15 +60,18 @@ describe('props', () => {
     }
   });
 
-  it('shades the wall where the board and the picture hang', () => {
+  it('shades the wall where the board and the pictures hang', () => {
     const script = readFileSync(join(root, 'scripts/blender/room.py'), 'utf8');
-    const placeOf = (name: string): number[] =>
-      new RegExp(`'${name}': \\(([^)]+)\\)`)
-        .exec(script)![1]!
-        .split(',')
-        .map(Number);
-    expect(placeOf('pinboard')).toEqual(PINBOARD_POSITION);
-    expect(placeOf('pictureFrame')).toEqual(WALL_PIECE_POSITION);
+    const placesOf = (name: string): number[][] =>
+      [
+        ...new RegExp(`'${name}': \\[(.+)\\],`)
+          .exec(script)![1]!
+          .matchAll(/\(([^)]+)\)/g),
+      ].map((place) => place[1]!.split(',').map(Number));
+    expect(placesOf('pinboard')).toEqual([PINBOARD_POSITION]);
+    expect(placesOf('pictureFrame')).toEqual(
+      Object.values(WALL_PICTURE_POSITIONS),
+    );
   });
 });
 

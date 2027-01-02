@@ -9,7 +9,7 @@ export const skills: Skill[] = [
     label: 'TypeScript and JavaScript',
     category: 'frontend',
     contextNote: 'Main language across products, libraries and tools.',
-    relatedProjectIds: ['atelier', 'clarity', 'twitch-chat-lab', 'sentinel'],
+    relatedProjectIds: ['atelier', 'twitch-chat-lab', 'clarity', 'sentinel'],
   },
   {
     id: 'react',
@@ -22,7 +22,7 @@ export const skills: Skill[] = [
     id: 'nextjs',
     label: 'Next.js',
     category: 'frontend',
-    relatedProjectIds: ['atelier', 'clarity'],
+    relatedProjectIds: ['atelier', 'clarity', 'artisan'],
   },
   {
     id: 'design-systems',
@@ -119,7 +119,7 @@ export const skills: Skill[] = [
     label: 'LLM integration',
     category: 'backend',
     contextNote: 'Streaming answers that cite their sources, with local or hosted models.',
-    relatedProjectIds: ['clarity'],
+    relatedProjectIds: ['clarity', 'artisan'],
   },
   // Tooling
   {
@@ -145,7 +145,7 @@ export const skills: Skill[] = [
     id: 'docker',
     label: 'Docker and Kubernetes',
     category: 'tooling',
-    relatedProjectIds: ['synapse-oms', 'ledger-service'],
+    relatedProjectIds: ['artisan', 'synapse-oms', 'ledger-service'],
   },
   {
     id: 'github-actions',
