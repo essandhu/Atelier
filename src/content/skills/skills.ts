@@ -6,7 +6,7 @@ export const skills: Skill[] = [
   // Frontend
   {
     id: 'typescript',
-    label: 'TypeScript',
+    label: 'TypeScript and JavaScript',
     category: 'frontend',
     contextNote: 'Main language across products, libraries and tools.',
     relatedProjectIds: ['atelier', 'clarity', 'twitch-chat-lab', 'sentinel'],
@@ -52,7 +52,7 @@ export const skills: Skill[] = [
   },
   {
     id: 'zustand',
-    label: 'Zustand',
+    label: 'Redux and Zustand',
     category: 'frontend',
     relatedProjectIds: ['atelier', 'twitch-chat-lab', 'synapse-oms'],
   },
@@ -90,6 +90,12 @@ export const skills: Skill[] = [
     relatedProjectIds: ['ledger-service'],
   },
   {
+    id: 'php',
+    label: 'PHP',
+    category: 'backend',
+    relatedProjectIds: [],
+  },
+  {
     id: 'rest-graphql',
     label: 'REST and GraphQL APIs',
     category: 'backend',
@@ -97,7 +103,7 @@ export const skills: Skill[] = [
   },
   {
     id: 'postgres',
-    label: 'PostgreSQL',
+    label: 'SQL and PostgreSQL',
     category: 'backend',
     relatedProjectIds: ['notch', 'synapse-oms', 'ledger-service'],
   },
@@ -124,7 +130,7 @@ export const skills: Skill[] = [
   },
   {
     id: 'vitest',
-    label: 'Vitest',
+    label: 'Vitest and Jest',
     category: 'tooling',
     relatedProjectIds: ['atelier', 'clarity', 'twitch-chat-lab'],
   },
@@ -137,15 +143,28 @@ export const skills: Skill[] = [
   },
   {
     id: 'docker',
-    label: 'Docker',
+    label: 'Docker and Kubernetes',
     category: 'tooling',
     relatedProjectIds: ['synapse-oms', 'ledger-service'],
   },
   {
     id: 'github-actions',
-    label: 'GitHub Actions',
+    label: 'GitHub Actions and GitLab CI/CD',
     category: 'tooling',
     relatedProjectIds: ['atelier', 'sentinel', 'ledger-service'],
+  },
+  {
+    id: 'cloud',
+    label: 'AWS and Google Cloud',
+    category: 'tooling',
+    relatedProjectIds: ['ledger-service', 'notch'],
+  },
+  {
+    id: 'splunk',
+    label: 'Splunk',
+    category: 'tooling',
+    contextNote: 'Finding and fixing problems in production.',
+    relatedProjectIds: [],
   },
   {
     id: 'git',

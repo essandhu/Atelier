@@ -10,6 +10,11 @@ import {
   GithubFetchError,
   loadFixtureSnapshot,
 } from '@/data/github/client';
+import {
+  certifications,
+  education,
+  type Credential,
+} from '@/content/education';
 import type { Project } from '@/content/projects/schemas';
 import { groupSkills } from '@/content/skills/grouping';
 import { env } from '@/lib/env';
@@ -83,6 +88,26 @@ const renderProjectItem = (project: Project): React.ReactElement => {
   );
 };
 
+const renderCredentials = (
+  heading: string,
+  credentials: Credential[],
+): React.ReactElement => (
+  <div>
+    <h3 className="text-sm uppercase tracking-widest opacity-70 mb-2">
+      {heading}
+    </h3>
+    <ul className="space-y-2">
+      {credentials.map(({ id, title, issuer, when }) => (
+        <li key={id} className="flex flex-wrap items-baseline gap-x-3">
+          <span className="font-semibold">{title}</span>
+          <span className="opacity-70">{issuer}</span>
+          <span className="ml-auto text-sm opacity-70 font-mono">{when}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 const FallbackPage = async (): Promise<React.ReactElement> => {
   const profile = loadProfile();
   const projects = loadProjects();
@@ -107,6 +132,7 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
         <a href="#projects" className="hover:opacity-100">Projects</a>
         <a href="#skills" className="hover:opacity-100">Skills</a>
         <a href="#experience" className="hover:opacity-100">Experience</a>
+        <a href="#education" className="hover:opacity-100">Education</a>
         <a href="#activity" className="hover:opacity-100">Activity</a>
       </nav>
 
@@ -248,6 +274,19 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section id="education" className="mb-20">
+        <h2
+          className="text-xs uppercase tracking-[0.28em] mb-6"
+          style={{ color: 'var(--accent)' }}
+        >
+          Education
+        </h2>
+        <div className="space-y-8">
+          {renderCredentials('Degree', education)}
+          {renderCredentials('Certifications', certifications)}
+        </div>
       </section>
 
       <section id="activity" className="mb-20">

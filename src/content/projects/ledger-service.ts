@@ -16,11 +16,12 @@ export const ledgerServiceProject: Project = {
     'PostgreSQL',
     'Keycloak',
     'OpenAPI',
+    'AWS Lambda',
     'Docker',
     'GitHub Actions',
   ],
   outcome:
-    'Seventeen numbered guarantees, each named in the tests that prove it, including balanced entries, no lost updates and no overdrafts under concurrent load.',
+    'Seventeen numbered guarantees, each named in the tests that prove it, including balanced entries, no lost updates and no overdrafts under concurrent load. It has been deployed on AWS Lambda behind Amazon API Gateway.',
   screenshots: [],
   links: [
     {
