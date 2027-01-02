@@ -18,10 +18,7 @@ import { SCENE_LOAD_MS } from '../fixtures/scene-load';
  * locally.
  */
 
-const BLOCKING_IMPACTS: Array<'serious' | 'critical'> = [
-  'serious',
-  'critical',
-];
+const BLOCKING_IMPACTS: Array<'serious' | 'critical'> = ['serious', 'critical'];
 
 const runAxe = async (page: Page, label: string): Promise<void> => {
   const results = await new AxeBuilder({ page })
@@ -50,9 +47,9 @@ const runAxe = async (page: Page, label: string): Promise<void> => {
     );
   }
 
-  expect.soft(blocking, `[axe ${label}] serious/critical violations`).toEqual(
-    [],
-  );
+  expect
+    .soft(blocking, `[axe ${label}] serious/critical violations`)
+    .toEqual([]);
   if (blocking.length > 0) {
     // Attach the full payload so the CI log has enough context to act on.
     console.error(
@@ -64,9 +61,9 @@ const runAxe = async (page: Page, label: string): Promise<void> => {
 };
 
 const waitForScene = async (page: Page): Promise<void> => {
-  await expect(
-    page.getByTestId('scene-canvas').locator('canvas'),
-  ).toBeAttached({ timeout: SCENE_LOAD_MS });
+  await expect(page.getByTestId('scene-canvas').locator('canvas')).toBeAttached(
+    { timeout: SCENE_LOAD_MS },
+  );
 };
 
 test.describe('Accessibility — root route', () => {
@@ -83,14 +80,9 @@ test.describe('Accessibility — root route', () => {
 });
 
 test.describe('Accessibility — page on a 3D object', () => {
-  test('open book page is readable, scrolls by keyboard and wheel, and passes axe', async ({
-    page,
-  }) => {
-    test.setTimeout(240_000);
-    await dismissIntro(page);
-    await page.goto('/?time=night');
-    await waitForScene(page);
-    await page.getByTestId('hero-book').focus();
+  /** Opens a book in the scene and waits until its text is at full size. */
+  const openInScene = async (page: Page, hotspot: string) => {
+    await page.getByTestId(hotspot).focus();
     await page.keyboard.press('Enter');
     const surface = page.getByTestId('object-panel-frame');
     await expect(surface).toBeVisible({ timeout: 90_000 });
@@ -108,6 +100,17 @@ test.describe('Accessibility — page on a 3D object', () => {
         { timeout: 60_000 },
       )
       .toBeGreaterThan(0.98);
+    return surface;
+  };
+
+  test('page on the card catalogue is readable, scrolls by keyboard and wheel, and passes axe', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await dismissIntro(page);
+    await page.goto('/?time=night');
+    await waitForScene(page);
+    const surface = await openInScene(page, 'skills-catalog-hotspot');
 
     const scrollTop = (): Promise<number> =>
       surface.evaluate((el) => el.scrollTop);
@@ -119,7 +122,22 @@ test.describe('Accessibility — page on a 3D object', () => {
     await expect(page.getByTestId('scroll-cue')).toBeHidden();
     expect(await scrollTop()).toBeGreaterThan(200);
 
-    await runAxe(page, 'page on the open hero book');
+    await runAxe(page, 'page on the card catalogue');
+  });
+
+  test('both pages of the open hero book are readable and pass axe', async ({
+    page,
+  }) => {
+    test.setTimeout(240_000);
+    await dismissIntro(page);
+    await page.goto('/?time=night');
+    await waitForScene(page);
+    const surface = await openInScene(page, 'hero-book');
+    await expect(surface.getByTestId('demo-video')).toBeInViewport();
+    await expect(
+      surface.getByRole('link', { name: 'Source on GitHub' }),
+    ).toBeInViewport();
+    await runAxe(page, 'picture book on the open hero book');
   });
 });
 
@@ -133,41 +151,25 @@ test.describe('Accessibility — panels', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
-  test('project panel open — zero serious/critical', async ({ page }) => {
-    await dismissIntro(page);
-    await page.goto('/?time=evening');
-    await waitForScene(page);
-    // Atelier is now the desk-centre HeroBook (P10-09); its open-panel a11y
-    // tree is the same `project-panel-atelier` as before because both the
-    // HeroBook and a project book share the ProjectPanel body.
-    await expect(page.getByTestId('hero-book')).toBeAttached({
-      timeout: SCENE_LOAD_MS,
+  for (const id of ['twitch-chat-lab', 'notch']) {
+    test(`every page of the ${id} book — zero serious/critical`, async ({
+      page,
+    }) => {
+      await dismissIntro(page);
+      await page.goto('/?time=evening');
+      await waitForScene(page);
+      const book = page.getByTestId(`project-book-${id}`);
+      await expect(book).toBeAttached({ timeout: SCENE_LOAD_MS });
+      await book.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId(`project-panel-${id}`)).toBeVisible();
+      for (const name of ['See it', 'How it works', 'Details']) {
+        await expect(page.getByRole('group', { name })).toBeVisible();
+        await runAxe(page, `${id} book: ${name}`);
+        await page.keyboard.press('ArrowRight');
+      }
     });
-    await page.getByTestId('hero-book').focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('project-panel-atelier')).toBeVisible();
-    await runAxe(page, 'project panel open');
-  });
-
-  test('every page of a picture book — zero serious/critical', async ({
-    page,
-  }) => {
-    await dismissIntro(page);
-    await page.goto('/?time=evening');
-    await waitForScene(page);
-    const book = page.getByTestId('project-book-twitch-chat-lab');
-    await expect(book).toBeAttached({ timeout: SCENE_LOAD_MS });
-    await book.focus();
-    await page.keyboard.press('Enter');
-    await expect(
-      page.getByTestId('project-panel-twitch-chat-lab'),
-    ).toBeVisible();
-    for (const name of ['See it', 'How it works', 'Details']) {
-      await expect(page.getByRole('group', { name })).toBeVisible();
-      await runAxe(page, `picture book: ${name}`);
-      await page.keyboard.press('ArrowRight');
-    }
-  });
+  }
 
   test('skills-catalog panel open — zero serious/critical', async ({
     page,

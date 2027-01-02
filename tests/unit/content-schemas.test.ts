@@ -1,3 +1,5 @@
+import { existsSync } from 'node:fs';
+import sharp from 'sharp';
 import { describe, expect, it } from 'vitest';
 import { MAX_BOOKS } from '@/scene/project-books/stack-config';
 import {
@@ -25,6 +27,26 @@ describe('content schemas', () => {
     }
   });
 
+  it('has every picture and clip, in the size the page keeps free', async () => {
+    for (const { pictures } of loadProjects()) {
+      if (!pictures) continue;
+      const { demo, how, outcome } = pictures;
+      for (const ending of ['.mp4', '.webm']) {
+        expect(existsSync(`public${demo.video}${ending}`)).toBe(true);
+      }
+      for (const picture of [demo, ...how, ...(outcome ? [outcome] : [])]) {
+        const { width, height } = await sharp(
+          `public${picture.src}`,
+        ).metadata();
+        expect([picture.src, width, height]).toEqual([
+          picture.src,
+          picture.width,
+          picture.height,
+        ]);
+      }
+    }
+  });
+
   it('parses every skill', () => {
     const skills = loadSkills();
     expect(skills.length).toBeGreaterThanOrEqual(1);
@@ -32,9 +54,13 @@ describe('content schemas', () => {
       if (skill.years !== undefined) {
         expect(skill.years).toBeGreaterThanOrEqual(0);
       }
-      expect(['frontend', 'creative3d', 'backend', 'tooling', 'product']).toContain(
-        skill.category,
-      );
+      expect([
+        'frontend',
+        'creative3d',
+        'backend',
+        'tooling',
+        'product',
+      ]).toContain(skill.category);
     }
   });
 

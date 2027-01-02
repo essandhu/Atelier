@@ -69,6 +69,14 @@ export const resolveClipAction = (ctx: ClipContext): ClipAction => {
     return { kind: 'none' };
   }
 
+  // The model arrived after its object was opened, so it missed `docking`.
+  // Somebody may be reading by now: take the open pose at once.
+  const isPastDocking =
+    next === 'docked' || next === 'opening' || next === 'open';
+  if (prev === null && isPastDocking && available.has('open')) {
+    return { kind: 'snap-to-end', clip: 'open' };
+  }
+
   // Active object — route transitions.
   if (prev !== 'docking' && next === 'docking') {
     if (!available.has('open')) return { kind: 'none' };

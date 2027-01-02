@@ -9,7 +9,7 @@ import {
   HERO_BOOK_POSITION,
   HERO_BOOK_ROTATION,
   HERO_BOOK_SIZE,
-  HERO_PAGE,
+  HERO_SPREAD,
   HERO_PAGE_FAN_RAD,
 } from '@/scene/hero-book/positions';
 
@@ -18,7 +18,7 @@ import {
  * tilted towards the viewer.
  */
 describe('hero-book anchors (P10-09)', () => {
-  it('lays the text where the model marks its right page', async () => {
+  it('lays the text just above the pages of the model', async () => {
     const io = new NodeIO()
       .registerExtensions(ALL_EXTENSIONS)
       .registerDependencies({
@@ -29,10 +29,11 @@ describe('hero-book anchors (P10-09)', () => {
       .getRoot()
       .listNodes()
       .find((node) => node.getName() === 'heroBook:page');
-    const at = marker?.getWorldTranslation() ?? [];
-    HERO_PAGE.centre.forEach((value, axis) => {
-      expect(at[axis]).toBeCloseTo(value, 3);
-    });
+    const [x = 0, y = 0] = marker?.getWorldTranslation() ?? [];
+    expect(x).toBeGreaterThan(0);
+    expect(x).toBeLessThan(HERO_SPREAD.width / 2);
+    expect(HERO_SPREAD.aboveOrigin).toBeGreaterThan(y);
+    expect(HERO_SPREAD.aboveOrigin - y).toBeLessThan(0.004);
   });
 
   it('sits at the agreed anchor, front and centre', () => {

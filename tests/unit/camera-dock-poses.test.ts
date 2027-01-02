@@ -6,7 +6,7 @@ import {
 } from '@/interaction/camera-dock/poses';
 import { CONTACT_CARD_SIZE } from '@/scene/ambient/positions';
 import { framingFor } from '@/scene/framing';
-import { HERO_PAGE } from '@/scene/hero-book/positions';
+import { HERO_SPREAD } from '@/scene/hero-book/positions';
 import { SPREAD } from '@/scene/project-books/spine-design';
 import { INDEX_CARD } from '@/scene/skills/positions';
 
@@ -34,8 +34,8 @@ const PAGES: Record<
     up: [0, 0, -1],
   },
   heroBook: {
-    size: [HERO_PAGE.width, 0.27],
-    centre: HERO_PAGE.centre,
+    size: [HERO_SPREAD.width, HERO_SPREAD.height],
+    centre: [0, 0, 0],
     normal: [0, 1, 0],
     up: [0, 0, -1],
   },
@@ -80,9 +80,9 @@ describe('reading poses', () => {
     expect(Math.min(domSize.w, domSize.h)).toBeGreaterThan(0);
   });
 
-  it('holds objects within arm\'s reach in a landscape window', () => {
+  it("holds objects within arm's reach in a landscape window", () => {
     expect(readingPose('projectBook', 1.6).distance).toBeCloseTo(0.42);
-    expect(readingPose('heroBook', 1.6).distance).toBeCloseTo(0.55);
+    expect(readingPose('heroBook', 1.6).distance).toBeCloseTo(0.52);
     expect(readingPose('contactCard', 1.6).distance).toBeCloseTo(0.31);
     expect(readingPose('skillsCatalog', 1.6).distance).toBeCloseTo(0.39);
   });

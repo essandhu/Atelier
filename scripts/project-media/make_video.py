@@ -12,6 +12,9 @@ SRC, SHOTS, OUT = Path(sys.argv[1]), json.load(open(sys.argv[2])), sys.argv[3]
 W, H = SHOTS['size']
 FPS, FADE_S = 30, .5
 times = json.load(open(SRC / 'frames.json'))['times']
+if 'wait' in SHOTS:  # cuts out a stretch in which nothing happens
+    left, back = (times[0] + t for t in SHOTS['wait'])
+    times = [t if t <= left else max(left, t - back + left) for t in times]
 end = SHOTS['seconds']
 
 
@@ -37,7 +40,9 @@ def frame(t):
     x, y, w = camera(t)
     pw, ph = picture.size
     h = w * pw * H / W / ph
-    box = ((x - w / 2) * pw, (y - h / 2) * ph, (x + w / 2) * pw, (y + h / 2) * ph)
+    # Never looks past the edge.
+    x, y = min(1 - w / 2, max(w / 2, x)), min(1 - h / 2, max(h / 2, y))
+    box = (max(0, (x - w / 2) * pw), max(0, (y - h / 2) * ph), min(pw, (x + w / 2) * pw), min(ph, (y + h / 2) * ph))
     return picture.resize((W, H), Image.LANCZOS, box=box)
 
 
