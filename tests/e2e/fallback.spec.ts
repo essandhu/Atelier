@@ -15,13 +15,11 @@ test.describe('no-JS fallback', () => {
   test.use({ javaScriptEnabled: false });
 
   test('GET / contains a noscript meta-refresh to /fallback', async ({
-    page,
+    request,
   }) => {
-    // With JS disabled the meta-refresh fires synchronously, so `page.content()`
-    // races with the navigation. Grab the raw response body from the HTTP
-    // request instead of relying on the live DOM snapshot.
-    const response = await page.goto('/', { waitUntil: 'commit' });
-    const html = (await response?.text()) ?? '';
+    // A page would follow the refresh at once, and the browser then drops the
+    // body of the first response. A plain request keeps it.
+    const html = await (await request.get('/')).text();
     expect(html).toContain('http-equiv="refresh"');
     expect(html).toContain('url=/fallback');
   });
