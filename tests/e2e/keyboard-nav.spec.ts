@@ -330,9 +330,17 @@ for (const { object, testId, tabs, name } of [
     await page.goto('/?time=evening');
     await expect(page.getByTestId(testId)).toBeAttached({ timeout: SCENE_LOAD_MS });
 
-    await resetFocusToBody(page);
-    for (let i = 0; i < tabs; i += 1) await page.keyboard.press('Tab');
-    expect(await focusedTestId(page)).toBe(testId);
+    // While the scene loads, an object can be in the page a moment before it
+    // takes focus. A walk that starts too early passes the whole desk by.
+    await expect(async () => {
+      const walked = ['skip-to-fallback'];
+      await page.getByTestId('skip-to-fallback').focus();
+      for (let i = 1; i < tabs; i += 1) {
+        await page.keyboard.press('Tab');
+        walked.push(String(await focusedTestId(page)));
+      }
+      expect(walked.at(-1), walked.join(' > ')).toBe(testId);
+    }).toPass({ timeout: 2 * SCENE_LOAD_MS });
 
     const marker = page.getByTestId('object-marker');
     await expect(marker).toContainText(name);
