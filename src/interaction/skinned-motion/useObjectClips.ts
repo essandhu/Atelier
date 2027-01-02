@@ -89,6 +89,8 @@ export const useObjectClips = ({
       actionsRef.current = new Map();
       availableRef.current = new Set();
       mixerRef.current = null;
+      // A new mixer starts from the bind pose, whatever phase it is.
+      prevPhaseRef.current = null;
     };
   }, [root, clipMap]);
 
