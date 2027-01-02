@@ -5,12 +5,8 @@ import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { getMarked, type MarkedBox } from '@/interaction/marker/registry';
-import {
-  convexHull,
-  expand,
-  roundedPath,
-  type Point,
-} from '@/interaction/marker/outline';
+import { expand, roundedPath, type Point } from '@/interaction/marker/outline';
+import { projectBox } from '@/interaction/marker/project-box';
 
 const GAP_PX = 7;
 const CORNER_PX = 9;
@@ -41,6 +37,8 @@ export const ObjectMarker = ({
 }): React.ReactElement => {
   const id = useMarkedId();
   const marked = id ? getMarked(id) : undefined;
+  // With every name on show, only the ring is left to say which one it is.
+  const namesShown = useSceneStore((s) => s.namesShown);
   return (
     <div
       aria-hidden="true"
@@ -55,7 +53,11 @@ export const ObjectMarker = ({
             <path ref={elements.halo} className="object-marker-halo" />
             <path ref={elements.ring} className="object-marker-ring" />
           </svg>
-          <div ref={elements.label} className="object-marker-label">
+          <div
+            ref={elements.label}
+            className="object-marker-label"
+            hidden={namesShown}
+          >
             <span className="object-marker-name">{marked.name}</span>
             <span className="object-marker-kind">{marked.kind}</span>
           </div>
@@ -63,35 +65,6 @@ export const ObjectMarker = ({
       ) : null}
     </div>
   );
-};
-
-const corner = new THREE.Vector3();
-
-/** Screen outline of a box that moves with `object`. */
-const projectBox = (
-  object: THREE.Object3D,
-  box: MarkedBox,
-  camera: THREE.Camera,
-  width: number,
-  height: number,
-): Point[] => {
-  const points: Point[] = [];
-  object.updateWorldMatrix(true, false);
-  for (let i = 0; i < 8; i += 1) {
-    corner
-      .set(
-        box.centre[0] + (i & 1 ? 0.5 : -0.5) * box.size[0],
-        box.centre[1] + (i & 2 ? 0.5 : -0.5) * box.size[1],
-        box.centre[2] + (i & 4 ? 0.5 : -0.5) * box.size[2],
-      )
-      .applyMatrix4(object.matrixWorld)
-      .project(camera);
-    points.push([
-      ((corner.x + 1) / 2) * width,
-      ((1 - corner.y) / 2) * height,
-    ]);
-  }
-  return convexHull(points);
 };
 
 /** Lives inside the canvas and keeps the marker on its object as it moves. */

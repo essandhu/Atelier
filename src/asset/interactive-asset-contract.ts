@@ -117,10 +117,11 @@ export const INTERACTIVE_ASSET_CONTRACTS: Readonly<
       'skillsCatalog:housing',
       'skillsCatalog:drawer',
     ],
-    optionalNodes: [],
+    // The index card that stands up out of the drawer to be read.
+    optionalNodes: ['skillsCatalog:card'],
     requiredClips: ['open', 'close'],
     optionalClips: ['hover'],
-    dimensions: { x: 0.18, y: 0.08, z: 0.12, tolerance: 0.01 },
+    dimensions: { x: 0.3, y: 0.17, z: 0.19, tolerance: 0.01 },
     maxBones: 4,
   },
   contactCard: {
@@ -139,13 +140,14 @@ export const INTERACTIVE_ASSET_CONTRACTS: Readonly<
     file: 'globe.glb',
     rootNodeName: 'globe',
     requiredNodes: ['globe', 'globe:sphere', 'globe:stand'],
-    optionalNodes: [],
+    // Tilted; the sphere turns inside it.
+    optionalNodes: ['globe:axis'],
     // Globe has no docking — sphere is drag-to-spin. `idle` is the only
     // authored motion (stand wobble). No required clips.
     requiredClips: [],
     optionalClips: ['idle'],
     // Root bbox covers stand + sphere together.
-    dimensions: { x: 0.16, y: 0.14, z: 0.16, tolerance: 0.02 },
+    dimensions: { x: 0.16, y: 0.22, z: 0.16, tolerance: 0.02 },
     maxBones: 4,
   },
 };

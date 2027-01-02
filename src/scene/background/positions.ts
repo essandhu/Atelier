@@ -17,11 +17,17 @@ export const BOOKSHELF_SIZE = BOOKSHELF.size;
 // Phase 10 brief §5.6 — square avatar frame on the centre back wall. The
 // texture is authored from `public/scene/avatar.jpg` (P10-03 fetch script)
 // with a runtime failover to the GitHub redirect URL.
-export const WALL_PIECE_POSITION: [number, number, number] = [0.16, 1.36, -2.38];
+export const WALL_PIECE_POSITION: [number, number, number] = [0.21, 1.375, -2.4];
 export const WALL_PIECE_SIZE: [number, number] = [0.4, 0.4];
 
 // Phase 10 §5.11 — corkboard pinboard hosting four live-activity cards.
-// Sits below the avatar frame on the centre back wall. 2 cm deep so it
-// reads as a real object under raking window light.
-export const PINBOARD_POSITION: [number, number, number] = [0.16, 0.86, -2.37];
-export const PINBOARD_SIZE: [number, number, number] = [0.8, 0.5, 0.02];
+// Sits below the avatar frame on the centre back wall, and is large enough for
+// its cards to be read from the desk. The origin is the middle of the cork.
+export const PINBOARD_POSITION: [number, number, number] = [
+  0.21, 0.815, -2.378,
+];
+export const PINBOARD_SIZE: [number, number, number] = [1.02, 0.66, 0.022];
+
+// Cards on the board, as `build_pinboard.py` places them.
+export const PINBOARD_CARD_SIZE: [number, number] = [0.44, 0.264];
+export const PINBOARD_CARD_OFFSET: [number, number] = [0.241, 0.151];

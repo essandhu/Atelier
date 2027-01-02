@@ -4,6 +4,10 @@ import { useMemo, useRef } from 'react';
 import { PerspectiveCamera } from '@react-three/drei';
 import { useFrame, useThree } from '@react-three/fiber';
 import * as THREE from 'three';
+import {
+  HOME_CAMERA_POSITION,
+  HOME_CAMERA_TARGET,
+} from '@/interaction/camera-dock/poses';
 import { parallaxStore } from '@/store/parallax-store';
 
 interface CameraProps {
@@ -20,8 +24,8 @@ export interface Framing {
 
 // The reading poses in `camera-dock/poses.ts` are placed for this view.
 const LANDSCAPE: Framing = {
-  position: [0, 1.5, 2.2],
-  lookAt: [0, 0.9, 0],
+  position: HOME_CAMERA_POSITION,
+  lookAt: HOME_CAMERA_TARGET,
   fov: 35,
 };
 // A phone held upright. Stepping back keeps the globe, the lamp and the book

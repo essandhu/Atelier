@@ -14,16 +14,17 @@ import { Lamp } from '@/scene/Lamp';
 import { Room } from '@/scene/room/Room';
 import { WindowView } from '@/scene/room/WindowView';
 import { ContactShadow } from '@/scene/lighting/ContactShadow';
-import { COFFEE_CUP_POSITION } from '@/scene/ambient/positions';
+import {
+  COFFEE_CUP_POSITION,
+  PEN_POSITION,
+  PEN_YAW,
+} from '@/scene/ambient/positions';
+import { DESK_MAT } from '@/scene/room/layout';
 import { GLOBE_POSITION } from '@/scene/globe/positions';
 import { LAMP_BASE_POSITION } from '@/scene/lamp/positions';
-import {
-  SKILLS_CATALOG_POSITION,
-  SKILLS_CATALOG_SIZE,
-} from '@/scene/skills/positions';
 import { STACK_CENTER_X, STACK_Z } from '@/scene/project-books/stack-config';
-import { Globe } from '@/scene/Globe';
-import { SkillsCatalog } from '@/scene/SkillsCatalog';
+import { Globe } from '@/scene/globe/Globe';
+import { SkillsCatalog } from '@/scene/skills/SkillsCatalog';
 import { Pinboard } from '@/scene/background/Pinboard';
 import { WallPiece } from '@/scene/background/WallPiece';
 import { deriveActivityStats } from '@/data/github/transform';
@@ -34,7 +35,7 @@ import { PageFlutter } from '@/scene/ambient/PageFlutter';
 import { CoffeeCup } from '@/scene/ambient/CoffeeCup';
 import { Plant } from '@/scene/ambient/Plant';
 import { Pen } from '@/scene/ambient/Pen';
-import { ContactCard } from '@/scene/ambient/ContactCard';
+import { ContactCard } from '@/scene/contact/ContactCard';
 import { HeroBook } from '@/scene/hero-book/HeroBook';
 import { useNewEvents } from '@/scene/live-activity/useNewEvents';
 import { Lightmaps } from '@/scene/lighting/Lightmaps';
@@ -205,7 +206,6 @@ const ResolvedSceneContent = ({
         <Pinboard
           stats={activityStats}
           contributions={githubSnapshot.contributions}
-          state={state}
         />
       ) : null}
       <Lamp ref={lampBulbRef} />
@@ -236,17 +236,21 @@ const DeskContactShadows = (): React.ReactElement => (
     />
     <ContactShadow
       at={[GLOBE_POSITION[0], GLOBE_POSITION[2]]}
-      size={[0.1, 0.1]}
-      radius={0.05}
+      size={[0.11, 0.11]}
+      radius={0.055}
     />
     <ContactShadow
       at={[COFFEE_CUP_POSITION[0], COFFEE_CUP_POSITION[2]]}
-      size={[0.07, 0.07]}
-      radius={0.035}
+      size={[0.11, 0.11]}
+      radius={0.055}
     />
     <ContactShadow
-      at={[SKILLS_CATALOG_POSITION[0], SKILLS_CATALOG_POSITION[2]]}
-      size={[SKILLS_CATALOG_SIZE[0], SKILLS_CATALOG_SIZE[2]]}
+      at={[PEN_POSITION[0], PEN_POSITION[2]]}
+      y={DESK_MAT.top}
+      size={[0.135, 0.008]}
+      yaw={PEN_YAW}
+      radius={0.004}
+      opacity={0.4}
     />
     <ContactShadow at={[STACK_CENTER_X, STACK_Z]} size={[0.2, 0.16]} />
   </>

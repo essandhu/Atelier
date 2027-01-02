@@ -11,6 +11,8 @@
  * pattern as `src/scene/project-books/stack-config.ts`.
  */
 export const GLOBE_RADIUS = 0.08;
+/** From the desk to the centre of the ball. */
+export const GLOBE_STAND_HEIGHT = 0.12;
 
 // Front-left of desk per P10-14, clear of the lamp + book stack.
 export const GLOBE_POSITION: [number, number, number] = [-0.56, 0.91, 0.2];
@@ -35,3 +37,13 @@ export const markerCartesian = (
   const z = radius * cosLat * Math.cos(lon);
   return [x, y, z];
 };
+
+/**
+ * How far to turn the globe so that a longitude faces the visitor, in radians.
+ * The axis leans sideways, which this leaves out: it only has to look right.
+ */
+export const spinShowing = (
+  lonDeg: number,
+  [x, , z]: readonly [number, number, number],
+  [eyeX, , eyeZ]: readonly [number, number, number],
+): number => Math.atan2(eyeX - x, eyeZ - z) - (lonDeg * Math.PI) / 180;

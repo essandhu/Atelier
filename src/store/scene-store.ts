@@ -49,6 +49,8 @@ export interface SceneState {
   /** Object reached with the keyboard. It outranks the one under the pointer. */
   focusedObject: string | null;
   openedAt: number | null;
+  /** True while every object shows its name at once. */
+  namesShown: boolean;
   open: (panel: ActivePanel) => void;
   settleDock: () => void;
   startOpening: () => void;
@@ -57,6 +59,7 @@ export interface SceneState {
   markClosed: () => void;
   setHovered: (id: string | null) => void;
   setFocused: (id: string | null) => void;
+  setNamesShown: (shown: boolean) => void;
 }
 
 const now = (): number =>
@@ -68,6 +71,7 @@ export const sceneStore = createStore<SceneState>((set, get) => ({
   hoveredObject: null,
   focusedObject: null,
   openedAt: null,
+  namesShown: false,
 
   // At-most-one invariant: only accept `open()` from the `closed` phase.
   // `panel.opened` fires here (not on `→ open`) because the panel's identity
@@ -125,6 +129,7 @@ export const sceneStore = createStore<SceneState>((set, get) => ({
 
   setHovered: (id) => set({ hoveredObject: id }),
   setFocused: (id) => set({ focusedObject: id }),
+  setNamesShown: (shown) => set({ namesShown: shown }),
 }));
 
 export const useSceneStore = <T>(selector: (s: SceneState) => T): T =>

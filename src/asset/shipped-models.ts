@@ -9,4 +9,7 @@ import type { InteractiveAssetKind } from '@/asset/interactive-asset-contract';
 export const SHIPPED_MODELS: ReadonlySet<InteractiveAssetKind> = new Set([
   'projectBook',
   'heroBook',
+  'skillsCatalog',
+  'contactCard',
+  'globe',
 ]);
