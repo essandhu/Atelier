@@ -39,7 +39,7 @@ export const GlobePanel = ({ onClose }: GlobePanelProps): React.ReactElement => 
   );
 
   return (
-    <PanelFrame
+    <PanelFrame maxWidth="24rem"
       titleId={TITLE_ID}
       ariaLabel="Location details"
       onClose={onClose}

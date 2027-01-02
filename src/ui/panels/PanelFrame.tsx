@@ -11,6 +11,7 @@ import type { ReactNode } from 'react';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { durations, easings } from '@/ui/motion/tokens';
+import { PAPER, paperVars } from '@/ui/panels/paper';
 import { Button } from '@/ui/primitives/button';
 import { useIsNarrowViewport } from '@/lib/use-narrow-viewport';
 import { ObjectPanelFrame } from '@/ui/panels/ObjectPanelFrame';
@@ -21,6 +22,8 @@ export interface PanelFrameProps {
   titleId: string;
   ariaLabel: string;
   onClose: () => void;
+  /** Widest a dialog gets. Ignored on objects, which set their own size. */
+  maxWidth?: string;
 }
 
 const overlayStyle: React.CSSProperties = {
@@ -62,6 +65,7 @@ const DialogPanelFrame = ({
   titleId,
   ariaLabel,
   onClose,
+  maxWidth = '42rem',
 }: PanelFrameProps): React.ReactElement => {
   const phase = useSceneStore((s) => s.phase);
   const isOpen = phase === 'opening' || phase === 'open';
@@ -111,7 +115,10 @@ const DialogPanelFrame = ({
             style={{
               pointerEvents: 'auto',
               width: '100%',
-              maxWidth: narrow ? '100%' : '42rem',
+              maxWidth: narrow ? '100%' : maxWidth,
+              borderRadius: narrow ? 0 : '0.375rem',
+              boxShadow: narrow ? 'none' : '0 12px 48px rgba(0,0,0,0.45)',
+              scrollbarWidth: 'thin',
               maxHeight: narrow ? '100dvh' : '70vh',
               overflowY: 'auto',
               padding: 0,
@@ -142,25 +149,25 @@ const DialogPanelFrame = ({
               }}
               onWheel={stopScrollPropagation}
               style={{
+                ...paperVars,
                 pointerEvents: 'auto',
                 width: '100%',
                 padding: narrow ? '1.25rem' : '2rem',
-                borderRadius: narrow ? 0 : '0.375rem',
-                border: narrow
-                  ? 'none'
-                  : '1px solid rgb(var(--panel-ink-rgb) / 0.18)',
-                backgroundColor: 'rgba(15, 12, 10, 0.92)',
+                backgroundColor: PAPER,
                 color: 'var(--color-ink)',
-                boxShadow: narrow ? 'none' : '0 12px 48px rgba(0,0,0,0.45)',
                 position: 'relative',
                 minHeight: narrow ? '100dvh' : undefined,
               }}
             >
               <div
                 style={{
-                  position: 'absolute',
+                  // Stays in reach however far down the page is.
+                  position: 'sticky',
                   top: '0.75rem',
-                  right: '0.75rem',
+                  height: 0,
+                  zIndex: 1,
+                  display: 'flex',
+                  justifyContent: 'flex-end',
                 }}
               >
                 <Button
@@ -169,6 +176,7 @@ const DialogPanelFrame = ({
                   aria-label="Close panel"
                   data-head-target="close"
                   onClick={onClose}
+                  style={{ backgroundColor: PAPER }}
                 >
                   <XIcon />
                 </Button>

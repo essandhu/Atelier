@@ -14,7 +14,7 @@ import {
 const WIDTH = 880;
 const HEIGHT = 528;
 const STOCK = '#f0e5cf';
-const FADED = '#6b5646';
+const FADED = '#4f3c2f';
 const ROWS = 7;
 // Quiet days are bare paper with an outline, busy ones solid ink.
 const LEVELS = ['#e3d5b9', '#d9b48c', '#bf8356', '#9a5332', '#6d2c19'];
@@ -74,7 +74,7 @@ export const printPinboardCard = (
     ctx.fillText(card.label, middle, card.kind === 'heatmap' ? HEIGHT - 48 : base);
     if (card.subtitle) {
       ctx.fillStyle = FADED;
-      ctx.font = serif(66, 'italic 400');
+      ctx.font = serif(76, 'italic 500');
       ctx.fillText(card.subtitle, middle, HEIGHT - 58);
     }
   });
