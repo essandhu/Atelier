@@ -3,6 +3,7 @@
 // Usage:
 //   pnpm assets:fetch-avatar                # real run, writes the JPEG
 //   pnpm assets:fetch-avatar --dry-run      # logs the target URL + path, writes nothing
+//   node scripts/fetch-github-avatar.mjs --optional   # a failure is only reported
 //   GITHUB_USERNAME=octocat node scripts/fetch-github-avatar.mjs
 //
 // Design notes:
@@ -12,7 +13,8 @@
 // - Uses Node 20's built-in fetch + Node streams for zero extra deps.
 // - Fails fast with exit code 1 on validation / network / non-2xx errors so
 //   a CI `assets:build` run surfaces the regression instead of silently
-//   shipping a stale avatar.
+//   shipping a stale avatar. `pnpm build` passes --optional instead, because
+//   the site loads the picture from GitHub when the file is missing.
 // - Idempotent: overwrites public/scene/avatar.jpg on every run. The wrapped
 //   Response redirect to avatars.githubusercontent.com is followed by fetch.
 //
@@ -59,21 +61,29 @@ export const validateResponse = (response) => {
 const parseArgs = (argv) => {
   let username;
   let dryRun = false;
+  let optional = false;
   for (const raw of argv) {
     if (raw === '--dry-run') {
       dryRun = true;
+    } else if (raw === '--optional') {
+      optional = true;
     } else if (raw.startsWith('--username=')) {
       username = raw.slice('--username='.length);
     }
   }
-  return { username, dryRun };
+  return { username, dryRun, optional };
 };
 
 const resolveUsername = (cliUsername) =>
   cliUsername ?? process.env.GITHUB_USERNAME ?? DEFAULT_USERNAME;
 
 const main = async () => {
-  const { username: cliUsername, dryRun } = parseArgs(process.argv.slice(2));
+  const {
+    username: cliUsername,
+    dryRun,
+    optional,
+  } = parseArgs(process.argv.slice(2));
+  const failureCode = optional ? 0 : 1;
   const username = resolveUsername(cliUsername);
   const url = avatarUrlFor(username);
 
@@ -97,7 +107,7 @@ const main = async () => {
     console.error(
       `fetch-github-avatar: network error fetching ${url}: ${err?.message ?? err}`,
     );
-    process.exitCode = 1;
+    process.exitCode = failureCode;
     return;
   }
 
@@ -105,7 +115,7 @@ const main = async () => {
     validateResponse(response);
   } catch (err) {
     console.error(err.message);
-    process.exitCode = 1;
+    process.exitCode = failureCode;
     return;
   }
 
@@ -113,7 +123,7 @@ const main = async () => {
     console.error(
       `fetch-github-avatar: response for ${url} had no body`,
     );
-    process.exitCode = 1;
+    process.exitCode = failureCode;
     return;
   }
 
