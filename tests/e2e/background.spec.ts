@@ -23,16 +23,14 @@ test.describe('background (Phase 7)', () => {
   });
 
   test('background anchors are not in the focus path', async ({ page }) => {
-    // Each Tab press triggers a full page.evaluate roundtrip; combined with a
-    // 60fps WebGL canvas on the main thread, a 10-step walk can brush the
-    // default 30s budget. 60s keeps ample headroom while staying well inside
-    // the suite's overall run time.
-    test.setTimeout(60_000);
-
     await page.goto('/?time=evening');
     await expect(
       page.getByTestId('scene-canvas').locator('canvas'),
     ).toBeAttached({ timeout: SCENE_LOAD_MS });
+    // Before the objects are there, Tab has nothing to walk through.
+    await expect(page.getByTestId('hero-book')).toBeAttached({
+      timeout: SCENE_LOAD_MS,
+    });
 
     await page.evaluate(() => {
       (document.activeElement as HTMLElement | null)?.blur?.();
