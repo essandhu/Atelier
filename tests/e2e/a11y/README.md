@@ -54,12 +54,10 @@ from `AxeBuilder.analyze()`:
 The `target` CSS selector is enough to find the offending element; the
 `id` maps to the axe rule reference on [dequeuniversity.com/rules/axe](https://dequeuniversity.com/rules/axe/).
 
-## Why not part of the standard `e2e` job?
+## In CI
 
-`a11y-axe` runs in parallel with `e2e` in `.github/workflows/ci.yml` so an
-axe regression surfaces independently of functional-test noise. The two
-suites share the same dev-server fixture pattern and Playwright install
-step, so the wall-clock cost of splitting them is minimal.
+These tests run with the other browser tests, which `.github/workflows/ci.yml`
+shares out over several machines.
 
 ## What axe does NOT catch
 

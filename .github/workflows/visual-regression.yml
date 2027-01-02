@@ -13,8 +13,15 @@ env:
   NODE_VERSION: '20'
   ATELIER_VISUAL_REGRESSION: '1'
 
+concurrency:
+  group: visual-${{ github.ref }}
+  cancel-in-progress: true
+
 jobs:
   visual:
+    # Paused until pull requests get a Vercel preview. Set the repository variable
+    # VERCEL_PREVIEWS to true once they do.
+    if: vars.VERCEL_PREVIEWS == 'true'
     # Playwright supports specific Ubuntu releases; `latest` moves past them.
     runs-on: ubuntu-24.04
     steps:
