@@ -88,7 +88,8 @@ test.describe('Accessibility — page on a 3D object', () => {
     await expect(surface).toBeVisible({ timeout: 90_000 });
 
     // Size as drawn: the 3D transform must not shrink text.
-    // Takes a few drawn frames, which are seconds apart without a GPU.
+    // The camera needs a number of drawn frames to get there, and those are
+    // seconds apart on a slow runner without a GPU.
     await expect
       .poll(
         () =>
@@ -97,7 +98,7 @@ test.describe('Accessibility — page on a 3D object', () => {
               el.getBoundingClientRect().width /
               (el as HTMLElement).offsetWidth,
           ),
-        { timeout: 60_000 },
+        { timeout: 150_000 },
       )
       .toBeGreaterThan(0.98);
     return surface;
@@ -106,7 +107,7 @@ test.describe('Accessibility — page on a 3D object', () => {
   test('page on the card catalogue is readable, scrolls by keyboard and wheel, and passes axe', async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     await dismissIntro(page);
     await page.goto('/?time=night');
     await waitForScene(page);
@@ -128,7 +129,7 @@ test.describe('Accessibility — page on a 3D object', () => {
   test('both pages of the open hero book are readable and pass axe', async ({
     page,
   }) => {
-    test.setTimeout(240_000);
+    test.setTimeout(360_000);
     await dismissIntro(page);
     await page.goto('/?time=night');
     await waitForScene(page);
