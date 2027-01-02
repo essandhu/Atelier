@@ -36,5 +36,7 @@ PR otherwise.
   by `scripts/blender/room.py`. See `scripts/bake-lightmaps.md`.
 - `models/<object>.glb`: one file per interactive object, each built by a
   script in `scripts/blender/`.
+- `textures/<material>/`: small WebP maps made from CC0 scans by
+  `scripts/blender/textures.py`. Sources are listed in `CREDITS.md`.
 
 If a file fails to load, the scene shows simple placeholder shapes instead.

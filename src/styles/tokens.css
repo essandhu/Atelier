@@ -14,6 +14,14 @@
   src: url('/fonts/jetbrains-mono-variable.woff2') format('woff2-variations');
 }
 
+@font-face {
+  font-family: 'EB Garamond Variable';
+  font-style: normal;
+  font-weight: 400 800;
+  font-display: swap;
+  src: url('/fonts/eb-garamond-variable.woff2') format('woff2-variations');
+}
+
 :root {
   --accent: #c77a3b;
   --accent-fg: #0a0806;
@@ -24,6 +32,8 @@
   --color-surface: #0f0c0a;
 
   --font-sans: 'Inter Variable', 'Inter', system-ui, -apple-system, sans-serif;
+  /* Titles stamped on books. */
+  --font-title: 'EB Garamond Variable', Georgia, serif;
   --font-mono: 'JetBrains Mono Variable', 'JetBrains Mono', ui-monospace,
     'Menlo', monospace;
 }
@@ -58,4 +68,89 @@
   min-height: 8px;
   opacity: 1 !important;
   transition: outline-color 150ms ease-out;
+}
+
+/*
+ * Name label and ring around the object in focus (ObjectMarker). The ring is
+ * drawn twice, light over dark, so it stands out from pale paper in daylight
+ * and from the dark room at night.
+ */
+.object-marker,
+.object-marker-in {
+  position: absolute;
+  inset: 0;
+  overflow: hidden;
+  pointer-events: none;
+}
+
+.object-marker {
+  z-index: 5;
+  height: 100dvh;
+}
+
+.object-marker-in {
+  animation: object-marker-in 160ms ease-out;
+}
+
+@keyframes object-marker-in {
+  from {
+    opacity: 0;
+  }
+}
+
+.object-marker-halo,
+.object-marker-ring {
+  fill: none;
+  stroke-linejoin: round;
+}
+
+.object-marker-halo {
+  stroke: rgb(18 11 7 / 0.72);
+  stroke-width: 7px;
+}
+
+.object-marker-ring {
+  stroke: #ffd9a8;
+  stroke-width: 3px;
+}
+
+.object-marker-label {
+  position: absolute;
+  top: 0;
+  left: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 0.6em;
+  padding: 0.3rem 0.8rem 0.4rem;
+  border-radius: 3px;
+  background: #f2ead8;
+  color: #1f1510;
+  white-space: nowrap;
+  box-shadow: 0 2px 10px rgb(0 0 0 / 0.45);
+}
+
+.object-marker-name {
+  font: 600 1.25rem/1.3 var(--font-title);
+}
+
+.object-marker-kind {
+  font: 500 0.75rem/1 var(--font-sans);
+  letter-spacing: 0.04em;
+  color: #5d4838;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .object-marker-in {
+    animation: none;
+  }
+}
+
+@media (forced-colors: active) {
+  .object-marker-ring {
+    stroke: Highlight;
+  }
+
+  .object-marker-label {
+    border: 1px solid CanvasText;
+  }
 }

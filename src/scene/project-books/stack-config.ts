@@ -41,10 +41,14 @@ export const STACK_BOTTOM_Y = DESK_TOP_Y;
  * artist brief §5.3.1 (X spine-length, Y thickness, Z page-width), a Y-yaw
  * rotates each book around the vertical in the stack — spines catch
  * different glances of light without disturbing the stack-up pitch.
+ *
+ * The half turn puts the spines, and the titles on them, towards the visitor:
+ * the model is authored with its spine on the far side, which is where it
+ * belongs once a book is open in front of the camera.
  */
 export const YAW_DEG = 8;
 export const yawForIndex = (i: number): number =>
-  ((i % 2 === 0 ? 1 : -1) * YAW_DEG * Math.PI) / 180;
+  Math.PI + ((i % 2 === 0 ? 1 : -1) * YAW_DEG * Math.PI) / 180;
 
 /**
  * World-space Y for the i-th book in the stack. Book 0 rests on the desk

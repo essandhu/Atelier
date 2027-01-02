@@ -12,6 +12,7 @@ import {
 } from '@/scene/room/layout';
 import { presets } from '@/time-of-day/presets';
 import type { TimeOfDayState } from '@/time-of-day/types';
+import '@/scene/lighting/soft-shadows';
 
 export const LAMP_LIGHT_COLOR = LAMP_COLOR;
 
@@ -101,7 +102,7 @@ export const RealTimeLights = ({
         shadow-camera-far={9}
         shadow-bias={-0.0004}
         shadow-normalBias={0.008}
-        shadow-radius={3}
+        shadow-radius={5}
       />
       <primitive object={lampTarget} />
       <spotLight
@@ -120,7 +121,7 @@ export const RealTimeLights = ({
         shadow-camera-far={4}
         shadow-bias={-0.0006}
         shadow-normalBias={0.01}
-        shadow-radius={5}
+        shadow-radius={7}
       />
       <pointLight
         position={LAMP_BULB}

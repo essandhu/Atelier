@@ -12,6 +12,11 @@ import type { Project } from '@/content/projects/schemas';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { createPointerHandlers } from '@/interaction/pointer';
+import { createFocusHandlers } from '@/interaction/marker/focus-handlers';
+import {
+  registerMarked,
+  type MarkedObject,
+} from '@/interaction/marker/registry';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
 import { POSES } from '@/interaction/camera-dock/poses';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
@@ -19,13 +24,17 @@ import { ProjectPanel } from '@/ui/panels/ProjectPanel';
 import {
   spineDimensions,
   spineMaterialParams,
+  type SpineDimensions,
 } from '@/scene/project-books/spine-design';
 import { getAccent } from '@/ui/controls/accent';
 import { durations } from '@/ui/motion/tokens';
 
-const HOVER_LIFT = 0.003;
+// How far a book slides out of the stack when it is pointed out. The stack
+// turns the spines to the visitor, so that direction is the book's own -Z.
+const HOVER_SLIDE = 0.016;
+const HOVER_RATE = 11;
 const PULL_Z = 0.03;
-const HOVER_GLOW = 0.1;
+const HOVER_GLOW = 0.9;
 // Cover flip pivots on the spine edge at z = -halfD (back edge of the
 // book's page-width axis) and rotates around world X. Flipping by -π
 // lifts the cover up and over, away from the pages (+π would swing it down
@@ -35,7 +44,8 @@ const COVER_FLIP = -Math.PI;
 
 export interface ProjectBookProps {
   project: Project;
-  stackIndex: number;
+  /** How many books lie on top of this one. */
+  booksAbove: number;
   position: [number, number, number];
   // Euler (radians) that reorients the upright-authored geometry into its
   // flat-stacked world frame. Applied to an inner group INSIDE `dockRef` so
@@ -47,8 +57,32 @@ export interface ProjectBookProps {
   tabIndex: number;
 }
 
+const SPINE_DEPTH = 0.012;
+
+// A book under others shows little more than its spine, so the ring goes
+// around that. Its label still clears the top of the stack.
+const markedBoxes = (
+  { width, height, depth }: SpineDimensions,
+  booksAbove: number,
+): Pick<MarkedObject, 'ring' | 'clear'> => {
+  if (booksAbove === 0) {
+    return { ring: { size: [width, height, depth], centre: [0, 0, 0] } };
+  }
+  return {
+    ring: {
+      size: [width, height, SPINE_DEPTH],
+      centre: [0, 0, (SPINE_DEPTH - depth) / 2],
+    },
+    clear: {
+      size: [width, height * (booksAbove + 1), depth],
+      centre: [0, (height * booksAbove) / 2, 0],
+    },
+  };
+};
+
 export const ProjectBook = ({
   project,
+  booksAbove,
   position,
   stackRotation,
   tabIndex,
@@ -88,7 +122,8 @@ export const ProjectBook = ({
   // the single-source-of-truth pattern from Phase 5 Deviation 2.
   const reducedMotion = usePrefsStore((s) => s.reducedMotion);
   const presentation = useDiegeticPresentation();
-  const isHovered = hoveredId === project.id;
+  const focusedId = useSceneStore((s) => s.focusedObject);
+  const isPointedOut = (focusedId ?? hoveredId) === project.id;
   const isActive = activeId === project.id;
 
   // Dock driver on the outermost group — only the active book moves;
@@ -117,6 +152,21 @@ export const ProjectBook = ({
     [project.id],
   );
 
+  const focusHandlers = useMemo(
+    () => createFocusHandlers(project.id),
+    [project.id],
+  );
+
+  useEffect(() => {
+    if (!outerRef.current) return;
+    return registerMarked(project.id, {
+      name: project.title,
+      kind: 'Project',
+      object: outerRef.current,
+      ...markedBoxes(dims, booksAbove),
+    });
+  }, [project.id, project.title, dims, booksAbove]);
+
   // Drive animation direction from phase transitions on the active book.
   useEffect(() => {
     if (isActive) {
@@ -139,9 +189,9 @@ export const ProjectBook = ({
   useFrame((_, delta) => {
     const a = anim.current;
 
-    // Hover lerp (10% of frame; clamp 0..1).
-    const hoverTarget = isHovered ? 1 : 0;
-    a.hover += (hoverTarget - a.hover) * 0.1;
+    // Settles at the same speed on slow and fast screens.
+    const hoverTarget = isPointedOut && phase === 'closed' ? 1 : 0;
+    a.hover = THREE.MathUtils.damp(a.hover, hoverTarget, HOVER_RATE, delta);
 
     // Open animation progress with prefers-reduced-motion shortcut.
     const ms = reducedMotion ? durations.fast : durations.bookOpen;
@@ -162,15 +212,14 @@ export const ProjectBook = ({
     }
 
     // `outerRef` is an inner child of the dock-driven group; its writes
-    // compose additively with the dock translate. Hover lifts along local Y
-    // (book thickness axis) and pull-Z nudges along local Z (away from the
-    // stack) when opening.
+    // compose additively with the dock translate. Pointing a book out slides
+    // it forward from the stack, and pull-Z nudges it along when opening.
     const outer = outerRef.current;
     if (outer) {
       outer.position.set(
         0,
-        HOVER_LIFT * a.hover,
-        PULL_Z * a.open,
+        0,
+        PULL_Z * a.open - (reducedMotion ? 0 : HOVER_SLIDE * a.hover),
       );
     }
 
@@ -255,6 +304,8 @@ export const ProjectBook = ({
           {SHIPPED_MODELS.has('projectBook') ? (
             <ModelBoundary fallback={placeholder}>
               <ProjectBookModel
+                title={project.title}
+                binding={project.spine.material}
                 spine={baseSpineParams}
                 isActive={isActive}
                 spineMaterialRef={spineMatRef}
@@ -302,8 +353,8 @@ export const ProjectBook = ({
           data-dockable="true"
           data-panel-kind="project"
           data-panel-id={project.id}
-          className="scene-focus-ring"
           onKeyDown={onKeyDown}
+          {...focusHandlers}
           style={{ width: 0, height: 0, opacity: 0 }}
         />
       </Html>

@@ -21,8 +21,8 @@ export interface ProjectBookStackProps {
 // Project books are authored flat per artist brief §5.3.1 — X is the
 // spine-length axis, Y is the thin stack-pitch axis, Z is the page-width
 // axis. No compensating rotation is needed at stack time; each book sits
-// in the stack with identity rotation plus a per-book yaw around world Y
-// for visual variety.
+// in the stack with one turn around world Y, which faces its spine to the
+// visitor and sets it slightly askew.
 
 export const ProjectBookStack = ({
   projects,
@@ -48,7 +48,7 @@ export const ProjectBookStack = ({
         <ProjectBook
           key={project.id}
           project={project}
-          stackIndex={i}
+          booksAbove={visible.length - 1 - i}
           position={[STACK_CENTER_X, bookYForIndex(i), STACK_Z]}
           stackRotation={[0, yawForIndex(i), 0]}
           tabIndex={TAB_ORDER.projectBookStart + i}
