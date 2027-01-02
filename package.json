@@ -10,7 +10,7 @@
   "scripts": {
     "preinstall": "npx only-allow pnpm",
     "dev": "node scripts/copy-head-tracking.mjs && next dev",
-    "build": "node scripts/copy-head-tracking.mjs && next build",
+    "build": "node scripts/copy-head-tracking.mjs && node scripts/fetch-github-avatar.mjs --optional && next build",
     "start": "next start",
     "lint": "next lint",
     "format": "prettier --write .",
