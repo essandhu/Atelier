@@ -129,8 +129,14 @@ export const createHandsFree = () => {
     const key = place.kind === 'page' ? `page ${place.id}` : place.kind;
     if (key !== placeKey) begin(key, t);
     if (!pointer) {
-      // Comes back as if the page had just opened.
-      begin(key, t);
+      // On a page, a quick turn of the head can lose the face for a moment, and
+      // carries on. At the desk someone else may sit down, so it starts over.
+      if (place.kind === 'page') {
+        chosen = null;
+        held = 0;
+      } else {
+        begin(key, t);
+      }
       last = null;
       return NOTHING;
     }

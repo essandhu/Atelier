@@ -125,4 +125,11 @@ describe('reading with the head', () => {
     expect(turned.scroll).toBe(0);
     expect(go({ x: 1, y: 0 }, page, 1.5).confirmed).toBe(1);
   });
+
+  it('still closes when a quick turn loses the face for a moment', () => {
+    const go = visitor();
+    go(middle, page, 1);
+    go(null, page, 0.3);
+    expect(go({ x: 1, y: 0 }, page, 2.5).confirmed).toBe(1);
+  });
 });

@@ -188,9 +188,27 @@ test('head control opens, scrolls and closes a page without mouse or keys', asyn
 
   await moveFace(page, { x: -44, y: 0 });
   await expect.poll(phase, { timeout: 30_000 }).toBe('closed');
+});
 
+test('the sign says when the face is gone, and switches the camera off', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await dismissIntro(page);
+  await installFaceWebcam(page);
+  await page.goto('/?time=evening');
+  await page.getByTestId('webcam-toggle').click();
+  const sign = page.getByTestId('head-sign');
+  await expect(sign).toHaveAttribute('data-status', 'tracking', {
+    timeout: 60_000,
+  });
   await moveFace(page, { isHere: false });
   await expect(sign).toHaveAttribute('data-status', 'looking');
-  await sign.getByRole('button', { name: 'Turn off' }).click();
+  // By keyboard: the badge of the development server covers this corner.
+  await sign.getByRole('button', { name: 'Turn off' }).press('Enter');
   await expect(sign).toHaveCount(0);
+  await expect(page.getByTestId('webcam-toggle')).toHaveAttribute(
+    'aria-pressed',
+    'false',
+  );
 });
