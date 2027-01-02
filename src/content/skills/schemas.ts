@@ -13,7 +13,7 @@ export const Skill = z.object({
   id: z.string(),
   label: z.string(),
   category: SkillCategory,
-  years: z.number().int().nonnegative(),
+  years: z.number().int().nonnegative().optional(),
   contextNote: z.string().optional(),
   relatedProjectIds: z.array(z.string()).default([]),
 });

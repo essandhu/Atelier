@@ -4,39 +4,32 @@ export const atelierProject: Project = {
   id: 'atelier',
   title: 'Atelier',
   summary:
-    'A spatial, cinematic developer portfolio rendered in real-time WebGL — a reading room where projects sit on a desk as books and live GitHub activity breathes in from the window. The site you are looking at right now.',
-  role: 'Author, engineer, designer. Sole contributor.',
+    'A developer portfolio in the form of a study. Projects are books on the desk, skills are in the card catalogue, and recent GitHub activity is pinned to the wall. It is the site you are looking at now.',
+  role: 'Author, sole contributor.',
   problem:
-    'Portfolios default to résumé-grid or demo-reel. Neither conveys the feeling of craft, nor does either reveal how a developer actually spends their hours. Recruiters and collaborators leave with a checklist, not a sense of taste.',
+    'Most portfolios are a grid of cards or a reel of demos. They list what someone has made, but say little about how they work or what they care about.',
   approach:
-    'Treat the portfolio as an environment, not a document. Build a single evening-lit interior in React Three Fiber: a desk, a lamp, a window, and books — one tracking live commit activity via a 3D-extruded contribution grid, the rest opening into each case study. A shadcn-styled panel rises over the open pages; Escape, click-outside, and focus restoration close it. Every phase is gated by measured performance budgets (≤1 MB per route, 60 fps on mid laptops, Lighthouse ≥ 80 on the pessimistic night state).',
+    'The room is a real-time 3D scene in the browser, built with React Three Fiber. The models are made by Blender scripts kept in the repository, and the light is baked for morning, day, evening and night. Each object opens into readable, scrollable text. Everything works by mouse, touch and keyboard, and an optional mode lets you choose and read by moving your head, with the camera picture kept on your device. A plain text edition carries the same content.',
   stack: [
     'Next.js 15',
     'React 19',
     'TypeScript',
     'React Three Fiber',
     'Three.js',
+    'Blender',
     'Zustand',
     'Tailwind CSS v4',
-    'shadcn/ui',
     'Radix Primitives',
-    'Framer Motion',
+    'MediaPipe',
     'Zod',
     'Vitest',
     'Playwright',
   ],
   outcome:
-    'Five phases shipped: foundation, evening scene, live GitHub activity with error/loading branches, an interactive project book that opens into a focus-trapped panel with telemetry, and the multi-state lighting + no-JS fallback + perf-gate closeout. Route bundle stays under the 1 MB budget across every phase.',
+    'A working room with keyboard and screen-reader support, reduced-motion handling and a version that needs no JavaScript. Every model is checked against size and structure limits before it ships.',
   screenshots: [],
   links: [
-    {
-      label: 'Source on GitHub',
-      href: 'https://github.com/essandhu/atelier',
-    },
+    { label: 'Source on GitHub', href: 'https://github.com/essandhu/atelier' },
   ],
-  spine: {
-    color: '#8a3e1f',
-    material: 'leather',
-    accent: true,
-  },
+  spine: { color: '#8a3e1f', material: 'leather', accent: true },
 };

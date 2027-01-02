@@ -13,9 +13,9 @@ export interface Profile {
 
 export const profile: Profile = {
   name: 'Erick Sandhu',
-  role: 'Software Developer',
+  role: 'Software Engineer',
   positioning:
-    'Building component libraries, design systems, and full-stack apps that ship. Currently pursuing an M.S. in Computer Science at UT Austin while contributing to open-source developer tooling.',
+    'I build component libraries, design systems and full-stack apps, with a focus on accessible front-end work. I also build tools that use AI and computer vision.',
   location: 'Texas, United States',
   // Phase 1 acceptance test pulls live 90-day contributions for this account.
   githubUsername: process.env.GITHUB_USERNAME ?? 'essandhu',
@@ -24,7 +24,6 @@ export const profile: Profile = {
     links: [
       { label: 'GitHub', href: 'https://github.com/essandhu' },
       { label: 'LinkedIn', href: 'https://linkedin.com/in/erick-sandhu' },
-      { label: 'Website', href: 'https://ericksandhu.dev' },
     ],
   },
 };

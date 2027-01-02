@@ -32,11 +32,6 @@ export const categoryLabel = (category: SkillCategory): string =>
 export const linkedProjectSlugs = (skill: Skill): string[] =>
   skill.relatedProjectIds;
 
-const bySkillOrder = (a: Skill, b: Skill): number => {
-  if (a.years !== b.years) return b.years - a.years;
-  return a.label.localeCompare(b.label);
-};
-
 export const groupSkills = (skills: Skill[]): SkillGroup[] => {
   const buckets = new Map<SkillCategory, Skill[]>();
   for (const skill of skills) {
@@ -49,11 +44,10 @@ export const groupSkills = (skills: Skill[]): SkillGroup[] => {
   for (const category of CATEGORY_ORDER) {
     const bucket = buckets.get(category);
     if (!bucket || bucket.length === 0) continue;
-    const sorted = [...bucket].sort(bySkillOrder);
     groups.push({
       category,
       label: CATEGORY_LABELS[category],
-      skills: sorted,
+      skills: bucket,
     });
   }
   return groups;

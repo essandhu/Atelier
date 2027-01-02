@@ -1,4 +1,8 @@
 import { describe, expect, it } from 'vitest';
+import {
+  WALL_PICTURE_POSITIONS,
+  WALL_PICTURE_SIZE,
+} from '@/scene/background/positions';
 import * as THREE from 'three';
 import { framingFor } from '@/scene/Camera';
 import { HOME_CAMERA_POSITION } from '@/interaction/camera-dock/poses';
@@ -67,12 +71,19 @@ describe('framingFor', () => {
 
   // A phone once showed bare wall and floor on half of its screen.
   it.each(['phone', 'phone with browser bars', 'small phone'] as const)(
-    'fills a %s from the picture on the wall to the front of the desk',
+    'fills a %s from the pictures on the wall to the front of the desk',
     (view) => {
-      const picture = screenPosition([0.21, 1.6, -2.4], views[view]);
+      const top = WALL_PICTURE_SIZE[1] / 2;
+      const half = WALL_PICTURE_SIZE[0] / 2;
+      for (const [x, y, z] of Object.values(WALL_PICTURE_POSITIONS)) {
+        for (const side of [-half, half]) {
+          const corner = screenPosition([x + side, y + top, z], views[view]);
+          expect(corner.y).toBeGreaterThan(0.75);
+          expect(corner.y).toBeLessThan(1);
+          expect(Math.abs(corner.x)).toBeLessThan(1);
+        }
+      }
       const front = screenPosition([0, DESK_TOP_Y, DESK.frontZ], views[view]);
-      expect(picture.y).toBeGreaterThan(0.8);
-      expect(picture.y).toBeLessThan(1);
       expect(front.y).toBeLessThan(-0.8);
     },
   );

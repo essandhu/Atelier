@@ -10,6 +10,11 @@ import {
   GithubFetchError,
   loadFixtureSnapshot,
 } from '@/data/github/client';
+import {
+  certifications,
+  education,
+  type Credential,
+} from '@/content/education';
 import type { Project } from '@/content/projects/schemas';
 import { groupSkills } from '@/content/skills/grouping';
 import { env } from '@/lib/env';
@@ -83,6 +88,26 @@ const renderProjectItem = (project: Project): React.ReactElement => {
   );
 };
 
+const renderCredentials = (
+  heading: string,
+  credentials: Credential[],
+): React.ReactElement => (
+  <div>
+    <h3 className="text-sm uppercase tracking-widest opacity-70 mb-2">
+      {heading}
+    </h3>
+    <ul className="space-y-2">
+      {credentials.map(({ id, title, issuer, when }) => (
+        <li key={id} className="flex flex-wrap items-baseline gap-x-3">
+          <span className="font-semibold">{title}</span>
+          <span className="opacity-70">{issuer}</span>
+          <span className="ml-auto text-sm opacity-70 font-mono">{when}</span>
+        </li>
+      ))}
+    </ul>
+  </div>
+);
+
 const FallbackPage = async (): Promise<React.ReactElement> => {
   const profile = loadProfile();
   const projects = loadProjects();
@@ -107,6 +132,7 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
         <a href="#projects" className="hover:opacity-100">Projects</a>
         <a href="#skills" className="hover:opacity-100">Skills</a>
         <a href="#experience" className="hover:opacity-100">Experience</a>
+        <a href="#education" className="hover:opacity-100">Education</a>
         <a href="#activity" className="hover:opacity-100">Activity</a>
       </nav>
 
@@ -203,10 +229,12 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
                   {group.skills.map((skill) => (
                     <li key={skill.id} className="text-sm font-mono">
                       {skill.label}
-                      <span className="opacity-70">
-                        {' · '}
-                        {skill.years}y
-                      </span>
+                      {skill.years === undefined ? null : (
+                        <span className="opacity-70">
+                          {' · '}
+                          {skill.years}y
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -229,9 +257,11 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
               <div className="flex flex-wrap items-baseline gap-3 mb-2">
                 <h3 className="text-lg font-semibold">{entry.title}</h3>
                 <span className="opacity-70">— {entry.company}</span>
-                <span className="ml-auto text-sm opacity-60 font-mono">
-                  {entry.start} – {entry.end ?? 'present'}
-                </span>
+                {entry.start === null ? null : (
+                  <span className="ml-auto text-sm opacity-60 font-mono">
+                    {entry.start} – {entry.end ?? 'present'}
+                  </span>
+                )}
               </div>
               <p className="leading-relaxed mb-2">{entry.summary}</p>
               {entry.highlights.length > 0 && (
@@ -244,6 +274,19 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
             </li>
           ))}
         </ol>
+      </section>
+
+      <section id="education" className="mb-20">
+        <h2
+          className="text-xs uppercase tracking-[0.28em] mb-6"
+          style={{ color: 'var(--accent)' }}
+        >
+          Education
+        </h2>
+        <div className="space-y-8">
+          {renderCredentials('Degree', education)}
+          {renderCredentials('Certifications', certifications)}
+        </div>
       </section>
 
       <section id="activity" className="mb-20">

@@ -137,7 +137,9 @@ const SkillRow = ({
     <li style={skillRowStyle}>
       <div>
         <span style={skillLabelStyle}>{skill.label}</span>
-        <span style={skillYearsStyle}>· {skill.years} yrs</span>
+        {skill.years === undefined ? null : (
+          <span style={skillYearsStyle}>· {skill.years} yrs</span>
+        )}
       </div>
       {skill.contextNote ? (
         <p style={contextNoteStyle}>{skill.contextNote}</p>

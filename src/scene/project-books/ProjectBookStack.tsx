@@ -44,16 +44,20 @@ export const ProjectBookStack = ({
           style={{ width: 0, height: 0, opacity: 0 }}
         />
       </Html>
-      {visible.map((project, i) => (
-        <ProjectBook
-          key={project.id}
-          project={project}
-          booksAbove={visible.length - 1 - i}
-          position={[STACK_CENTER_X, bookYForIndex(i), STACK_Z]}
-          stackRotation={[0, yawForIndex(i), 0]}
-          tabIndex={TAB_ORDER.projectBookStart + i}
-        />
-      ))}
+      {visible.map((project, i) => {
+        // The first project is on top, so the stack reads in list order.
+        const level = visible.length - 1 - i;
+        return (
+          <ProjectBook
+            key={project.id}
+            project={project}
+            booksAbove={i}
+            position={[STACK_CENTER_X, bookYForIndex(level), STACK_Z]}
+            stackRotation={[0, yawForIndex(level), 0]}
+            tabIndex={TAB_ORDER.projectBookStart + i}
+          />
+        );
+      })}
     </group>
   );
 };

@@ -1,4 +1,5 @@
 import { describe, expect, it } from 'vitest';
+import { MAX_BOOKS } from '@/scene/project-books/stack-config';
 import {
   loadExperience,
   loadProfile,
@@ -28,11 +29,24 @@ describe('content schemas', () => {
     const skills = loadSkills();
     expect(skills.length).toBeGreaterThanOrEqual(1);
     for (const skill of skills) {
-      expect(skill.years).toBeGreaterThanOrEqual(0);
+      if (skill.years !== undefined) {
+        expect(skill.years).toBeGreaterThanOrEqual(0);
+      }
       expect(['frontend', 'creative3d', 'backend', 'tooling', 'product']).toContain(
         skill.category,
       );
     }
+  });
+
+  it('links skills only to projects that exist', () => {
+    const ids = loadProjects().map((project) => project.id);
+    for (const skill of loadSkills()) {
+      for (const id of skill.relatedProjectIds) expect(ids).toContain(id);
+    }
+  });
+
+  it('has a place on the desk for every project', () => {
+    expect(loadProjects().length - 1).toBeLessThanOrEqual(MAX_BOOKS);
   });
 
   it('parses the experience list (empty in P1 is OK)', () => {

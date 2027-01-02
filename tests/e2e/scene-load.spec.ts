@@ -49,7 +49,7 @@ test('home page mounts the scene canvas with a working WebGL2 context', async ({
       !/lightmap|favicon|HEAD|vercel\/insights|MIME type|Failed to load resource/i.test(
         msg,
       ) &&
-      // P10-13 WallPiece attempts `https://github.com/<user>.png?size=460`
+      // The GitHub frame on the wall attempts `https://github.com/<user>.png?size=460`
       // as the failover when `/scene/avatar.jpg` is absent; the CSP policy
       // only whitelists the eventual 302 target (`*.githubusercontent.com`),
       // not the redirect entry URL. The image still renders because Chrome

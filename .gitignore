@@ -52,7 +52,7 @@ playwright/.cache/
 # generated asset artifacts (keep source glbs/ktx2 out of git, build artifacts excluded)
 public/scene/**/*.draco.glb
 # GitHub avatar — fetched at build time by scripts/fetch-github-avatar.mjs.
-# WallPiece falls back to GithubSnapshot.avatarUrl (the public redirect)
+# The frame on the wall falls back to GithubSnapshot.avatarUrl (the public redirect)
 # when this file is missing, so the absence of a checked-in binary is safe.
 public/scene/avatar.jpg
 

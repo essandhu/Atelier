@@ -4,12 +4,12 @@ export const synapseOmsProject: Project = {
   id: 'synapse-oms',
   title: 'SynapseOMS',
   summary:
-    'Self-hosted order management system for traders working across equities and crypto. Four-service distributed architecture connected by Kafka, with sub-10 ms gRPC pre-trade risk checks and ML-scored venue selection.',
+    'An open-source trading terminal for people who trade both equities and crypto. Orders, positions and risk sit in one dashboard, and it runs entirely on your own machine.',
   role: 'Author, architect, sole contributor.',
   problem:
-    'Hosted OMS platforms put credentials, order flow, and risk telemetry on someone else\'s machine. Independent traders who want serious risk gating and venue analytics have to either pay institutional pricing or accept that their entire blotter lives on a vendor\'s servers.',
+    'Professional terminals cost thousands a year, and retail tools cover only half of a mixed portfolio. Hosted platforms also keep your keys, orders and strategies on someone else’s servers.',
   approach:
-    'Four services on the trader\'s laptop: a Go gateway accepting orders, a Python risk engine running VaR / concentration / Greeks checks at gRPC sub-10 ms, a Python ML scorer choosing venues via XGBoost, and a React dashboard for blotter + analytics. Kafka wires them together, Postgres + Redis back state, pluggable adapters connect to Alpaca and Binance, and Claude analyses fills after the fact. Credentials sit at rest under Argon2id + AES-256-GCM — nothing leaves the box.',
+    'A Go gateway takes each order and asks a Python risk engine over gRPC whether it may go through, checking value at risk, concentration and cash. A separate Python service scores venues with XGBoost, and Kafka carries order events between the parts. The React dashboard updates over WebSocket. New exchanges plug in behind one interface, with Alpaca, Binance and a simulated exchange included. Credentials are encrypted at rest with Argon2id and AES-256-GCM.',
   stack: [
     'Go',
     'Python',
@@ -23,7 +23,7 @@ export const synapseOmsProject: Project = {
     'Docker',
   ],
   outcome:
-    'Pre-trade risk checks under 10 ms p99, ML venue scoring with XGBoost, real-time WebSocket blotter, AI-driven post-trade analysis. End-to-end self-hosted — no third-party state, no vendor lock-in.',
+    'One Docker Compose command starts the whole system with a simulated exchange, so it can be tried without any account or key. Includes cross-asset risk views and AI analysis of completed trades.',
   screenshots: [],
   links: [
     {
@@ -31,9 +31,5 @@ export const synapseOmsProject: Project = {
       href: 'https://github.com/essandhu/SynapseOMS',
     },
   ],
-  spine: {
-    color: '#1d2a3a',
-    material: 'paper',
-    accent: false,
-  },
+  spine: { color: '#1d2a3a', material: 'paper', accent: false },
 };

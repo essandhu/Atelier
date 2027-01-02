@@ -27,7 +27,7 @@ import { STACK_CENTER_X, STACK_Z } from '@/scene/project-books/stack-config';
 import { Globe } from '@/scene/globe/Globe';
 import { SkillsCatalog } from '@/scene/skills/SkillsCatalog';
 import { Pinboard } from '@/scene/background/Pinboard';
-import { WallPiece } from '@/scene/background/WallPiece';
+import { WallPictures } from '@/scene/background/WallPictures';
 import { deriveActivityStats } from '@/data/github/transform';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
 import { DustMotes } from '@/scene/ambient/DustMotes';
@@ -174,6 +174,9 @@ const ActivePanelRenderer = ({
 };
 
 const HERO_PROJECT_ID = 'atelier';
+// Used when GitHub's activity could not be loaded.
+const GITHUB_AVATAR =
+  'https://avatars.githubusercontent.com/essandhu?size=460';
 
 const ResolvedSceneContent = ({
   lampBulbRef,
@@ -199,7 +202,7 @@ const ResolvedSceneContent = ({
   // Derive the pinboard stats from the GitHub snapshot once per snapshot
   // change (pure transform, no I/O). The Pinboard hotspot + cards only
   // mount when a snapshot is available — on the offline/error path the
-  // wall shows the framed WallPiece alone.
+  // wall shows the framed pictures alone.
   const activityStats = useMemo(
     () => (githubSnapshot ? deriveActivityStats(githubSnapshot) : null),
     [githubSnapshot],
@@ -210,7 +213,10 @@ const ResolvedSceneContent = ({
       <Room />
       <WindowView state={state} />
       <DeskContactShadows />
-      <WallPiece avatarUrl={githubSnapshot?.avatarUrl} />
+      <WallPictures
+        ownerName={profile.name}
+        githubAvatar={githubSnapshot?.avatarUrl ?? GITHUB_AVATAR}
+      />
       {githubSnapshot && activityStats ? (
         <Pinboard
           stats={activityStats}
@@ -506,16 +512,9 @@ const ResolvedStateMarker = (): React.ReactElement => {
 };
 
 const BackgroundAnchors = (): React.ReactElement => (
-  <>
-    <div
-      aria-hidden="true"
-      data-testid="bookshelf-anchor"
-      style={{ display: 'none' }}
-    />
-    <div
-      aria-hidden="true"
-      data-testid="wall-piece-anchor"
-      style={{ display: 'none' }}
-    />
-  </>
+  <div
+    aria-hidden="true"
+    data-testid="bookshelf-anchor"
+    style={{ display: 'none' }}
+  />
 );

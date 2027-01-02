@@ -1,7 +1,8 @@
 'use client';
 
 import { useCallback } from 'react';
-import { sceneStore, type ActivePanel } from '@/store/scene-store';
+import { choose, targetId, type Target } from '@/interaction/choose';
+import { sceneStore } from '@/store/scene-store';
 
 type R3FLike = { stopPropagation: () => void };
 
@@ -11,21 +12,14 @@ export interface PointerHandlers {
   onClick: (e: R3FLike) => void;
 }
 
-const normalize = (target: string | ActivePanel): {
-  hoverId: string;
-  panel: ActivePanel;
-} => {
-  if (typeof target === 'string') {
-    return { hoverId: target, panel: { kind: 'project', id: target } };
-  }
-  const hoverId = target.kind === 'project' ? target.id : target.kind;
-  return { hoverId, panel: target };
-};
-
 export const createPointerHandlers = (
-  target: string | ActivePanel,
+  projectOrTarget: string | Target,
 ): PointerHandlers => {
-  const { hoverId, panel } = normalize(target);
+  const target: Target =
+    typeof projectOrTarget === 'string'
+      ? { kind: 'project', id: projectOrTarget }
+      : projectOrTarget;
+  const hoverId = targetId(target);
   return {
     onPointerOver: (e) => {
       e.stopPropagation();
@@ -37,7 +31,7 @@ export const createPointerHandlers = (
     },
     onClick: (e) => {
       e.stopPropagation();
-      sceneStore.getState().open(panel);
+      choose(target);
     },
   };
 };

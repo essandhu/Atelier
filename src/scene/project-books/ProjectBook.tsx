@@ -160,7 +160,7 @@ export const ProjectBook = ({
     return registerMarked(project.id, {
       name: project.title,
       kind: 'Project',
-      panel: { kind: 'project', id: project.id },
+      target: { kind: 'project', id: project.id },
       object: outerRef.current,
       ...markedBoxes(dims, booksAbove),
     });

@@ -5,57 +5,65 @@ import {
   BOOKSHELF_SIZE,
   PINBOARD_POSITION,
   PINBOARD_SIZE,
-  WALL_PIECE_POSITION,
-  WALL_PIECE_SIZE,
+  WALL_PICTURE_POSITIONS,
+  WALL_PICTURE_SIZE,
 } from '@/scene/background/positions';
 import { BACK_WALL_Z } from '@/scene/room/layout';
+
+const PICTURES = Object.values(WALL_PICTURE_POSITIONS);
+const [PICTURE_WIDTH, PICTURE_HEIGHT] = WALL_PICTURE_SIZE;
 
 describe('background positions (Phase 7)', () => {
   it('keeps the bookshelf behind the background Z ceiling', () => {
     expect(BOOKSHELF_POSITION[2]).toBeLessThan(BACKGROUND_Z_CEILING);
   });
 
-  it('keeps the wall piece behind the background Z ceiling', () => {
-    expect(WALL_PIECE_POSITION[2]).toBeLessThan(BACKGROUND_Z_CEILING);
+  it('keeps the wall pictures behind the background Z ceiling', () => {
+    for (const [, , z] of PICTURES) expect(z).toBeLessThan(BACKGROUND_Z_CEILING);
   });
 
-  it('places both anchors above the floor with positive Y', () => {
+  it('places everything above the floor with positive Y', () => {
     expect(BOOKSHELF_POSITION[1]).toBeGreaterThan(0);
     expect(Number.isFinite(BOOKSHELF_POSITION[1])).toBe(true);
-    expect(WALL_PIECE_POSITION[1]).toBeGreaterThan(0);
-    expect(Number.isFinite(WALL_PIECE_POSITION[1])).toBe(true);
+    for (const [, y] of PICTURES) expect(y).toBeGreaterThan(0);
   });
 
   it('uses strictly positive size on every axis', () => {
     for (const axis of BOOKSHELF_SIZE) {
       expect(axis).toBeGreaterThan(0);
     }
-    for (const axis of WALL_PIECE_SIZE) {
+    for (const axis of WALL_PICTURE_SIZE) {
       expect(axis).toBeGreaterThan(0);
     }
   });
 });
 
-describe('Phase 10 wall piece — square avatar frame', () => {
-  it('hangs between the window bay and the bookshelf', () => {
-    const halfWidth = WALL_PIECE_SIZE[0] / 2;
-    expect(WALL_PIECE_POSITION[0] - halfWidth).toBeGreaterThan(-0.48);
-    expect(WALL_PIECE_POSITION[0] + halfWidth).toBeLessThan(
-      BOOKSHELF_POSITION[0] - BOOKSHELF_SIZE[0] / 2,
+describe('framed profile pictures', () => {
+  it('hang side by side, over the pinboard and no wider than it', () => {
+    const [left, right] = PICTURES.map(([x]) => x) as [number, number];
+    expect(right - left).toBeGreaterThan(PICTURE_WIDTH);
+    const halfBoard = PINBOARD_SIZE[0] / 2;
+    expect(left - PICTURE_WIDTH / 2).toBeGreaterThan(
+      PINBOARD_POSITION[0] - halfBoard,
     );
+    expect(right + PICTURE_WIDTH / 2).toBeLessThan(
+      PINBOARD_POSITION[0] + halfBoard,
+    );
+    expect((left + right) / 2).toBeCloseTo(PINBOARD_POSITION[0]);
   });
 
-  it('uses a square 0.4 × 0.4 m size', () => {
-    expect(WALL_PIECE_SIZE).toEqual([0.4, 0.4]);
-    expect(WALL_PIECE_SIZE[0]).toBe(WALL_PIECE_SIZE[1]);
+  it('are square', () => {
+    expect(PICTURE_WIDTH).toBe(PICTURE_HEIGHT);
   });
 });
 
 describe('Phase 10 pinboard anchor', () => {
-  it('sits below the wall piece on the back wall', () => {
-    expect(PINBOARD_POSITION[1] + PINBOARD_SIZE[1] / 2).toBeLessThan(
-      WALL_PIECE_POSITION[1] - WALL_PIECE_SIZE[1] / 2,
-    );
+  it('sits below the wall pictures on the back wall', () => {
+    for (const [, y] of PICTURES) {
+      expect(PINBOARD_POSITION[1] + PINBOARD_SIZE[1] / 2).toBeLessThan(
+        y - PICTURE_HEIGHT / 2,
+      );
+    }
   });
 
   it('is behind the background Z ceiling and in front of the wall', () => {
