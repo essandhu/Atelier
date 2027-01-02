@@ -25,8 +25,10 @@ SOFTWARE.
 NOTE ON NON-CODE CONTENT:
 
 The MIT license above applies only to the source code of this repository.
-All content under `docs/` (architecture documents, briefs, reviews) and all
-assets under `public/` (including but not limited to images, fonts, 3D models,
+The writing under `src/content/` and all assets under `public/` and
+`.github/media/` (including but not limited to images, fonts, 3D models,
 textures, and lightmaps) are © 2026 Atelier, all rights reserved, and are not
-released under the MIT license. Redistribution or reuse of that content
-requires separate written permission.
+released under the MIT license.
+Redistribution or reuse of that content requires separate written permission.
+
+Material made by others keeps its own license. It is listed in `CREDITS.md`.
