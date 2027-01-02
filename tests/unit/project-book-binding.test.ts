@@ -26,6 +26,11 @@ describe('binding textures', () => {
     }
   });
 
+  it.each(BINDINGS)('%s keeps one list of maps', (binding) => {
+    // A new list on each render made every book build itself again.
+    expect(grainMaps(binding)).toBe(grainMaps(binding));
+  });
+
   it('credits every scanned material that ships', () => {
     const credits = readFileSync(path.join(ROOT, 'CREDITS.md'), 'utf8');
     for (const material of ['walnut', 'cloth', 'leather']) {
