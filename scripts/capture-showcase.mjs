@@ -1,0 +1,254 @@
+// Takes the pictures and the recording shown in README.md from the running
+// site, and writes them to .github/media/.
+//
+//   pnpm build && pnpm start              # in one terminal
+//   node scripts/capture-showcase.mjs     # in another
+//
+//   --url=https://www.ericksandhu.dev     take them from the live site instead,
+//                                         with its real GitHub activity
+//   --only=evening,demo                   only some of them (see SHOTS)
+//
+// Needs ffmpeg for the recording. CHROMIUM_PATH picks another browser.
+//
+// Nothing is staged: every picture is the page as a visitor sees it. The
+// recording is the exception in one way. Without a graphics card a frame takes
+// a second or more to draw, so the page's clock is stopped and moved on by one
+// frame at a time. The motion then plays at its real speed, however slow the
+// machine. A drawn pointer shows where the real one is, because a headless
+// browser has none.
+
+import { execFileSync } from 'node:child_process';
+import { mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { tmpdir } from 'node:os';
+import path from 'node:path';
+import { fileURLToPath } from 'node:url';
+import { chromium } from '@playwright/test';
+import sharp from 'sharp';
+
+const MEDIA = path.resolve(
+  path.dirname(fileURLToPath(import.meta.url)),
+  '../.github/media',
+);
+const STILL_VIEWPORT = { width: 1280, height: 800 };
+const STILL_WIDTH = 1920;
+const GIF_VIEWPORT = { width: 960, height: 600 };
+const GIF_WIDTH = 800;
+const FPS = 12;
+const LOAD_MS = 120_000;
+
+const args = Object.fromEntries(
+  process.argv.slice(2).map((a) => {
+    const [, key, value] = /^--([a-z]+)=(.+)$/.exec(a) ?? [];
+    if (!key) throw new Error(`Unknown argument: ${a}`);
+    return [key, value];
+  }),
+);
+const BASE = args.url ?? 'http://localhost:3000';
+
+const launch = () =>
+  chromium.launch({
+    executablePath: process.env.CHROMIUM_PATH || undefined,
+    proxy:
+      process.env.HTTPS_PROXY && BASE.startsWith('https:')
+        ? { server: process.env.HTTPS_PROXY }
+        : undefined,
+  });
+
+const openDesk = async (browser, { time, isStepped = false }) => {
+  const page = await browser.newPage({
+    viewport: isStepped ? GIF_VIEWPORT : STILL_VIEWPORT,
+    deviceScaleFactor: isStepped ? 1 : 2,
+  });
+  await page.addInitScript(() => {
+    localStorage.setItem('atelier:prefs:hasSeenIntro', 'true');
+  });
+  if (isStepped) await page.clock.install();
+  await page.goto(`${BASE}/?time=${time}&resolution=full`, {
+    waitUntil: 'domcontentloaded',
+  });
+  await page
+    .getByTestId('project-book-stack')
+    .waitFor({ state: 'attached', timeout: LOAD_MS });
+  // Models, pictures and the light arrive one after another.
+  await page.waitForLoadState('networkidle', { timeout: LOAD_MS });
+  await page.waitForTimeout(6000);
+  return page;
+};
+
+const saveStill = async (page, name) => {
+  const png = await page.screenshot({ timeout: LOAD_MS });
+  await sharp(png)
+    .resize({ width: STILL_WIDTH })
+    .jpeg({ quality: 84, mozjpeg: true })
+    .toFile(path.join(MEDIA, `${name}.jpg`));
+};
+
+const still = (name, time, prepare) => async (browser) => {
+  const page = await openDesk(browser, { time });
+  await prepare?.(page);
+  await saveStill(page, name);
+  await page.close();
+};
+
+/** Opens an object with the keyboard and waits until its page can be read. */
+const openObject = (hotspot, panel) => async (page) => {
+  await page.getByTestId(hotspot).focus();
+  await page.keyboard.press('Enter');
+  await page.getByTestId(panel).waitFor({ timeout: LOAD_MS });
+  await page.waitForTimeout(6000);
+};
+
+// --- The recording -----------------------------------------------------------
+
+/** Moves a page on by single frames and keeps a picture of each. */
+const createRecorder = async (page, dir) => {
+  await page.evaluate(() => {
+    const pointer = document.createElement('div');
+    pointer.id = 'capture-pointer';
+    pointer.innerHTML =
+      '<svg width="26" height="26" viewBox="0 0 24 24"><path d="M5 2v17l4.5-4.2 2.9 6.6 2.9-1.3-2.9-6.4H19z" fill="#fff" stroke="#111" stroke-width="1.4"/></svg>';
+    pointer.style.cssText =
+      'position:fixed;left:-5px;top:-2px;z-index:2147483647;pointer-events:none';
+    document.body.append(pointer);
+  });
+  // Far enough ahead that the page's clock has not passed it on arrival.
+  const now = await page.evaluate(() => Date.now());
+  await page.clock.pauseAt(now + 20_000);
+  let count = 0;
+  let at = REST;
+
+  const movePointer = async (x, y) => {
+    at = [x, y];
+    await page.mouse.move(x, y);
+    await page.evaluate(([px, py]) => {
+      const pointer = document.getElementById('capture-pointer');
+      pointer.style.transform = `translate(${px}px, ${py}px)`;
+    }, at);
+  };
+  await movePointer(...at);
+
+  const frame = async () => {
+    const step = 1000 / FPS;
+    await page.clock.fastForward(step);
+    // CSS transitions follow the browser's own clock.
+    await page.evaluate((ms) => {
+      for (const animation of document.getAnimations()) {
+        if (animation.playState === 'finished') continue;
+        animation.pause();
+        const end = animation.effect?.getComputedTiming().endTime ?? 0;
+        const next = Number(animation.currentTime ?? 0) + ms;
+        if (Number.isFinite(end) && next >= end) animation.finish();
+        else animation.currentTime = next;
+      }
+    }, step);
+    await page.screenshot({
+      path: path.join(dir, `${String(count).padStart(4, '0')}.png`),
+      timeout: LOAD_MS,
+    });
+    count += 1;
+  };
+
+  const ease = (t) => t * t * (3 - 2 * t);
+  return {
+    hold: async (seconds) => {
+      for (let i = 0; i < seconds * FPS; i++) await frame();
+    },
+    glide: async (x, y, seconds) => {
+      const [x0, y0] = at;
+      const frames = Math.round(seconds * FPS);
+      for (let i = 1; i <= frames; i++) {
+        const t = ease(i / frames);
+        await movePointer(x0 + (x - x0) * t, y0 + (y - y0) * t);
+        await frame();
+      }
+    },
+    click: () => page.mouse.click(...at),
+    scroll: async (pixels, seconds) => {
+      const frames = Math.round(seconds * FPS);
+      let done = 0;
+      for (let i = 1; i <= frames; i++) {
+        const next = pixels * ease(i / frames);
+        await page.mouse.wheel(0, next - done);
+        done = next;
+        await frame();
+      }
+    },
+  };
+};
+
+// In the bottom middle of the desk, clear of everything.
+const REST = [480, 555];
+
+const recordDemo = async (browser) => {
+  const page = await openDesk(browser, { time: 'evening', isStepped: true });
+  const { hold, glide, click, scroll } = await createRecorder(page, FRAMES);
+
+  await hold(0.5);
+  await glide(450, 405, 0.8);
+  await hold(0.4);
+  await click();
+  await hold(2.3);
+  await glide(560, 330, 0.5);
+  await scroll(320, 1.5);
+  await hold(0.5);
+  await page.keyboard.press('Escape');
+  await hold(1);
+
+  await glide(630, 309, 0.6);
+  await hold(0.4);
+  await click();
+  await hold(3);
+  await page.keyboard.press('Escape');
+  await hold(1);
+  await glide(...REST, 0.6);
+
+  // The scene has film grain, which GIF stores badly. Average it away where
+  // little changes, and leave what moves alone.
+  const limits = [0, 1, 2].map((i) => `${i}a=0.05:${i}b=0.08`).join(':');
+  const filter =
+    `scale=${GIF_WIDTH}:-1:flags=lanczos,atadenoise=${limits}:s=9,split[a][b];` +
+    '[a]palettegen=max_colors=160[p];' +
+    '[b][p]paletteuse=dither=bayer:bayer_scale=5:diff_mode=rectangle';
+  execFileSync(
+    'ffmpeg',
+    [
+      ...['-y', '-v', 'error', '-framerate', String(FPS)],
+      ...['-i', path.join(FRAMES, '%04d.png'), '-filter_complex', filter],
+      path.join(MEDIA, 'demo.gif'),
+    ],
+    { stdio: 'inherit' },
+  );
+};
+
+// --- What to take ------------------------------------------------------------
+
+const SHOTS = {
+  morning: still('morning', 'morning'),
+  day: still('day', 'day'),
+  evening: still('evening', 'evening'),
+  night: still('night', 'night'),
+  book: still(
+    'open-book',
+    'evening',
+    openObject('hero-book', 'project-panel-atelier'),
+  ),
+  demo: recordDemo,
+};
+
+const names = args.only?.split(',') ?? Object.keys(SHOTS);
+for (const name of names) {
+  if (!SHOTS[name]) throw new Error(`No such shot: ${name}`);
+}
+
+await mkdir(MEDIA, { recursive: true });
+const FRAMES = await mkdtemp(path.join(tmpdir(), 'atelier-showcase-'));
+const browser = await launch();
+try {
+  for (const name of names) {
+    await SHOTS[name](browser);
+    console.log(`[showcase] ${name}`);
+  }
+} finally {
+  await browser.close();
+  await rm(FRAMES, { recursive: true, force: true });
+}
