@@ -9,7 +9,7 @@ export const skills: Skill[] = [
     label: 'TypeScript and JavaScript',
     category: 'frontend',
     contextNote: 'Main language across products, libraries and tools.',
-    relatedProjectIds: ['atelier', 'twitch-chat-lab', 'clarity', 'sentinel'],
+    relatedProjectIds: ['atelier', 'twitch-chat-lab', 'sentinel', 'clarity'],
   },
   {
     id: 'react',
@@ -22,7 +22,7 @@ export const skills: Skill[] = [
     id: 'nextjs',
     label: 'Next.js',
     category: 'frontend',
-    relatedProjectIds: ['atelier', 'clarity', 'artisan'],
+    relatedProjectIds: ['atelier', 'artisan', 'clarity'],
   },
   {
     id: 'design-systems',
@@ -43,6 +43,12 @@ export const skills: Skill[] = [
     label: 'Tailwind CSS',
     category: 'frontend',
     relatedProjectIds: ['atelier', 'twitch-chat-lab', 'synapse-oms'],
+  },
+  {
+    id: 'emotion',
+    label: 'Emotion (CSS-in-JS)',
+    category: 'frontend',
+    relatedProjectIds: [],
   },
   {
     id: 'radix-primitives',
@@ -102,8 +108,8 @@ export const skills: Skill[] = [
     relatedProjectIds: ['ledger-service', 'notch', 'sentinel'],
   },
   {
-    id: 'postgres',
-    label: 'SQL and PostgreSQL',
+    id: 'sql',
+    label: 'SQL',
     category: 'backend',
     relatedProjectIds: ['notch', 'synapse-oms', 'ledger-service'],
   },
@@ -119,7 +125,7 @@ export const skills: Skill[] = [
     label: 'LLM integration',
     category: 'backend',
     contextNote: 'Streaming answers that cite their sources, with local or hosted models.',
-    relatedProjectIds: ['clarity', 'artisan'],
+    relatedProjectIds: ['artisan', 'clarity'],
   },
   // Tooling
   {
