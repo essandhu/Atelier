@@ -61,6 +61,9 @@ const fragmentShader = /* glsl */ `
     float a = strand(p, 3.1, -0.09) + 0.8 * strand(p, 11.7, 0.1);
     a *= smoothstep(0.0, 0.12, p.y) * smoothstep(1.0, 0.5, p.y) * smoothstep(0.5, 0.36, abs(p.x));
     gl_FragColor = vec4(uColour, clamp(a, 0.0, 1.0) * uDensity);
+    // For phones, which draw straight to the screen.
+    #include <tonemapping_fragment>
+    #include <colorspace_fragment>
   }
 `;
 
