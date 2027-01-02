@@ -1,169 +1,143 @@
-import { beforeEach, describe, expect, it } from 'vitest';
+import { describe, expect, it } from 'vitest';
 import {
-  poseToOffset,
   applyOneEuro,
-  createPoseFilter,
+  createHeadFollower,
+  DEAD_ZONE_CM,
+  FORGET_S,
+  headToOffset,
+  headToPointer,
+  readHead,
+  SETTLE_S,
   X_LIMIT,
   Y_LIMIT,
   Z_LIMIT,
-  DEPTH_REST,
-  type Pose,
-  type Offset,
+  type HeadReading,
   type OneEuroState,
-  type PoseFilter,
 } from '@/interaction/webcam/parallax';
 
-const zero: Offset = { x: 0, y: 0, z: 0 };
-const neutral: Pose = { yaw: 0, pitch: 0, depth: DEPTH_REST };
+const rest: HeadReading = { x: 0, y: 0, z: -55, aimX: 0, aimY: 0 };
+const at = (change: Partial<HeadReading>): HeadReading => ({
+  ...rest,
+  ...change,
+});
 
-describe('poseToOffset', () => {
-  let filter: PoseFilter;
-  beforeEach(() => {
-    filter = createPoseFilter();
+describe('readHead', () => {
+  // Column by column: no turn, 3 cm right in the picture, 2 up, 50 away.
+  const level = [1, 0, 0, 0, 0, 1, 0, 0, 0, 0, 1, 0, 3, 2, -50, 1];
+
+  it('mirrors the picture, so right is the right of the visitor', () => {
+    expect(readHead(level)).toEqual({ x: -3, y: 2, z: -50, aimX: 0, aimY: 0 });
   });
 
-  it('returns ~zero offset on neutral pose', () => {
-    const out = poseToOffset(neutral, zero, 1 / 60, filter);
-    expect(Math.abs(out.x)).toBeLessThan(1e-6);
-    expect(Math.abs(out.y)).toBeLessThan(1e-6);
-    expect(Math.abs(out.z)).toBeLessThan(1e-6);
+  it('aims where the face is turned', () => {
+    const turned = [...level];
+    turned[8] = -Math.sin(0.3);
+    turned[10] = Math.cos(0.3);
+    expect(readHead(turned).aimX).toBeCloseTo(12 * Math.sin(0.3));
+  });
+});
+
+describe('headToOffset', () => {
+  it('keeps still while the head does', () => {
+    const small = DEAD_ZONE_CM * 0.9;
+    expect(
+      headToOffset(at({ x: small, y: -small, z: -55 + small }), rest),
+    ).toEqual({ x: 0, y: 0, z: 0 });
   });
 
-  it('yaw inside dead-zone returns 0 on x', () => {
-    const out = poseToOffset(
-      { yaw: 0.02, pitch: 0, depth: DEPTH_REST },
-      zero,
-      1 / 60,
-      filter,
-    );
-    expect(out.x).toBe(0);
+  it('moves with the head: right, up, and in when it comes closer', () => {
+    const offset = headToOffset(at({ x: 4, y: 3, z: -50 }), rest);
+    expect(offset.x).toBeGreaterThan(0.03);
+    expect(offset.y).toBeGreaterThan(0.03);
+    expect(offset.z).toBeLessThan(-0.03);
   });
 
-  it('pitch inside dead-zone returns 0 on y', () => {
-    const out = poseToOffset(
-      { yaw: 0, pitch: 0.02, depth: DEPTH_REST },
-      zero,
-      1 / 60,
-      filter,
-    );
-    expect(out.y).toBe(0);
+  it('ignores turning the head', () => {
+    expect(headToOffset(at({ aimX: 8, aimY: 5 }), rest)).toEqual({
+      x: 0,
+      y: 0,
+      z: 0,
+    });
   });
 
-  it('large yaw clamps to +X_LIMIT', () => {
-    const out = poseToOffset(
-      { yaw: 5, pitch: 0, depth: DEPTH_REST },
-      zero,
-      1 / 60,
-      filter,
-    );
-    expect(out.x).toBeCloseTo(X_LIMIT, 5);
+  it('stops at the furthest places the layout is made for', () => {
+    const far = headToOffset(at({ x: 60, y: 60, z: 60 }), rest);
+    expect(far).toEqual({ x: X_LIMIT, y: Y_LIMIT, z: -Z_LIMIT });
+    const other = headToOffset(at({ x: -60, y: -60, z: -160 }), rest);
+    expect(other).toEqual({ x: -X_LIMIT, y: -Y_LIMIT, z: Z_LIMIT });
+  });
+});
+
+describe('headToPointer', () => {
+  it('moves by leaning and by turning', () => {
+    const lean = headToPointer(at({ x: 3 }), rest).x;
+    const turn = headToPointer(at({ aimX: 3 }), rest).x;
+    expect(lean).toBeGreaterThan(0.3);
+    expect(turn).toBeCloseTo(lean);
+  });
+});
+
+describe('createHeadFollower', () => {
+  const settle = (follow: ReturnType<typeof createHeadFollower>, from = 0) => {
+    let t = from;
+    for (; t <= from + SETTLE_S + 0.1; t += 1 / 30) follow(rest, t);
+    return t;
+  };
+
+  it('learns the resting position before it moves anything', () => {
+    const follow = createHeadFollower();
+    expect(follow(rest, 0)).toEqual({
+      offset: { x: 0, y: 0, z: 0 },
+      pointer: null,
+    });
+    const t = settle(follow);
+    expect(follow(rest, t)?.pointer).toEqual({ x: 0, y: 0 });
   });
 
-  it('large negative yaw clamps to -X_LIMIT', () => {
-    const out = poseToOffset(
-      { yaw: -5, pitch: 0, depth: DEPTH_REST },
-      zero,
-      1 / 60,
-      filter,
-    );
-    expect(out.x).toBeCloseTo(-X_LIMIT, 5);
+  it('eases towards a new position', () => {
+    const follow = createHeadFollower();
+    const t = settle(follow);
+    const first = follow(at({ x: 8 }), t)!.offset.x;
+    const second = follow(at({ x: 8 }), t + 1 / 30)!.offset.x;
+    expect(first).toBeLessThan(X_LIMIT);
+    expect(second).toBeGreaterThan(first);
   });
 
-  it('large pitch clamps to ±Y_LIMIT', () => {
-    const pos = poseToOffset(
-      { yaw: 0, pitch: 5, depth: DEPTH_REST },
-      zero,
-      1 / 60,
-      createPoseFilter(),
-    );
-    const neg = poseToOffset(
-      { yaw: 0, pitch: -5, depth: DEPTH_REST },
-      zero,
-      1 / 60,
-      createPoseFilter(),
-    );
-    expect(pos.y).toBeCloseTo(Y_LIMIT, 5);
-    expect(neg.y).toBeCloseTo(-Y_LIMIT, 5);
+  it('starts over when the face comes back after a while', () => {
+    const follow = createHeadFollower();
+    const t = settle(follow);
+    expect(follow(null, t)).toBeNull();
+    expect(follow(at({ x: 9 }), t + 0.3)?.pointer).not.toBeNull();
+    follow(null, t + 1);
+    const back = follow(at({ x: 9 }), t + 1 + FORGET_S + 0.1);
+    expect(back?.pointer).toBeNull();
   });
 
-  it('depth at rest returns 0 on z', () => {
-    const out = poseToOffset(
-      { yaw: 0, pitch: 0, depth: DEPTH_REST },
-      zero,
-      1 / 60,
-      filter,
-    );
-    expect(out.z).toBe(0);
-  });
-
-  it('depth swing clamps to ±Z_LIMIT', () => {
-    const close = poseToOffset(
-      { yaw: 0, pitch: 0, depth: DEPTH_REST - 5 },
-      zero,
-      1 / 60,
-      createPoseFilter(),
-    );
-    const far = poseToOffset(
-      { yaw: 0, pitch: 0, depth: DEPTH_REST + 5 },
-      zero,
-      1 / 60,
-      createPoseFilter(),
-    );
-    expect(close.z).toBeCloseTo(-Z_LIMIT, 5);
-    expect(far.z).toBeCloseTo(Z_LIMIT, 5);
-  });
-
-  it('smoothing is applied — step input produces a ramp after the first sample', () => {
-    // Seed the filter with a zero baseline, then step.
-    poseToOffset(neutral, zero, 1 / 60, filter);
-    const target = { yaw: 0.5, pitch: 0, depth: DEPTH_REST };
-    const step1 = poseToOffset(target, zero, 1 / 60, filter);
-    const step2 = poseToOffset(target, step1, 1 / 60, filter);
-    const step3 = poseToOffset(target, step2, 1 / 60, filter);
-    // After a seed, subsequent samples should not jump directly to the clamped
-    // target value — each step should advance partway.
-    expect(step1.x).toBeGreaterThan(0);
-    expect(step1.x).toBeLessThan(X_LIMIT);
-    expect(step2.x).toBeGreaterThan(step1.x);
-    expect(step3.x).toBeGreaterThan(step2.x);
+  it('keeps the resting position on a slow computer', () => {
+    const follow = createHeadFollower();
+    const t = settle(follow);
+    const update = follow(at({ x: 9 }), t + FORGET_S * 2);
+    expect(update?.pointer?.x).toBeGreaterThan(0.5);
   });
 });
 
 describe('applyOneEuro', () => {
+  const params = { minCutoff: 1, beta: 0.01, dCutoff: 1 };
+
   it('first sample returns the raw input (initialization)', () => {
     const state: OneEuroState = { xPrev: null, dxPrev: 0, tPrev: 0 };
-    const v = applyOneEuro(1, state, 0, {
-      minCutoff: 1,
-      beta: 0.01,
-      dCutoff: 1,
-    });
-    expect(v).toBe(1);
+    expect(applyOneEuro(1, state, 0, params)).toBe(1);
   });
 
   it('reduces a step-function input to a damped ramp once initialized', () => {
     const state: OneEuroState = { xPrev: null, dxPrev: 0, tPrev: 0 };
-    let t = 0;
-    // Seed at zero so the subsequent samples targeting 1 must ramp.
-    applyOneEuro(0, state, t, { minCutoff: 1, beta: 0.01, dCutoff: 1 });
-    const samples: number[] = [];
-    for (let i = 0; i < 20; i++) {
-      t += 1 / 60;
-      samples.push(
-        applyOneEuro(1, state, t, {
-          minCutoff: 1,
-          beta: 0.01,
-          dCutoff: 1,
-        }),
-      );
-    }
-    // Middle samples lie strictly between 0 (seed) and 1 (target)
-    for (const s of samples.slice(0, 3)) {
-      expect(s).toBeGreaterThan(0);
-      expect(s).toBeLessThan(1);
-    }
-    // Monotonically non-decreasing
-    for (let i = 1; i < samples.length; i++) {
-      expect(samples[i]).toBeGreaterThanOrEqual(samples[i - 1] - 1e-9);
+    applyOneEuro(0, state, 0, params);
+    let previous = 0;
+    for (let i = 1; i <= 20; i += 1) {
+      const sample = applyOneEuro(1, state, i / 60, params);
+      expect(sample).toBeGreaterThan(previous);
+      expect(sample).toBeLessThan(1);
+      previous = sample;
     }
   });
 });

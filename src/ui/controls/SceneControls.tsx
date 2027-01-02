@@ -17,13 +17,13 @@ export const SceneControls = (): React.ReactElement | null => {
   if (!isHydrated || !hasSeenIntro || !isDeskView) return null;
   return (
     <div className="scene-controls" data-testid="scene-controls">
-      <WebcamToggle />
+      <WebcamToggle tabIndex={TAB_ORDER.cornerHeadControl} />
       <button
         type="button"
         className="scene-control"
         data-testid="names-toggle"
         data-on={namesShown}
-        tabIndex={TAB_ORDER.showNames}
+        tabIndex={TAB_ORDER.cornerShowNames}
         onClick={() => sceneStore.getState().setNamesShown(!namesShown)}
       >
         <span aria-hidden="true" className="scene-control-light" />

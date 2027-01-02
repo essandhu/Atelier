@@ -59,6 +59,7 @@ export const GlobePanel = ({ onClose }: GlobePanelProps): React.ReactElement => 
         <h2
           id={TITLE_ID}
           style={{
+            fontFamily: 'var(--font-title)',
             fontSize: '1.5rem',
             fontWeight: 600,
             margin: '0.35rem 0 0 0',

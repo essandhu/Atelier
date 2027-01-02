@@ -17,7 +17,7 @@ Positions come from src/scene/room/layout.json, which the site also reads.
 three.js (x, y, z) is Blender (x, -z, y). Changing any geometry here means
 running `build` and all four bakes again, because the lightmap layout changes.
 """
-import ctypes, json, math, os, random, sys, time
+import ctypes, json, math, os, random, subprocess, sys, tempfile, time
 from pathlib import Path
 import bpy
 import numpy as np
@@ -455,6 +455,23 @@ if mode == 'build':
                               export_apply=True, export_yup=True, export_animations=False,
                               export_vertex_color='ACTIVE')
     sys.exit()
+
+# --- things on the wall --------------------------------------------------------
+# Separate models in the scene, here only so that they shade the wall and floor.
+# Their places repeat `src/scene/background/positions.ts` and `ambient/positions.ts`;
+# a test keeps the two alike.
+SHADING = {
+    'pinboard': (.21, .815, -2.378),
+    'pictureFrame': (.21, 1.375, -2.4),
+    'plant': (L['plantStand']['position'][0], L['plantStand']['height'], L['plantStand']['position'][2]),
+}
+for name, place in SHADING.items():
+    before = set(bpy.data.objects)
+    plain = os.path.join(tempfile.mkdtemp(), f'{name}.glb')
+    subprocess.run(['node', 'scripts/asset-pipeline/decompress-geometry.mjs', f'public/scene/props/{name}.glb', plain], cwd=ROOT, check=True)
+    bpy.ops.import_scene.gltf(filepath=plain)
+    for o in set(bpy.data.objects) - before:
+        if not o.parent: o.location = P(*place)
 
 # --- light --------------------------------------------------------------------
 K = L['light'][state]

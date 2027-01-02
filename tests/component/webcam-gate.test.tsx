@@ -153,7 +153,7 @@ describe('webcam/gate', () => {
       installGetUserMedia(() => Promise.resolve(fakeStream([fakeTrack()])));
       render(<WebcamConsentGate />);
       fireEvent.click(screen.getByTestId('webcam-gate-enable'));
-      await screen.findByText(/reduced-motion/i);
+      await screen.findByText(/reduced motion/i);
       expect(prefsStore.getState().webcamOptIn).toBe(false);
     });
   });

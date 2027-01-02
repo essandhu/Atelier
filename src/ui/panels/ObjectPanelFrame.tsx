@@ -16,7 +16,6 @@ const paperVars = {
   '--panel-ink-rgb': '31 21 16',
   '--color-ink': '#1f1510',
   '--accent': '#8a4a17',
-  '--panel-title-font': 'var(--font-title)',
 } as React.CSSProperties;
 
 const LINE_PX = 48;

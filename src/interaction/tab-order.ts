@@ -6,8 +6,8 @@
  * `projectBookStart + index` up to `projectBookMax`.
  *
  * Reading order:
- *   skip → intro → webcam → show names → hero book → project books → contact card →
- *   skills catalog → globe → pinboard → (eventsFeed reserved)
+ *   skip → intro → webcam → hero book → project books → contact card →
+ *   skills catalog → globe → pinboard → (eventsFeed reserved) → corner controls
  *
  * Any change here is a user-visible behaviour change — update
  * docs/keyboard-nav.md alongside.
@@ -16,8 +16,6 @@ export const TAB_ORDER = {
   skipToFallback: 1,
   introBeginButton: 2,
   webcamToggle: 3,
-  // Shares the corner with the webcam toggle once the intro has closed.
-  showNames: 4,
   // Phase 10 Stage A — the hero book (P10-09) replaces the retired
   // LiveActivityBook at this slot. The hero sits between the intro /
   // webcam pre-scene stops (1..3) and the project-book stack (100+) so
@@ -49,6 +47,9 @@ export const TAB_ORDER = {
   // page (retired in P10-09) and now reached via the pinboard. Slot kept
   // reserved so any back-compat path has a stable landing.
   eventsFeed: 200,
+  // Once the intro has closed, these sit in the corner of the desk view.
+  cornerHeadControl: 300,
+  cornerShowNames: 301,
 } as const;
 
 export type TabOrderKey = keyof typeof TAB_ORDER;

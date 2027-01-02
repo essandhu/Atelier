@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 240 240" width="720" height="720">
+  <defs>
+    <radialGradient id="skin" cx=".45" cy=".4" r=".7"><stop offset="0" stop-color="#eec3a0"/><stop offset=".65" stop-color="#d9a27c"/><stop offset="1" stop-color="#a87050"/></radialGradient>
+    <radialGradient id="socket"><stop offset="0" stop-color="#8a5638" stop-opacity=".55"/><stop offset="1" stop-color="#8a5638" stop-opacity="0"/></radialGradient>
+  </defs>
+  <path d="M20 240q8-50 62-58h76q54 8 62 58z" fill="#3b4a63"/>
+  <path d="M98 150h44v36q-22 20-44 0z" fill="#b87f5c"/>
+  <ellipse cx="120" cy="92" rx="62" ry="76" fill="#3a2618"/>
+  <ellipse cx="64" cy="106" rx="8" ry="15" fill="#c08862"/><ellipse cx="176" cy="106" rx="8" ry="15" fill="#c08862"/>
+  <path d="M68 92q0-52 52-52t52 52q0 42-20 64-16 18-32 18t-32-18q-20-22-20-64z" fill="url(#skin)"/>
+  <path d="M66 92q2-40 32-46 40 14 76 46 2-62-54-64-56 2-54 64z" fill="#3a2618"/>
+  <ellipse cx="97" cy="99" rx="19" ry="13" fill="url(#socket)"/><ellipse cx="143" cy="99" rx="19" ry="13" fill="url(#socket)"/>
+  <path d="M82 87q14-9 30-2" stroke="#3a2618" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <path d="M128 85q16-7 30 2" stroke="#3a2618" stroke-width="4.5" fill="none" stroke-linecap="round"/>
+  <g stroke="#3a2618" stroke-width="2"><path d="M84 101q13-11 26 0-13 8-26 0z" fill="#f6efe6"/><path d="M130 101q13-11 26 0-13 8-26 0z" fill="#f6efe6"/></g>
+  <circle cx="97" cy="100" r="5" fill="#3f2a1c"/><circle cx="143" cy="100" r="5" fill="#3f2a1c"/>
+  <circle cx="99" cy="98" r="1.4" fill="#fff"/><circle cx="145" cy="98" r="1.4" fill="#fff"/>
+  <path d="M115 98q-3 20-8 27 3 7 13 7t13-7q-5-7-8-27" fill="#c98f69" fill-opacity=".55"/>
+  <path d="M107 126q4 5 13 5t13-5" stroke="#8f5a3c" stroke-width="2.5" fill="none" stroke-linecap="round"/>
+  <path d="M98 147q12-6 22-3 10-3 22 3-10 12-22 12t-22-12z" fill="#b05a4c"/>
+  <path d="M98 147q22 4 44 0" stroke="#7a342c" stroke-width="2" fill="none"/>
+</svg>

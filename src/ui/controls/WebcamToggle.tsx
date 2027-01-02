@@ -15,6 +15,7 @@ import { track } from '@/telemetry/events';
 export interface WebcamToggleProps {
   /** Test hook: when true, skip the viewport-hidden branch. */
   forceShow?: boolean;
+  tabIndex?: number;
 }
 
 const TOOLTIP_OFF =
@@ -23,6 +24,7 @@ const TOOLTIP_ON = 'Switch your camera off.';
 
 export const WebcamToggle = ({
   forceShow = false,
+  tabIndex = TAB_ORDER.webcamToggle,
 }: WebcamToggleProps): React.ReactElement | null => {
   const narrow = useIsNarrowViewport();
   const webcamOptIn = usePrefsStore((s) => s.webcamOptIn);
@@ -67,7 +69,7 @@ export const WebcamToggle = ({
         aria-pressed={webcamOptIn}
         aria-busy={busy}
         disabled={busy}
-        tabIndex={TAB_ORDER.webcamToggle}
+        tabIndex={tabIndex}
         title={tooltip}
         onClick={() => {
           void handleClick();

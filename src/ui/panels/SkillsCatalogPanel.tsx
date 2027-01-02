@@ -16,6 +16,7 @@ export interface SkillsCatalogPanelProps {
 const TITLE_ID = 'skills-panel-title';
 
 const headingStyle: React.CSSProperties = {
+  fontFamily: 'var(--font-title)',
   fontSize: '1.75rem',
   fontWeight: 600,
   margin: 0,

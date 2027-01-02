@@ -20,7 +20,12 @@ describe('on-object page size', () => {
   });
 
   it('scales the projection with the viewport height', () => {
-    const at = (h: number): number => projectedWidthPx(0.2, [0, 1.4, 1.8], h, 45);
+    const at = (h: number): number => projectedWidthPx(
+        0.2,
+        { position: [0, 1.4, 1.5], rotation: [0, 0, 0] },
+        h,
+        45,
+      );
     expect(at(1000)).toBeCloseTo(at(500) * 2);
   });
 });

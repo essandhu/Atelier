@@ -12,7 +12,13 @@
  * desktop browsers is not first-class.
  */
 import { expect, test } from '@playwright/test';
-import { installWebcamMock, getGumCallCount } from './fixtures/webcam-mock';
+import { dismissIntro } from './fixtures/dismiss-intro';
+import {
+  getGumCallCount,
+  installFaceWebcam,
+  installWebcamMock,
+  moveFace,
+} from './fixtures/webcam-mock';
 
 // Intentionally leave the IntroOverlay mounted — the WebcamToggle lives
 // inside it and the spec exercises the in-overlay enable / disable flow.
@@ -135,4 +141,56 @@ test('reduced-motion short-circuit: getUserMedia is never called', async ({
   const calls = await getGumCallCount(page);
   expect(calls).toBe(0);
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
+});
+
+test('head control opens, scrolls and closes a page without mouse or keys', async ({
+  page,
+}) => {
+  await page.emulateMedia({ reducedMotion: 'no-preference' });
+  await dismissIntro(page);
+  await installFaceWebcam(page);
+  await page.goto('/?time=evening');
+  await page.getByTestId('webcam-toggle').click();
+  const sign = page.getByTestId('head-sign');
+  // The tracker comes from this site, so this also fails if its files are
+  // missing or the security policy blocks them.
+  await expect(sign).toHaveAttribute('data-status', 'tracking', {
+    timeout: 60_000,
+  });
+
+  const phase = () =>
+    page.evaluate(() =>
+      (
+        window as unknown as { __atelier: { scenePhase: () => string } }
+      ).__atelier.scenePhase(),
+    );
+  const offsetX = () =>
+    page.evaluate(
+      () =>
+        (
+          window as unknown as {
+            __atelier: { parallaxOffset: () => { x: number } };
+          }
+        ).__atelier.parallaxOffset().x,
+    );
+
+  await moveFace(page, { x: -24 });
+  await expect.poll(offsetX).toBeGreaterThan(0.05);
+  await expect.poll(phase, { timeout: 30_000 }).toBe('open');
+
+  await moveFace(page, { x: 0 });
+  await expect.poll(offsetX).toBeLessThan(0.02);
+  const scrolled = () =>
+    page.locator('[data-head-scroll]').evaluate((el) => el.scrollTop);
+  await page.waitForTimeout(1000);
+  await moveFace(page, { y: 24 });
+  await expect.poll(scrolled, { timeout: 30_000 }).toBeGreaterThan(50);
+
+  await moveFace(page, { x: -24, y: 0 });
+  await expect.poll(phase, { timeout: 30_000 }).toBe('closed');
+
+  await moveFace(page, { isHere: false });
+  await expect(sign).toHaveAttribute('data-status', 'looking');
+  await sign.getByRole('button', { name: 'Turn off' }).click();
+  await expect(sign).toHaveCount(0);
 });

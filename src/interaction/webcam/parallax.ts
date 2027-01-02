@@ -56,7 +56,7 @@ const clamp = (v: number, limit: number): number =>
   Math.max(-limit, Math.min(limit, v));
 
 const past = (v: number, zone: number): number =>
-  Math.sign(v) * Math.max(0, Math.abs(v) - zone);
+  Math.abs(v) <= zone ? 0 : v - Math.sign(v) * zone;
 
 /** Reads MediaPipe's facial transformation matrix (column by column, in cm). */
 export const readHead = (m: readonly number[]): HeadReading => ({
@@ -74,7 +74,7 @@ export const headToOffset = (
 ): Offset => ({
   x: clamp(past(head.x - rest.x, DEAD_ZONE_CM) * X_GAIN, X_LIMIT),
   y: clamp(past(head.y - rest.y, DEAD_ZONE_CM) * Y_GAIN, Y_LIMIT),
-  z: clamp(-past(head.z - rest.z, DEAD_ZONE_CM) * Z_GAIN, Z_LIMIT),
+  z: clamp(past(rest.z - head.z, DEAD_ZONE_CM) * Z_GAIN, Z_LIMIT),
 });
 
 export const headToPointer = (
@@ -171,7 +171,8 @@ export const createHeadFollower = () => {
   let filters: Record<(typeof KEYS)[number], OneEuroState> | null = null;
   let samples: HeadReading[] = [];
   let since = 0;
-  let lastSeen = -Infinity;
+  let lastSeen = 0;
+  let lostSince: number | null = null;
 
   const startOver = (t: number): void => {
     rest = null;
@@ -189,8 +190,15 @@ export const createHeadFollower = () => {
 
   /** `t` in seconds. Returns null while there is no face. */
   return (reading: HeadReading | null, t: number): HeadUpdate | null => {
-    if (!reading) return null;
-    if (!filters || t - lastSeen > FORGET_S) startOver(t);
+    if (!reading) {
+      lostSince ??= t;
+      return null;
+    }
+    // Only pictures without a face count: a slow computer just sends fewer.
+    if (!filters || (lostSince !== null && t - lostSince > FORGET_S)) {
+      startOver(t);
+    }
+    lostSince = null;
     const dt = Math.min(0.2, Math.max(0, t - lastSeen));
     lastSeen = t;
     const head = map((k) => applyOneEuro(reading[k], filters![k], t, SMOOTHING));

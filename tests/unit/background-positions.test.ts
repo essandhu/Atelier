@@ -63,8 +63,8 @@ describe('Phase 10 pinboard anchor', () => {
     expect(PINBOARD_POSITION[2]).toBeGreaterThan(BACK_WALL_Z);
   });
 
-  it('has an 0.8 × 0.5 × 0.02 m corkboard volume', () => {
-    expect(PINBOARD_SIZE).toEqual([0.8, 0.5, 0.02]);
+  it('is about a metre wide, so its cards can be read from the desk', () => {
+    expect(PINBOARD_SIZE).toEqual([1.02, 0.66, 0.022]);
     for (const axis of PINBOARD_SIZE) {
       expect(axis).toBeGreaterThan(0);
     }

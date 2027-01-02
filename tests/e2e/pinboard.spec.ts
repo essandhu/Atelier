@@ -9,9 +9,7 @@ import { dismissIntro } from './fixtures/dismiss-intro';
  * path `closed → opening → open` applies; no docking phase, no on-object
  * reading surface.
  *
- * Card tooltips: each PinboardCard carries a `title` attribute (native
- * tooltip) and `aria-label` mirroring the tooltip copy; hovering a card
- * flips `data-hovered="true"` on the card root.
+ * Each printed card has its text in a `title` and an `aria-label`.
  */
 
 test.beforeEach(async ({ page }) => {
@@ -77,10 +75,7 @@ test.describe('pinboard', () => {
     // Pinboard only mounts when the fixture snapshot derives ActivityStats.
     // Assert all four cards expose the tooltip handle — §5.11 contract.
     // The DOM `title` attribute drives native hover tooltips (pointer-over
-    // the DOM element triggers them). 3D-mesh hover state (the
-    // `data-hovered` attribute) is set from R3F raycaster events which
-    // Playwright's CSS-coordinate `mouse` doesn't reach — so this spec
-    // asserts the copy contract, not the 3D pointer interaction.
+    // the DOM element triggers them).
     const cards = [
       { testid: 'pinboard-card-commits', re: /commits in 90 days/i },
       { testid: 'pinboard-card-streak', re: /day streak/i },
