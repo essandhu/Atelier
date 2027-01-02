@@ -23,12 +23,13 @@ const INNER_PLACEHOLDER = '#d5cbb5';
 const INNER_FORWARD_OFFSET = FRAME_DEPTH / 2 + 0.002;
 
 // Default failover if the component is mounted without an explicit
-// `avatarUrl`. Matches `avatarRedirectUrl('ericksandhu')` shape so the
+// `avatarUrl`. Matches `avatarRedirectUrl('essandhu')` shape so the
 // WallPiece still has a valid pixel source while Scene.tsx is rewired to
 // thread the live snapshot value through (concurrent P10-09 edit). The
 // prop is optional for the same reason — Scene.tsx currently passes no
 // props and another worktree owns that mount.
-const DEFAULT_AVATAR_FAILOVER = 'https://github.com/ericksandhu.png?size=460';
+const DEFAULT_AVATAR_FAILOVER = 
+  'https://avatars.githubusercontent.com/essandhu?size=460';
 // Local avatar baked into /public by the P10-03 fetch script. Missing on
 // fresh clones (the file is .gitignored); the TextureLoader `onError`
 // callback handles that case by swapping to the redirect URL.
@@ -113,7 +114,10 @@ export const WallPiece = ({
   const innerMaterial = useMemo(() => {
     if (texture) {
       return (
+        // A distinct key mounts a new material. Adding a map to one that has
+        // already compiled leaves it untextured until `needsUpdate` is set.
         <meshStandardMaterial
+          key="avatar"
           map={texture}
           emissiveMap={texture}
           emissive="#ffffff"
@@ -125,6 +129,7 @@ export const WallPiece = ({
     }
     return (
       <meshStandardMaterial
+        key="placeholder"
         color={INNER_PLACEHOLDER}
         emissive={INNER_PLACEHOLDER}
         emissiveIntensity={0.25}

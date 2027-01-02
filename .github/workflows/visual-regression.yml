@@ -11,18 +11,16 @@ on:
 # ATELIER_VISUAL_REGRESSION is set (CI sets it by default here).
 env:
   NODE_VERSION: '20'
-  PNPM_VERSION: '9'
   ATELIER_VISUAL_REGRESSION: '1'
 
 jobs:
   visual:
-    runs-on: ubuntu-latest
+    # Playwright supports specific Ubuntu releases; `latest` moves past them.
+    runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
 
       - uses: pnpm/action-setup@v4
-        with:
-          version: ${{ env.PNPM_VERSION }}
 
       - uses: actions/setup-node@v4
         with:

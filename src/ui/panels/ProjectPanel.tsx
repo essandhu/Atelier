@@ -12,7 +12,7 @@ const sectionLabel: React.CSSProperties = {
   fontSize: '0.75rem',
   textTransform: 'uppercase',
   letterSpacing: '0.08em',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
   marginBottom: '0.25rem',
 };
 
@@ -66,7 +66,7 @@ export const ProjectPanel = ({
           style={{
             ...bodyStyle,
             marginTop: '0.5rem',
-            color: 'rgba(232, 226, 212, 0.82)',
+            color: 'rgb(var(--panel-ink-rgb) / 0.82)',
           }}
         >
           {project.summary}
@@ -94,8 +94,8 @@ export const ProjectPanel = ({
                   padding: '0.2rem 0.6rem',
                   fontSize: '0.8rem',
                   borderRadius: '999px',
-                  border: '1px solid rgba(232, 226, 212, 0.18)',
-                  color: 'rgba(232, 226, 212, 0.82)',
+                  border: '1px solid rgb(var(--panel-ink-rgb) / 0.18)',
+                  color: 'rgb(var(--panel-ink-rgb) / 0.82)',
                   fontFamily: 'var(--font-mono)',
                 }}
               >
@@ -128,7 +128,7 @@ export const ProjectPanel = ({
                     <figcaption
                       style={{
                         fontSize: '0.75rem',
-                        color: 'rgba(232, 226, 212, 0.55)',
+                        color: 'rgb(var(--panel-ink-rgb) / 0.74)',
                         marginTop: '0.25rem',
                       }}
                     >

@@ -13,6 +13,8 @@
 
 import { describe, expect, it } from 'vitest';
 import { Document, NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
+import draco3d from 'draco3dgltf';
 import { existsSync } from 'node:fs';
 import { join } from 'node:path';
 import {
@@ -255,6 +257,10 @@ describe('glb-validation / real assets (delivery gate)', () => {
     it.skipIf(!exists)(
       `validates ${contract.file} against the contract`,
       async () => {
+        // Shipped models are Draco-compressed.
+        io.registerExtensions(ALL_EXTENSIONS).registerDependencies({
+          'draco3d.decoder': await draco3d.createDecoderModule(),
+        });
         const doc = await io.read(path);
         const result = validateInteractiveAsset(doc, kind as InteractiveAssetKind);
         if (!result.ok) {

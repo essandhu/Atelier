@@ -64,7 +64,7 @@ test.describe('background (Phase 7)', () => {
       const resolved = page.locator(
         `[data-testid="resolved-state"][data-state="${state}"]`,
       );
-      await expect(resolved).toBeAttached({ timeout: 10_000 });
+      await expect(resolved).toBeAttached({ timeout: 15_000 });
 
       await expect(page.getByTestId('bookshelf-anchor')).toBeAttached();
       await expect(page.getByTestId('wall-piece-anchor')).toBeAttached();

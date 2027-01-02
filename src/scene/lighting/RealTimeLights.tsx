@@ -5,6 +5,11 @@ import type { TimeOfDayState } from '@/time-of-day/types';
 import { LAMP_BULB_POSITION } from '@/scene/Lamp';
 import { useLightmap } from '@/scene/lighting/Lightmaps';
 
+// Warm tungsten. The lamp is its own light source, so its colour must not
+// follow the window: at night the window is near-black (#1a1e2a) and tinting
+// the lamp with it blacks out the whole scene.
+export const LAMP_LIGHT_COLOR = '#ffb36b';
+
 interface RealTimeLightsProps {
   state: TimeOfDayState;
 }
@@ -40,7 +45,7 @@ export const RealTimeLights = ({
       )}
       <pointLight
         position={LAMP_BULB_POSITION}
-        color={preset.windowColor}
+        color={LAMP_LIGHT_COLOR}
         intensity={preset.lampIntensity}
         distance={6}
         decay={2}

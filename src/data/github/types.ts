@@ -18,7 +18,7 @@ export interface GithubSnapshot {
   username: string;
   contributions: ContributionDay[];
   events: ActivityEvent[];
-  // Stable redirect — https://github.com/{username}.png?size=460. Renders
+  // Stable redirect — https://avatars.githubusercontent.com/{username}?size=460. Renders
   // on the square WallPiece (§5.11). The local public/scene/avatar.jpg
   // fetched at build/ISR time is the primary texture; this URL is the
   // runtime failover if the local JPEG is missing.

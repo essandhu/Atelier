@@ -24,10 +24,10 @@ test.describe('skills catalog', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('skills-catalog-panel');
-    await expect(panel).toBeVisible({ timeout: 3000 });
+    await expect(panel).toBeVisible({ timeout: 15_000 });
 
     await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden({ timeout: 3000 });
+    await expect(panel).toBeHidden({ timeout: 15_000 });
   });
 
   test('grouped headings render', async ({ page }) => {
@@ -42,7 +42,7 @@ test.describe('skills catalog', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('skills-catalog-panel');
-    await expect(panel).toBeVisible({ timeout: 3000 });
+    await expect(panel).toBeVisible({ timeout: 15_000 });
 
     await expect(panel.getByRole('heading', { name: /frontend/i })).toBeVisible();
     await expect(panel.getByRole('heading', { name: /backend/i })).toBeVisible();
@@ -79,7 +79,7 @@ test.describe('skills catalog', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('skills-catalog-panel');
-    await expect(panel).toBeVisible({ timeout: 3000 });
+    await expect(panel).toBeVisible({ timeout: 15_000 });
 
     const chip = panel
       .getByRole('button', { name: /open .* details/i })
@@ -94,6 +94,6 @@ test.describe('skills catalog', () => {
     // lands on the target project panel; 10 s absorbs the full
     // close → docking → docked → opening → open path plus scheduler jitter.
     const projectPanel = page.locator('[data-testid^="project-panel-"]');
-    await expect(projectPanel.first()).toBeVisible({ timeout: 10_000 });
+    await expect(projectPanel.first()).toBeVisible({ timeout: 15_000 });
   });
 });

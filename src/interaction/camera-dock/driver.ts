@@ -272,13 +272,16 @@ export const useDockDriver = (
     obj.position.set(next.position[0], next.position[1], next.position[2]);
     obj.rotation.set(next.rotation[0], next.rotation[1], next.rotation[2]);
 
-    // Settle dispatch — only in the `docking` phase, and only on the
-    // transition frame (edge-trigger via `settled` flip). `settleDock()`
+    // Settle dispatch — only in the `docking` phase, which the dispatch itself
+    // ends, so it fires once. Do not also require `settled` to flip: an idle
+    // object is already settled, and reduced motion snaps to the pose in one
+    // step, so there would be no flip and the panel would never open.
+    // `settleDock()`
     // advances docking → docked; we immediately chain into `startOpening`
     // so the `<Html transform>` surface can mount in the `opening` phase
     // without a stuck-at-docked hole in the phase machine. The PanelFrame
     // / panel body owns the `opening → open` handoff via its own timer.
-    if (next.settled && !prev.settled && phase === 'docking') {
+    if (next.settled && phase === 'docking') {
       sceneStore.getState().settleDock();
       sceneStore.getState().startOpening();
     }

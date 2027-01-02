@@ -30,7 +30,7 @@ const headingStyle: React.CSSProperties = {
 const subtitleStyle: React.CSSProperties = {
   fontSize: '0.85rem',
   marginTop: '0.35rem',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
 };
 
 const listStyle: React.CSSProperties = {
@@ -47,7 +47,7 @@ const rowStyle: React.CSSProperties = {
   flexDirection: 'column',
   gap: '0.25rem',
   paddingTop: '0.85rem',
-  borderTop: '1px solid rgba(232, 226, 212, 0.08)',
+  borderTop: '1px solid rgb(var(--panel-ink-rgb) / 0.08)',
 };
 
 const metaRowStyle: React.CSSProperties = {
@@ -59,7 +59,7 @@ const metaRowStyle: React.CSSProperties = {
 
 const timestampStyle: React.CSSProperties = {
   fontFamily: 'var(--font-mono)',
-  color: 'rgba(232, 226, 212, 0.45)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
   fontSize: '0.72rem',
   letterSpacing: '0.02em',
 };
@@ -74,7 +74,7 @@ const kindStyle: React.CSSProperties = {
 
 const repoStyle: React.CSSProperties = {
   fontFamily: 'var(--font-mono)',
-  color: 'rgba(232, 226, 212, 0.6)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
   fontSize: '0.78rem',
 };
 
@@ -102,7 +102,7 @@ const newBadgeStyle: React.CSSProperties = {
 const emptyStyle: React.CSSProperties = {
   marginTop: '1.25rem',
   fontStyle: 'italic',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
 };
 
 const pad = (n: number): string => n.toString().padStart(2, '0');
@@ -137,7 +137,7 @@ export const EventsFeedPanel = ({
             fontSize: '0.75rem',
             textTransform: 'uppercase',
             letterSpacing: '0.08em',
-            color: 'rgba(232, 226, 212, 0.55)',
+            color: 'rgb(var(--panel-ink-rgb) / 0.74)',
             margin: 0,
           }}
         >

@@ -24,7 +24,7 @@ export type ActivePanel =
 // Kind-based routing for dockable vs non-dockable presentation. Matches §5.5:
 // `project`, `skills`, `contact` dock diegetically in the scene; `globe` and
 // `events` render 2D without a camera pathing preamble.
-const isDockableKind = (p: ActivePanel): boolean =>
+export const isDockableKind = (p: ActivePanel): boolean =>
   p.kind === 'project' || p.kind === 'skills' || p.kind === 'contact';
 
 export const panelIdOf = (p: ActivePanel): string => {

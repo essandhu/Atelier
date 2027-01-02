@@ -8,11 +8,9 @@ Each file matches a kind defined in `src/asset/interactive-asset-contract.ts`:
 - `contactCard.glb`
 - `globe.glb`
 
-The files themselves are not version-controlled (artist deliverables;
-gitignored). Validation runs against them in CI when present (see
-`tests/unit/glb-validation.test.ts`).
+Commit the files after running `pnpm assets:build`, which compresses them in
+place, and list the kind in `src/asset/shipped-models.ts`. Kinds that are not
+listed keep their placeholder geometry. Validation runs in CI for every file
+present (see `tests/unit/glb-validation.test.ts`).
 
-The client reviews delivered assets interactively at
-`/asset-review?asset={kind}` (dev only, local tool). Artists are not
-expected to run this tool — they deliver per the artist brief
-(`docs/phase-10-artist-brief.md`) and the client handles review.
+Review a model on its own at `/asset-review?asset={kind}` (dev only).

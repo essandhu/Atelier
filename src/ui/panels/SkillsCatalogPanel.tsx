@@ -25,7 +25,7 @@ const headingStyle: React.CSSProperties = {
 const subtitleStyle: React.CSSProperties = {
   fontSize: '0.9rem',
   marginTop: '0.35rem',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
 };
 
 const sectionStyle: React.CSSProperties = {
@@ -36,7 +36,7 @@ const sectionLabelStyle: React.CSSProperties = {
   fontSize: '0.75rem',
   textTransform: 'uppercase',
   letterSpacing: '0.08em',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
   marginBottom: '0.5rem',
 };
 
@@ -54,7 +54,7 @@ const skillRowStyle: React.CSSProperties = {
   flexDirection: 'column',
   gap: '0.15rem',
   paddingTop: '0.35rem',
-  borderTop: '1px solid rgba(232, 226, 212, 0.08)',
+  borderTop: '1px solid rgb(var(--panel-ink-rgb) / 0.08)',
 };
 
 const skillLabelStyle: React.CSSProperties = {
@@ -63,14 +63,14 @@ const skillLabelStyle: React.CSSProperties = {
 };
 
 const skillYearsStyle: React.CSSProperties = {
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
   marginLeft: '0.35rem',
   fontSize: '0.85rem',
 };
 
 const contextNoteStyle: React.CSSProperties = {
   fontSize: '0.8rem',
-  color: 'rgba(232, 226, 212, 0.55)',
+  color: 'rgb(var(--panel-ink-rgb) / 0.74)',
   lineHeight: 1.45,
 };
 
@@ -85,7 +85,7 @@ const chipStyle: React.CSSProperties = {
   padding: '0.2rem 0.6rem',
   fontSize: '0.75rem',
   borderRadius: '999px',
-  border: '1px solid rgba(232, 226, 212, 0.18)',
+  border: '1px solid rgb(var(--panel-ink-rgb) / 0.18)',
   background: 'transparent',
   color: 'var(--accent)',
   cursor: 'pointer',

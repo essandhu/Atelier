@@ -7,6 +7,7 @@ import type { Profile } from '@/content/profile';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { createPointerHandlers } from '@/interaction/pointer';
+import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
 import { POSES } from '@/interaction/camera-dock/poses';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
@@ -135,25 +136,16 @@ export const ContactCard = ({
             perpendicular to the card surface normal (world +Y), and
             scaled so the authored DOM width maps to the card width. */}
         {showDiegeticBody ? (
-          <group
-            position={[0, 0.0005, 0]}
-            rotation={[-Math.PI / 2, 0, 0]}
-            scale={cardWidth / POSES.contactCard.domSize.w}
-          >
-            <Html
-              transform
-              occlude={false}
-              pointerEvents="auto"
-              style={{
-                width: `${POSES.contactCard.domSize.w}px`,
-                height: `${POSES.contactCard.domSize.h}px`,
-              }}
+          <group position={[0, 0.0005, 0]} rotation={[-Math.PI / 2, 0, 0]}>
+            <DiegeticSurface
+              pose={POSES.contactCard}
+              worldWidth={cardWidth}
             >
               <ContactPanel
                 profile={profile}
                 onClose={() => sceneStore.getState().close()}
               />
-            </Html>
+            </DiegeticSurface>
           </group>
         ) : null}
       </group>

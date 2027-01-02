@@ -132,8 +132,9 @@ export const fetchGithubSnapshot = async (
   };
 };
 
-// Stable public redirect — used as the failover texture for the square
+// The CDN host directly, not github.com/{user}.png: that redirect carries no
+// CORS header, so WebGL may not use the image. Used as the failover texture for the square
 // WallPiece (§5.11) when public/scene/avatar.jpg is missing or stale.
 // `size=460` matches the 0.4 × 0.4 m frame at high-DPI rendering.
 export const avatarRedirectUrl = (username: string): string =>
-  `https://github.com/${encodeURIComponent(username)}.png?size=460`;
+  `https://avatars.githubusercontent.com/${encodeURIComponent(username)}?size=460`;

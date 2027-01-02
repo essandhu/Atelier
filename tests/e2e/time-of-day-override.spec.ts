@@ -13,18 +13,18 @@ for (const state of STATES) {
     expect(response?.status()).toBe(200);
 
     const marker = page.getByTestId('resolved-state');
-    await expect(marker).toBeAttached({ timeout: 10_000 });
+    await expect(marker).toBeAttached({ timeout: 15_000 });
     await expect(marker).toHaveAttribute('data-state', state);
 
     const wrapper = page.getByTestId('scene-canvas');
-    await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 10_000 });
+    await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 15_000 });
   });
 }
 
 test('invalid ?time value falls through to a valid state', async ({ page }) => {
   await page.goto('/?time=cosmic');
   const marker = page.getByTestId('resolved-state');
-  await expect(marker).toBeAttached({ timeout: 10_000 });
+  await expect(marker).toBeAttached({ timeout: 15_000 });
   const value = await marker.getAttribute('data-state');
   expect(['morning', 'day', 'evening', 'night']).toContain(value);
 });

@@ -10,13 +10,14 @@ import { createPointerHandlers } from '@/interaction/pointer';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
 import { POSES } from '@/interaction/camera-dock/poses';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
+import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockPhaseTimers } from '@/interaction/camera-dock/phase-timers';
 import { ProjectPanel } from '@/ui/panels/ProjectPanel';
 import {
   HERO_BOOK_POSITION,
   HERO_BOOK_ROTATION,
   HERO_BOOK_SIZE,
-  HERO_PAGE_FAN_RAD,
+  heroPageTilt,
 } from '@/scene/hero-book/positions';
 
 export interface HeroBookProps {
@@ -155,7 +156,7 @@ export const HeroBook = ({
             spine hinge) and tilts up by HERO_PAGE_FAN_RAD to fan open. */}
         <group
           position={[-SPINE_WIDTH / 2, 0, 0]}
-          rotation={[0, 0, HERO_PAGE_FAN_RAD]}
+          rotation={[0, 0, heroPageTilt('left')]}
         >
           <mesh
             position={[-halfPage, 0, 0]}
@@ -175,7 +176,7 @@ export const HeroBook = ({
             mount the `<Html transform>` reading surface. */}
         <group
           position={[SPINE_WIDTH / 2, 0, 0]}
-          rotation={[0, 0, -HERO_PAGE_FAN_RAD]}
+          rotation={[0, 0, heroPageTilt('right')]}
           name="heroBook:page"
         >
           <mesh
@@ -199,22 +200,16 @@ export const HeroBook = ({
             <group
               position={[halfPage, PAGE_THICKNESS / 2 + 0.0005, 0]}
               rotation={[-Math.PI / 2, 0, 0]}
-              scale={pageWidth / POSES.heroBook.domSize.w}
             >
-              <Html
-                transform
-                occlude={false}
-                pointerEvents="auto"
-                style={{
-                  width: `${POSES.heroBook.domSize.w}px`,
-                  height: `${POSES.heroBook.domSize.h}px`,
-                }}
+              <DiegeticSurface
+                pose={POSES.heroBook}
+                worldWidth={pageWidth}
               >
                 <ProjectPanel
                   project={project}
                   onClose={() => sceneStore.getState().close()}
                 />
-              </Html>
+              </DiegeticSurface>
             </group>
           ) : null}
         </group>

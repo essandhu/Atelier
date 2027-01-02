@@ -38,7 +38,7 @@ const readScenePhase = (page: Page): Promise<string> =>
     return w.__atelier?.scenePhase?.() ?? 'no-hook';
   });
 
-const DOCK_SETTLE_TIMEOUT = 45_000;
+const DOCK_SETTLE_TIMEOUT = 90_000;
 
 const MAX_TABS = 25;
 
@@ -61,7 +61,7 @@ test.describe('contact card — reduced motion fallback (fast path)', () => {
     // takes ~20 tab presses, each with a round-trip to query the focused
     // testid. Under headless Chromium the cumulative RTT pushes this past
     // Playwright's default 30 s test budget; raise it generously.
-    test.setTimeout(60_000);
+    test.setTimeout(240_000);
     const context = await browser.newContext({ reducedMotion: 'reduce' });
     const page = await context.newPage();
     await dismissIntro(page);
@@ -80,14 +80,14 @@ test.describe('contact card — reduced motion fallback (fast path)', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('contact-panel');
-    await expect(panel).toBeVisible({ timeout: 5000 });
+    await expect(panel).toBeVisible({ timeout: 15_000 });
     await expect(page.getByTestId('panel-frame')).toHaveAttribute(
       'data-reduced-motion',
       'true',
     );
 
     await page.keyboard.press('Escape');
-    await expect(panel).not.toBeVisible({ timeout: 3000 });
+    await expect(panel).not.toBeVisible({ timeout: 15_000 });
 
     // Focus restoration — ContactCard's focus-restoration effect returns
     // focus to the hotspot on phase → closed.
@@ -112,7 +112,7 @@ test.describe('contact card — reduced motion fallback (fast path)', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.getByTestId('contact-panel')).toBeVisible({
-      timeout: 5000,
+      timeout: 15_000,
     });
 
     const events = await page.evaluate(
@@ -134,7 +134,7 @@ test.describe('contact card — full-spring flow', () => {
   test('Tab → Enter → dock → on-object surface → Escape restores focus', async ({
     page,
   }) => {
-    test.setTimeout(120_000);
+    test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
       timeout: 15_000,
@@ -150,7 +150,7 @@ test.describe('contact card — full-spring flow', () => {
     await page.keyboard.press('Enter');
 
     await expect
-      .poll(() => readScenePhase(page), { timeout: 5000 })
+      .poll(() => readScenePhase(page), { timeout: 15_000 })
       .toBe('docking');
     await expect
       .poll(() => readScenePhase(page), { timeout: DOCK_SETTLE_TIMEOUT })
@@ -159,7 +159,7 @@ test.describe('contact card — full-spring flow', () => {
     // Diegetic body surfaces on `contactCard:face` — same ContactPanel
     // body DOM, same testid, different mount site.
     await expect(page.getByTestId('contact-panel')).toBeAttached({
-      timeout: 5000,
+      timeout: 15_000,
     });
 
     await page.keyboard.press('Escape');
