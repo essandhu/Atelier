@@ -3,7 +3,8 @@
 import { useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
-import { sceneStore, useSceneStore } from '@/store/scene-store';
+import { pointedOut, sceneStore, useSceneStore } from '@/store/scene-store';
+import { headStore } from '@/store/head-store';
 import { getMarked, type MarkedBox } from '@/interaction/marker/registry';
 import { expand, roundedPath, type Point } from '@/interaction/marker/outline';
 import { projectBox } from '@/interaction/marker/project-box';
@@ -16,13 +17,14 @@ const EDGE_PX = 8;
 export interface MarkerElements {
   halo: React.RefObject<SVGPathElement | null>;
   ring: React.RefObject<SVGPathElement | null>;
+  /** Fills along the ring while the head holds still on the object. */
+  fill: React.RefObject<SVGPathElement | null>;
   label: React.RefObject<HTMLDivElement | null>;
 }
 
-/** The object to point out: keyboard focus first, then the pointer. */
 const useMarkedId = (): string | null =>
   useSceneStore((s) =>
-    s.phase === 'closed' ? (s.focusedObject ?? s.hoveredObject) : null,
+    s.phase === 'closed' ? pointedOut(s) : null,
   );
 
 /**
@@ -52,6 +54,11 @@ export const ObjectMarker = ({
           <svg width="100%" height="100%">
             <path ref={elements.halo} className="object-marker-halo" />
             <path ref={elements.ring} className="object-marker-ring" />
+            <path
+              ref={elements.fill}
+              className="object-marker-fill"
+              pathLength={1}
+            />
           </svg>
           <div
             ref={elements.label}
@@ -75,16 +82,17 @@ export const ObjectMarkerTracker = ({
 }): null => {
   const cursor = useRef('');
   useFrame(({ camera, size, gl }) => {
-    const { phase, hoveredObject, focusedObject } = sceneStore.getState();
+    const state = sceneStore.getState();
+    const { phase, hoveredObject } = state;
     const pointing = phase === 'closed' && hoveredObject ? 'pointer' : '';
     if (pointing !== cursor.current) {
       cursor.current = pointing;
       gl.domElement.style.cursor = pointing;
     }
 
-    const id = focusedObject ?? hoveredObject;
+    const id = pointedOut(state);
     const marked = id ? getMarked(id) : undefined;
-    const { halo, ring, label } = elements;
+    const { halo, ring, fill, label } = elements;
     if (!marked || !ring.current || !halo.current || !label.current) return;
 
     const outlineOf = (box: MarkedBox): Point[] =>
@@ -96,6 +104,11 @@ export const ObjectMarkerTracker = ({
     const path = roundedPath(outline, CORNER_PX);
     halo.current.setAttribute('d', path);
     ring.current.setAttribute('d', path);
+    if (fill.current) {
+      const { progress } = headStore.getState();
+      fill.current.setAttribute('d', progress > 0 ? path : '');
+      fill.current.style.strokeDashoffset = `${1 - progress}`;
+    }
 
     const xs = outline.map((p) => p[0]);
     const ys = (marked.clear ? outlineOf(marked.clear) : outline).map(

@@ -103,6 +103,7 @@ const DialogPanelFrame = ({
         <div style={contentWrapperStyleFor(narrow)}>
           <DialogPrimitive.Content
             data-testid="panel-frame"
+            data-head-scroll
             data-reduced-motion={reducedMotion ? 'true' : 'false'}
             aria-labelledby={titleId}
             aria-describedby={undefined}
@@ -166,6 +167,7 @@ const DialogPanelFrame = ({
                   variant="ghost"
                   size="icon"
                   aria-label="Close panel"
+                  data-head-target="close"
                   onClick={onClose}
                 >
                   <XIcon />

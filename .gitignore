@@ -72,3 +72,6 @@ docs/
 *.blend
 *.blend1
 __pycache__/
+
+# Copied from @mediapipe/tasks-vision before dev and build
+public/head-tracking/wasm/

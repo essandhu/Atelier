@@ -67,7 +67,13 @@ import {
   ObjectMarkerTracker,
   type MarkerElements,
 } from '@/interaction/marker/ObjectMarker';
+import {
+  ObjectNames,
+  ObjectNamesTracker,
+} from '@/interaction/marker/ObjectNames';
 import { sceneStore, useSceneStore } from '@/store/scene-store';
+import { HeadSign } from '@/ui/controls/HeadSign';
+import { SceneControls } from '@/ui/controls/SceneControls';
 import { LiveRegion } from '@/ui/a11y/LiveRegion';
 import { IntroOverlay } from '@/ui/intro/IntroOverlay';
 import { StartupSequence } from '@/ui/intro/StartupSequence';
@@ -92,6 +98,7 @@ import {
 } from '@/store/webcam-stream-store';
 import { parallaxStore } from '@/store/parallax-store';
 import { FaceTracker } from '@/interaction/webcam/FaceTracker';
+import { HandsFree } from '@/interaction/webcam/HandsFree';
 import { DeviceOrientationListener } from '@/interaction/webcam/DeviceOrientationListener';
 import { resolve } from '@/time-of-day/resolve';
 import { track } from '@/telemetry/events';
@@ -265,8 +272,9 @@ const ResolvedEffects = (): React.ReactElement => {
 const useMarkerElements = (): MarkerElements => {
   const halo = useRef<SVGPathElement>(null);
   const ring = useRef<SVGPathElement>(null);
+  const fill = useRef<SVGPathElement>(null);
   const label = useRef<HTMLDivElement>(null);
-  return useMemo(() => ({ halo, ring, label }), []);
+  return useMemo(() => ({ halo, ring, fill, label }), []);
 };
 
 export const Scene = (props: SceneProps): React.ReactElement => {
@@ -274,6 +282,8 @@ export const Scene = (props: SceneProps): React.ReactElement => {
   const pageMeshRef = useRef<THREE.Mesh>(null);
   const firedRef = useRef(false);
   const markerElements = useMarkerElements();
+  const namesRef = useRef<HTMLDivElement>(null);
+  const headDotRef = useRef<HTMLDivElement>(null);
 
   const events = useMemo(
     () => props.githubSnapshot?.events ?? [],
@@ -349,6 +359,28 @@ export const Scene = (props: SceneProps): React.ReactElement => {
     };
   }, []);
 
+  // The choice outlives the page but the camera does not, so a visitor who comes
+  // back switches it on again themselves.
+  useEffect(() => {
+    if (!webcamStreamStore.getState().activeStream) {
+      prefsStore.getState().setWebcamOptIn(false);
+    }
+  }, []);
+
+  const isHeadControlOn = Boolean(webcamOptIn && activeStream && !reducedMotion);
+  useEffect(() => {
+    if (!isHeadControlOn) return;
+    // Enlarges the buttons that the head can press.
+    document.body.classList.add('head-control');
+    // A camera that is unplugged or taken away ends its tracks.
+    const tracks = activeStream?.getTracks() ?? [];
+    for (const t of tracks) t.addEventListener('ended', disableWebcam);
+    return () => {
+      document.body.classList.remove('head-control');
+      for (const t of tracks) t.removeEventListener('ended', disableWebcam);
+    };
+  }, [isHeadControlOn, activeStream]);
+
   // If reduced-motion flips on mid-session with the webcam active, tear down.
   useEffect(() => {
     if (reducedMotion && webcamOptIn) disableWebcam();
@@ -385,6 +417,8 @@ export const Scene = (props: SceneProps): React.ReactElement => {
           <Camera />
           <AdaptiveResolution onChange={lowerResolution} />
           <ObjectMarkerTracker elements={markerElements} />
+          <ObjectNamesTracker container={namesRef} />
+          {isHeadControlOn && <HandsFree dot={headDotRef} />}
           <ResolvedSceneContent
             lampBulbRef={lampBulbRef}
             pageMeshRef={pageMeshRef}
@@ -396,9 +430,23 @@ export const Scene = (props: SceneProps): React.ReactElement => {
         </Suspense>
       </Canvas>
       <ObjectMarker elements={markerElements} />
+      <ObjectNames container={namesRef} />
+      <SceneControls />
       <ResolvedStateMarker />
       <BackgroundAnchors />
-      {webcamOptIn && activeStream && !reducedMotion && (
+      {isHeadControlOn && (
+        <>
+          <div
+            ref={headDotRef}
+            aria-hidden="true"
+            className="head-dot"
+            data-testid="head-dot"
+            hidden
+          />
+          <HeadSign />
+        </>
+      )}
+      {isHeadControlOn && activeStream && (
         <FaceTracker
           stream={activeStream}
           onFrameDrop={(fps) =>
@@ -409,11 +457,8 @@ export const Scene = (props: SceneProps): React.ReactElement => {
             })
           }
           onError={(err) => {
-            // Log only — don't tear down on init errors (e.g. MediaPipe load
-            // failure). The stream + opt-in stay live so the user can retry
-            // or simply keep using the scene without parallax. Explicit
-            // teardown still runs through disableWebcam() via the toggle.
-            console.warn('[FaceTracker] init error', err.message);
+            // The sign says so on screen, with a button to switch it off.
+            console.warn('[FaceTracker]', err.message);
           }}
         />
       )}

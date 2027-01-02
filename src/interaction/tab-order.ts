@@ -6,7 +6,7 @@
  * `projectBookStart + index` up to `projectBookMax`.
  *
  * Reading order:
- *   skip → intro → webcam → hero book → project books → contact card →
+ *   skip → intro → webcam → show names → hero book → project books → contact card →
  *   skills catalog → globe → pinboard → (eventsFeed reserved)
  *
  * Any change here is a user-visible behaviour change — update
@@ -16,6 +16,8 @@ export const TAB_ORDER = {
   skipToFallback: 1,
   introBeginButton: 2,
   webcamToggle: 3,
+  // Shares the corner with the webcam toggle once the intro has closed.
+  showNames: 4,
   // Phase 10 Stage A — the hero book (P10-09) replaces the retired
   // LiveActivityBook at this slot. The hero sits between the intro /
   // webcam pre-scene stops (1..3) and the project-book stack (100+) so

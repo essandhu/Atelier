@@ -124,6 +124,7 @@ export const ObjectPanelFrame = ({
       // Focusable, so arrow keys and Page Down scroll it.
       tabIndex={0}
       data-testid="object-panel-frame"
+      data-head-scroll
       data-title-id={titleId}
       onKeyDown={onKeyDown}
       onScroll={updateScrollCue}
@@ -160,6 +161,7 @@ export const ObjectPanelFrame = ({
           variant="ghost"
           size="icon"
           aria-label="Close panel"
+          data-head-target="close"
           onClick={onClose}
           style={{ backgroundColor: PAPER }}
         >

@@ -48,6 +48,8 @@ export interface SceneState {
   hoveredObject: string | null;
   /** Object reached with the keyboard. It outranks the one under the pointer. */
   focusedObject: string | null;
+  /** Object chosen with the head. It outranks both. */
+  headObject: string | null;
   openedAt: number | null;
   /** True while every object shows its name at once. */
   namesShown: boolean;
@@ -59,8 +61,14 @@ export interface SceneState {
   markClosed: () => void;
   setHovered: (id: string | null) => void;
   setFocused: (id: string | null) => void;
+  setHeadObject: (id: string | null) => void;
   setNamesShown: (shown: boolean) => void;
 }
+
+/** The object to point out, whichever way the visitor got to it. */
+export const pointedOut = (
+  s: Pick<SceneState, 'headObject' | 'focusedObject' | 'hoveredObject'>,
+): string | null => s.headObject ?? s.focusedObject ?? s.hoveredObject;
 
 const now = (): number =>
   typeof performance !== 'undefined' ? performance.now() : Date.now();
@@ -70,6 +78,7 @@ export const sceneStore = createStore<SceneState>((set, get) => ({
   activePanel: null,
   hoveredObject: null,
   focusedObject: null,
+  headObject: null,
   openedAt: null,
   namesShown: false,
 
@@ -129,6 +138,7 @@ export const sceneStore = createStore<SceneState>((set, get) => ({
 
   setHovered: (id) => set({ hoveredObject: id }),
   setFocused: (id) => set({ focusedObject: id }),
+  setHeadObject: (id) => set({ headObject: id }),
   setNamesShown: (shown) => set({ namesShown: shown }),
 }));
 

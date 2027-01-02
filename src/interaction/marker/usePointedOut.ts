@@ -4,6 +4,7 @@ import { useEffect, useMemo, useRef } from 'react';
 import { useFrame } from '@react-three/fiber';
 import * as THREE from 'three';
 import {
+  pointedOut,
   sceneStore,
   useSceneStore,
   type ActivePanel,
@@ -41,8 +42,7 @@ export const usePointedOut = (
   }, [id, panel, object, described]);
 
   const isPointedOut = useSceneStore(
-    (s) =>
-      s.phase === 'closed' && (s.focusedObject ?? s.hoveredObject) === id,
+    (s) => s.phase === 'closed' && pointedOut(s) === id,
   );
   useFrame((_, delta) => {
     hover.current = THREE.MathUtils.damp(

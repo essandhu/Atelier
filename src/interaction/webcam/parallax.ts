@@ -1,39 +1,95 @@
 /**
- * Pure math: face pose → camera parallax offset.
+ * From a tracked face to camera movement and a pointer.
  *
- * Dead-zone + clamp + one-euro smoothing. The dead-zone + clamp combination
- * makes parallax read as "subtle" — the one-euro filter removes jitter while
- * preserving fast-motion responsiveness (slow moves get heavier smoothing,
- * fast ones get less, which is the whole point of the adaptive cutoff).
+ * The camera follows where the head is, as if the screen were a window: lean
+ * right and it moves right, come closer and it moves in. The pointer that
+ * chooses objects uses a spot in front of the face instead, so that turning
+ * the head moves it as well as leaning does.
  *
- * Reference: Casiez, Roussel, Vogel — "1€ Filter: A Simple Speed-based Low-pass
+ * Distances from the tracker are in centimetres, in the camera's axes: x to
+ * the right of the picture (the visitor's left), y up, z towards the visitor's
+ * screen from far away, so it is negative and grows as they come closer.
+ *
+ * Smoothing: Casiez, Roussel, Vogel, "1€ Filter: A Simple Speed-based Low-pass
  * Filter for Noisy Input in Interactive Systems" (CHI 2012).
  */
-
-export interface Pose {
-  /** radians */
-  yaw: number;
-  /** radians */
-  pitch: number;
-  /** meters from camera */
-  depth: number;
+export interface HeadReading {
+  /** Head position in cm, from the visitor's side: right, up, towards the screen. */
+  x: number;
+  y: number;
+  z: number;
+  /** How far the spot in front of the face is from the head, in cm. */
+  aimX: number;
+  aimY: number;
 }
 
+/** Camera movement in metres. */
 export interface Offset {
   x: number;
   y: number;
   z: number;
 }
 
-export const YAW_DEAD_ZONE = 0.04; // ~2.3°
-export const PITCH_DEAD_ZONE = 0.04;
-export const X_GAIN = 0.35;
+/** -1 to 1 covers every object on the desk. Right and up are positive. */
+export interface Pointer {
+  x: number;
+  y: number;
+}
+
+/** Furthest the camera goes, in metres. The layout is checked at these. */
 export const X_LIMIT = 0.18;
-export const Y_GAIN = 0.3;
 export const Y_LIMIT = 0.12;
-export const Z_GAIN = 0.2;
 export const Z_LIMIT = 0.1;
-export const DEPTH_REST = 0.55;
+/** Head movement in cm that is ignored, so sitting still keeps the view still. */
+export const DEAD_ZONE_CM = 0.5;
+// Leaning about 10 cm sideways or closer, or 6 cm up, reaches the limits.
+const X_GAIN = 0.019;
+const Y_GAIN = 0.02;
+const Z_GAIN = 0.0105;
+
+const AIM_REACH_CM = 12;
+const POINTER_X_CM = 6;
+const POINTER_Y_CM = 3.4;
+const POINTER_LIMIT = 1.4;
+
+const clamp = (v: number, limit: number): number =>
+  Math.max(-limit, Math.min(limit, v));
+
+const past = (v: number, zone: number): number =>
+  Math.sign(v) * Math.max(0, Math.abs(v) - zone);
+
+/** Reads MediaPipe's facial transformation matrix (column by column, in cm). */
+export const readHead = (m: readonly number[]): HeadReading => ({
+  // `|| 0` also turns -0 into 0.
+  x: -(m[12] ?? 0) || 0,
+  y: m[13] ?? 0,
+  z: m[14] ?? 0,
+  aimX: -(m[8] ?? 0) * AIM_REACH_CM || 0,
+  aimY: (m[9] ?? 0) * AIM_REACH_CM,
+});
+
+export const headToOffset = (
+  head: HeadReading,
+  rest: HeadReading,
+): Offset => ({
+  x: clamp(past(head.x - rest.x, DEAD_ZONE_CM) * X_GAIN, X_LIMIT),
+  y: clamp(past(head.y - rest.y, DEAD_ZONE_CM) * Y_GAIN, Y_LIMIT),
+  z: clamp(-past(head.z - rest.z, DEAD_ZONE_CM) * Z_GAIN, Z_LIMIT),
+});
+
+export const headToPointer = (
+  head: HeadReading,
+  rest: HeadReading,
+): Pointer => ({
+  x: clamp(
+    (head.x + head.aimX - rest.x - rest.aimX) / POINTER_X_CM,
+    POINTER_LIMIT,
+  ),
+  y: clamp(
+    (head.y + head.aimY - rest.y - rest.aimY) / POINTER_Y_CM,
+    POINTER_LIMIT,
+  ),
+});
 
 export interface OneEuroParams {
   minCutoff: number;
@@ -46,12 +102,6 @@ export interface OneEuroState {
   dxPrev: number;
   tPrev: number;
 }
-
-const clamp = (v: number, lo: number, hi: number): number =>
-  v < lo ? lo : v > hi ? hi : v;
-
-const applyDeadZone = (v: number, dz: number): number =>
-  Math.abs(v) < dz ? 0 : v;
 
 const alpha = (dt: number, cutoff: number): number => {
   const tau = 1 / (2 * Math.PI * cutoff);
@@ -88,58 +138,75 @@ export const applyOneEuro = (
   return xHat;
 };
 
-// Per-channel filter state. Module-scoped so a single FaceTracker session's
-// successive poseToOffset calls share smoothing. Callers owning multiple
-// independent sessions should use `createPoseFilter()` directly.
-const createChannel = (): OneEuroState => ({
-  xPrev: null,
-  dxPrev: 0,
-  tPrev: 0,
+// In cm: steady while the head is still, quick once it moves.
+const SMOOTHING: OneEuroParams = { minCutoff: 1, beta: 0.08, dCutoff: 1 };
+
+const KEYS = ['x', 'y', 'z', 'aimX', 'aimY'] as const;
+
+const map = (f: (key: (typeof KEYS)[number]) => number): HeadReading => ({
+  x: f('x'),
+  y: f('y'),
+  z: f('z'),
+  aimX: f('aimX'),
+  aimY: f('aimY'),
 });
 
-export interface PoseFilter {
-  x: OneEuroState;
-  y: OneEuroState;
-  z: OneEuroState;
-  t: number;
+/** How long the visitor sits still at the start, in seconds. */
+export const SETTLE_S = 0.7;
+/** A face gone this long may come back in another seat, so it starts over. */
+export const FORGET_S = 1.5;
+// People sink into their chair. Close to rest, "rest" follows them slowly.
+const DRIFT_S = 25;
+const DRIFT_RANGE_CM = 2;
+
+export interface HeadUpdate {
+  offset: Offset;
+  /** Null until the resting position is known. */
+  pointer: Pointer | null;
 }
 
-export const createPoseFilter = (): PoseFilter => ({
-  x: createChannel(),
-  y: createChannel(),
-  z: createChannel(),
-  t: 0,
-});
+/** Follows one visitor. Call `see` for each picture, with `null` for no face. */
+export const createHeadFollower = () => {
+  let rest: HeadReading | null = null;
+  let filters: Record<(typeof KEYS)[number], OneEuroState> | null = null;
+  let samples: HeadReading[] = [];
+  let since = 0;
+  let lastSeen = -Infinity;
 
-const sharedFilter: PoseFilter = createPoseFilter();
+  const startOver = (t: number): void => {
+    rest = null;
+    samples = [];
+    since = t;
+    const channel = (): OneEuroState => ({ xPrev: null, dxPrev: 0, tPrev: 0 });
+    filters = {
+      x: channel(),
+      y: channel(),
+      z: channel(),
+      aimX: channel(),
+      aimY: channel(),
+    };
+  };
 
-const DEFAULT_PARAMS: OneEuroParams = {
-  minCutoff: 1,
-  beta: 0.01,
-  dCutoff: 1,
-};
-
-/**
- * `prev` is accepted for API parity with the architecture-doc signature but
- * is unused — smoothing state lives inside the module-scoped filter because
- * the one-euro algorithm needs both x_prev AND dx_prev, not just the last
- * emitted offset. `dt` is used to advance the filter clock.
- */
-export const poseToOffset = (
-  pose: Pose,
-  _prev: Offset,
-  dt: number,
-  filter: PoseFilter = sharedFilter,
-  params: OneEuroParams = DEFAULT_PARAMS,
-): Offset => {
-  const yaw = applyDeadZone(pose.yaw, YAW_DEAD_ZONE);
-  const pitch = applyDeadZone(pose.pitch, PITCH_DEAD_ZONE);
-  const rawX = clamp(yaw * X_GAIN, -X_LIMIT, X_LIMIT);
-  const rawY = clamp(pitch * Y_GAIN, -Y_LIMIT, Y_LIMIT);
-  const rawZ = clamp((pose.depth - DEPTH_REST) * Z_GAIN, -Z_LIMIT, Z_LIMIT);
-  filter.t += dt;
-  const x = applyOneEuro(rawX, filter.x, filter.t, params);
-  const y = applyOneEuro(rawY, filter.y, filter.t, params);
-  const z = applyOneEuro(rawZ, filter.z, filter.t, params);
-  return { x, y, z };
+  /** `t` in seconds. Returns null while there is no face. */
+  return (reading: HeadReading | null, t: number): HeadUpdate | null => {
+    if (!reading) return null;
+    if (!filters || t - lastSeen > FORGET_S) startOver(t);
+    const dt = Math.min(0.2, Math.max(0, t - lastSeen));
+    lastSeen = t;
+    const head = map((k) => applyOneEuro(reading[k], filters![k], t, SMOOTHING));
+    if (!rest) {
+      samples.push(head);
+      if (t - since >= SETTLE_S) {
+        rest = map(
+          (k) => samples.reduce((sum, s) => sum + s[k], 0) / samples.length,
+        );
+      }
+      return { offset: { x: 0, y: 0, z: 0 }, pointer: null };
+    }
+    const from = rest;
+    if (KEYS.every((k) => Math.abs(head[k] - from[k]) < DRIFT_RANGE_CM)) {
+      rest = map((k) => from[k] + ((head[k] - from[k]) * dt) / DRIFT_S);
+    }
+    return { offset: headToOffset(head, rest), pointer: headToPointer(head, rest) };
+  };
 };
