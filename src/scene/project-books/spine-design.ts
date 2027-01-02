@@ -58,6 +58,12 @@ const DIMENSIONS: SpineDimensions = {
   depth: 0.16,
 };
 
+/**
+ * The open book as two pages side by side. `fold` is where they meet, on the
+ * axis that runs from the spine to the fore edge (Z).
+ */
+export const SPREAD = { width: 0.298, height: 0.186, fold: -0.0745 } as const;
+
 // Books are visually similar across projects; the spine drives color/material,
 // not size. The spine argument is kept in the signature so future phases can
 // vary dimensions per material without a breaking change.

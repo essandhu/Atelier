@@ -31,5 +31,11 @@
     "sentry.edge.config.ts",
     ".next/types/**/*.ts"
   ],
-  "exclude": ["node_modules", ".next", "out", "build"]
+  "exclude": [
+    "node_modules",
+    ".next",
+    "out",
+    "build",
+    "scripts/project-media"
+  ]
 }

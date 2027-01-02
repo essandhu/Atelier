@@ -149,6 +149,26 @@ test.describe('Accessibility — panels', () => {
     await runAxe(page, 'project panel open');
   });
 
+  test('every page of a picture book — zero serious/critical', async ({
+    page,
+  }) => {
+    await dismissIntro(page);
+    await page.goto('/?time=evening');
+    await waitForScene(page);
+    const book = page.getByTestId('project-book-twitch-chat-lab');
+    await expect(book).toBeAttached({ timeout: SCENE_LOAD_MS });
+    await book.focus();
+    await page.keyboard.press('Enter');
+    await expect(
+      page.getByTestId('project-panel-twitch-chat-lab'),
+    ).toBeVisible();
+    for (const name of ['See it', 'How it works', 'Details']) {
+      await expect(page.getByRole('group', { name })).toBeVisible();
+      await runAxe(page, `picture book: ${name}`);
+      await page.keyboard.press('ArrowRight');
+    }
+  });
+
   test('skills-catalog panel open — zero serious/critical', async ({
     page,
   }) => {

@@ -7,6 +7,7 @@ import {
 import { CONTACT_CARD_SIZE } from '@/scene/ambient/positions';
 import { framingFor } from '@/scene/framing';
 import { HERO_PAGE } from '@/scene/hero-book/positions';
+import { SPREAD } from '@/scene/project-books/spine-design';
 import { INDEX_CARD } from '@/scene/skills/positions';
 
 /** Size of the page to read, and which way it faces at rest. */
@@ -23,6 +24,13 @@ const PAGES: Record<
     size: [0.19, 0.15],
     centre: [0, 0, 0],
     normal: [0, 1, 0],
+    up: [0, 0, -1],
+  },
+  pictureBook: {
+    size: [SPREAD.height, SPREAD.width],
+    centre: [0, 0, SPREAD.fold],
+    normal: [0, 1, 0],
+    // The long way across the pages, which lies level on the screen.
     up: [0, 0, -1],
   },
   heroBook: {

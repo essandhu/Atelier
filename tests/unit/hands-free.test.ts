@@ -23,7 +23,7 @@ const desk: Place = {
   kind: 'desk',
   spots: [spot('globe', 100, 300), spot('book', 400, 300), spot('board', 700, 300)],
 };
-const page: Place = { kind: 'page', id: 'close', side: 'right' };
+const page: Place = { kind: 'page', right: 'close' };
 const middle: Pointer = { x: 0, y: 0 };
 
 /** Runs at 30 pictures a second and remembers what happened. */
@@ -124,6 +124,17 @@ describe('reading with the head', () => {
     expect(turned.chosen).toBe('close');
     expect(turned.scroll).toBe(0);
     expect(go({ x: 1, y: 0 }, page, 1.5).confirmed).toBe(1);
+  });
+
+  it('turns to either side, and comes back to the middle in between', () => {
+    const go = visitor();
+    const book: Place = { kind: 'page', left: 'previous', right: 'next' };
+    go(middle, book, 1);
+    expect(go({ x: 1, y: 0 }, book, 1).chosen).toBe('next');
+    expect(go({ x: 1, y: 0 }, book, 6).confirmed).toBe(1);
+    go(middle, book, 1);
+    expect(go({ x: -1, y: 0 }, book, 1).chosen).toBe('previous');
+    expect(go({ x: -1, y: 0 }, book, 1.5).confirmed).toBe(1);
   });
 
   it('still closes when a quick turn loses the face for a moment', () => {

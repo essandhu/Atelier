@@ -1,45 +1,14 @@
 'use client';
 
-import { useEffect, useRef, useState } from 'react';
+import { useEffect, useRef } from 'react';
 import { ChevronDownIcon, XIcon } from 'lucide-react';
 import type { PanelFrameProps } from '@/ui/panels/PanelFrame';
 import { PAPER, paperVars } from '@/ui/panels/paper';
+import { scrollWithKey, useMoreBelow } from '@/ui/panels/scrolling';
 import { Button } from '@/ui/primitives/button';
 
 const FOCUSABLE =
   'a[href], button:not([disabled]), [tabindex]:not([tabindex="-1"])';
-
-const LINE_PX = 48;
-
-// The surface's transform changes every frame while the camera moves, which
-// can cancel the browser's own animated key scrolling, so keys set the
-// position directly. Returns null for keys that do not scroll.
-const scrollTargetFor = (
-  event: React.KeyboardEvent,
-  el: HTMLElement,
-): number | null => {
-  const page = el.clientHeight * 0.85;
-  switch (event.key) {
-    case 'ArrowDown':
-      return el.scrollTop + LINE_PX;
-    case 'ArrowUp':
-      return el.scrollTop - LINE_PX;
-    case 'PageDown':
-      return el.scrollTop + page;
-    case 'PageUp':
-      return el.scrollTop - page;
-    case 'Home':
-      return 0;
-    case 'End':
-      return el.scrollHeight;
-    case ' ':
-      // Space activates a focused button or link; only the page itself scrolls.
-      if (event.target !== el) return null;
-      return el.scrollTop + (event.shiftKey ? -page : page);
-    default:
-      return null;
-  }
-};
 
 /**
  * Panel chrome for content that sits on a 3D object. Radix's Dialog always
@@ -52,42 +21,21 @@ export const ObjectPanelFrame = ({
   titleId,
   ariaLabel,
   onClose,
+  pages,
 }: PanelFrameProps): React.ReactElement => {
   const ref = useRef<HTMLDivElement>(null);
 
-  const [hasMoreBelow, setHasMoreBelow] = useState(false);
+  const { hasMoreBelow, update } = useMoreBelow(ref);
 
   useEffect(() => {
     ref.current?.focus({ preventScroll: true });
   }, []);
 
-  const updateScrollCue = (): void => {
-    const el = ref.current;
-    if (!el) return;
-    setHasMoreBelow(el.scrollHeight - el.clientHeight - el.scrollTop > 8);
-  };
-
-  // What fits changes with the window, and the text grows or shrinks when its
-  // font arrives, so both are watched.
-  useEffect(() => {
-    const el = ref.current;
-    if (!el || typeof ResizeObserver === 'undefined') return;
-    const observer = new ResizeObserver(updateScrollCue);
-    observer.observe(el);
-    for (const child of Array.from(el.children)) observer.observe(child);
-    return () => observer.disconnect();
-  }, []);
-
   const onKeyDown = (event: React.KeyboardEvent<HTMLDivElement>): void => {
-    const el = ref.current;
-    if (el && !event.ctrlKey && !event.metaKey && !event.altKey) {
-      const top = scrollTargetFor(event, el);
-      if (top !== null) {
-        event.preventDefault();
-        el.scrollTop = top;
-        return;
-      }
-    }
+    const el = pages
+      ? ref.current?.querySelector<HTMLElement>('[data-page-scroll]')
+      : ref.current;
+    if (el && scrollWithKey(event, el)) return;
     if (event.key !== 'Tab' || !ref.current) return;
     const items = Array.from(
       ref.current.querySelectorAll<HTMLElement>(FOCUSABLE),
@@ -108,27 +56,32 @@ export const ObjectPanelFrame = ({
   return (
     <div
       ref={ref}
+      className={pages && 'picture-book-on-object'}
       role="dialog"
       aria-modal="true"
       aria-label={ariaLabel}
       // Focusable, so arrow keys and Page Down scroll it.
       tabIndex={0}
       data-testid="object-panel-frame"
-      data-head-scroll
+      data-head-scroll={pages ? undefined : true}
       data-title-id={titleId}
       onKeyDown={onKeyDown}
-      onScroll={updateScrollCue}
+      onScroll={update}
       onWheel={(e) => e.stopPropagation()}
+      // The scene counts a click that lands on no object as one to close.
+      onClick={(e) => e.stopPropagation()}
       style={{
         ...paperVars,
+        position: 'relative',
         width: '100%',
         height: '100%',
-        overflowY: 'auto',
+        // A leaf that turns rises past the edge of the page.
+        overflowY: pages ? 'visible' : 'auto',
         overscrollBehavior: 'contain',
         touchAction: 'pan-y',
         scrollbarWidth: 'thin',
         scrollbarColor: 'rgb(var(--panel-ink-rgb) / 0.5) transparent',
-        padding: '1.5rem 1.75rem',
+        padding: pages ? 0 : '1.5rem 1.75rem',
         backgroundColor: PAPER,
         // Lets the page fade into the object around it, without a hard edge.
         boxShadow: `0 0 14px 4px ${PAPER}`,
@@ -139,8 +92,9 @@ export const ObjectPanelFrame = ({
     >
       <div
         style={{
-          position: 'sticky',
-          top: 0,
+          position: pages ? 'absolute' : 'sticky',
+          top: pages ? '0.5rem' : 0,
+          right: pages ? '0.75rem' : undefined,
           height: 0,
           zIndex: 1,
           display: 'flex',
@@ -152,6 +106,7 @@ export const ObjectPanelFrame = ({
           size="icon"
           aria-label="Close panel"
           data-head-target="close"
+          data-head-side={pages ? pages.closeSide : 'right'}
           onClick={onClose}
           style={{ backgroundColor: PAPER }}
         >
@@ -159,25 +114,27 @@ export const ObjectPanelFrame = ({
         </Button>
       </div>
       {children}
-      <div
-        aria-hidden
-        data-testid="scroll-cue"
-        style={{
-          position: 'sticky',
-          bottom: '-1.5rem',
-          height: '3.5rem',
-          margin: '-3.5rem -1.75rem 0',
-          display: 'flex',
-          alignItems: 'flex-end',
-          justifyContent: 'center',
-          paddingBottom: '0.25rem',
-          background: `linear-gradient(transparent, ${PAPER} 75%)`,
-          pointerEvents: 'none',
-          visibility: hasMoreBelow ? 'visible' : 'hidden',
-        }}
-      >
-        <ChevronDownIcon size={20} />
-      </div>
+      {pages ? null : (
+        <div
+          aria-hidden
+          data-testid="scroll-cue"
+          style={{
+            position: 'sticky',
+            bottom: '-1.5rem',
+            height: '3.5rem',
+            margin: '-3.5rem -1.75rem 0',
+            display: 'flex',
+            alignItems: 'flex-end',
+            justifyContent: 'center',
+            paddingBottom: '0.25rem',
+            background: `linear-gradient(transparent, ${PAPER} 75%)`,
+            pointerEvents: 'none',
+            visibility: hasMoreBelow ? 'visible' : 'hidden',
+          }}
+        >
+          <ChevronDownIcon size={20} />
+        </div>
+      )}
     </div>
   );
 };

@@ -41,23 +41,36 @@ const deskSpots = (
     };
   });
 
-/** The one button that the head can press now, if a page or the intro is open. */
-const findTarget = (): HTMLElement | null =>
-  document.querySelector<HTMLElement>('[data-head-target]');
+type Targets = Partial<Record<'left' | 'right', HTMLElement>>;
 
-const placeFor = (
-  target: HTMLElement | null,
-  spots: () => Spot[],
-): Place => {
-  const { phase } = sceneStore.getState();
-  if (phase === 'open' && target) {
-    return { kind: 'page', id: 'close', side: 'right' };
+/** What the head can press now by turning to a side, on a page or the intro. */
+const findTargets = (): Targets => {
+  const found: Targets = {};
+  for (const side of ['left', 'right'] as const) {
+    const target = document.querySelector<HTMLElement>(
+      `[data-head-target][data-head-side="${side}"]`,
+    );
+    if (target) found[side] = target;
   }
+  return found;
+};
+
+const nameOf = (target: HTMLElement | undefined): string | undefined =>
+  target?.dataset.headTarget;
+
+const placeFor = (targets: Targets, spots: () => Spot[]): Place => {
+  const { phase } = sceneStore.getState();
+  const page: Place = {
+    kind: 'page',
+    left: nameOf(targets.left),
+    right: nameOf(targets.right),
+  };
+  const isShown = Boolean(targets.left ?? targets.right);
+  if (phase === 'open' && isShown) return page;
   if (phase !== 'closed') return { kind: 'busy' };
-  if (prefsStore.getState().hasSeenIntro) return { kind: 'desk', spots: spots() };
-  return target
-    ? { kind: 'page', id: 'begin', side: 'left' }
-    : { kind: 'busy' };
+  if (prefsStore.getState().hasSeenIntro)
+    return { kind: 'desk', spots: spots() };
+  return isShown ? page : { kind: 'busy' };
 };
 
 /**
@@ -95,16 +108,20 @@ export const HandsFree = ({
   useFrame(({ camera, size, clock }, delta) => {
     const { pointer, setProgress } = headStore.getState();
     const { setHeadObject, headObject, close } = sceneStore.getState();
-    const target = findTarget();
-    const place = placeFor(target, () =>
+    const targets = findTargets();
+    const place = placeFor(targets, () =>
       deskSpots(camera, size.width, size.height),
     );
     const now = step.current(pointer, place, clock.elapsedTime);
+    const target =
+      place.kind === 'page' && now.chosen
+        ? [targets.left, targets.right].find((t) => nameOf(t) === now.chosen)
+        : undefined;
 
     const object = place.kind === 'desk' ? now.chosen : null;
     if (object !== headObject) setHeadObject(object);
     setProgress(now.isConfirmed ? 0 : now.progress);
-    showHold(place.kind === 'page' && now.chosen ? target : null, now.progress);
+    showHold(target ?? null, now.progress);
 
     if (dot.current) {
       const isShown = pointer !== null && place.kind === 'desk';

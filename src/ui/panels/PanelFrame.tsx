@@ -15,6 +15,7 @@ import { PAPER, paperVars } from '@/ui/panels/paper';
 import { Button } from '@/ui/primitives/button';
 import { useIsNarrowViewport } from '@/lib/use-narrow-viewport';
 import { ObjectPanelFrame } from '@/ui/panels/ObjectPanelFrame';
+import { scrollWithKey } from '@/ui/panels/scrolling';
 import { usePanelSurface } from '@/ui/panels/panel-surface';
 
 export interface PanelFrameProps {
@@ -24,6 +25,14 @@ export interface PanelFrameProps {
   onClose: () => void;
   /** Widest a dialog gets. Ignored on objects, which set their own size. */
   maxWidth?: string;
+  /**
+   * For a body with pages of its own. The frame then has a fixed height and
+   * does not scroll; the body marks what does with `data-page-scroll`.
+   */
+  pages?: {
+    /** Where the head turns to close the panel from the current page. */
+    closeSide: 'left' | 'right' | undefined;
+  };
 }
 
 const overlayStyle: React.CSSProperties = {
@@ -66,6 +75,7 @@ const DialogPanelFrame = ({
   ariaLabel,
   onClose,
   maxWidth = '42rem',
+  pages,
 }: PanelFrameProps): React.ReactElement => {
   const phase = useSceneStore((s) => s.phase);
   const isOpen = phase === 'opening' || phase === 'open';
@@ -108,11 +118,22 @@ const DialogPanelFrame = ({
           <DialogPrimitive.Content
             className="panel-dialog"
             data-testid="panel-frame"
-            data-head-scroll
+            data-head-scroll={pages ? undefined : true}
             data-reduced-motion={reducedMotion ? 'true' : 'false'}
-            aria-labelledby={titleId}
+            // The heading is only on the first of several pages.
+            {...(pages
+              ? { 'aria-label': ariaLabel, 'aria-labelledby': undefined }
+              : { 'aria-labelledby': titleId })}
             aria-describedby={undefined}
             onPointerDownOutside={onClose}
+            onKeyDown={(event) => {
+              const el =
+                pages &&
+                event.currentTarget.querySelector<HTMLElement>(
+                  '[data-page-scroll]',
+                );
+              if (el) scrollWithKey(event, el);
+            }}
             style={{
               pointerEvents: 'auto',
               width: '100%',
@@ -120,8 +141,9 @@ const DialogPanelFrame = ({
               borderRadius: narrow ? 0 : '0.375rem',
               boxShadow: narrow ? 'none' : '0 12px 48px rgba(0,0,0,0.45)',
               scrollbarWidth: 'thin',
-              maxHeight: narrow ? '100dvh' : '70vh',
-              overflowY: 'auto',
+              maxHeight: narrow ? '100dvh' : pages ? '88vh' : '70vh',
+              ...(pages && { height: narrow ? '100dvh' : 'min(46rem, 88vh)' }),
+              overflowY: pages ? 'hidden' : 'auto',
               padding: 0,
               backgroundColor: 'transparent',
               border: 0,
@@ -153,18 +175,20 @@ const DialogPanelFrame = ({
                 ...paperVars,
                 pointerEvents: 'auto',
                 width: '100%',
-                padding: narrow ? '1.25rem' : '2rem',
+                padding: pages ? 0 : narrow ? '1.25rem' : '2rem',
+                height: pages ? '100%' : undefined,
                 backgroundColor: PAPER,
                 color: 'var(--color-ink)',
                 position: 'relative',
-                minHeight: narrow ? '100dvh' : undefined,
+                minHeight: narrow && !pages ? '100dvh' : undefined,
               }}
             >
               <div
                 style={{
                   // Stays in reach however far down the page is.
-                  position: 'sticky',
-                  top: '0.75rem',
+                  position: pages ? 'absolute' : 'sticky',
+                  top: pages && !narrow ? '0.5rem' : '0.75rem',
+                  right: pages ? '0.75rem' : undefined,
                   height: 0,
                   zIndex: 1,
                   display: 'flex',
@@ -176,6 +200,7 @@ const DialogPanelFrame = ({
                   size="icon"
                   aria-label="Close panel"
                   data-head-target="close"
+                  data-head-side={pages ? pages.closeSide : 'right'}
                   onClick={onClose}
                   style={{
                     backgroundColor: PAPER,
