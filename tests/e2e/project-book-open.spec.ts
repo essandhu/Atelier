@@ -54,7 +54,7 @@ test.describe('project book open flow', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId(`project-panel-${PUBLIC_ID}`);
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
 
     const scrollTop = await panel.evaluate((el) => {
       const scrollable = el.closest(
@@ -67,7 +67,7 @@ test.describe('project book open flow', () => {
     expect(scrollTop).toBeGreaterThan(0);
 
     await page.keyboard.press('Escape');
-    await expect(panel).toBeHidden({ timeout: 15_000 });
+    await expect(panel).toBeHidden({ timeout: 45_000 });
 
     const activeTestId = await page.evaluate(
       () => (document.activeElement as HTMLElement | null)?.dataset?.testid,

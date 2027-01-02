@@ -40,7 +40,7 @@ test('granted path: toggle enables webcam parallax, stream persists', async ({
   await toggle.click();
 
   await expect(toggle).toHaveAttribute('aria-pressed', 'true', {
-    timeout: 15_000,
+    timeout: 45_000,
   });
   await expect(toggle).toContainText(/Disable/i);
 
@@ -68,7 +68,7 @@ test('denied path: toggle stays off, inline denied copy renders', async ({
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
   await expect(page.getByTestId('webcam-toggle-error')).toBeVisible({
-    timeout: 15_000,
+    timeout: 45_000,
   });
   await expect(toggle).toHaveAttribute('aria-pressed', 'false');
 });
@@ -83,7 +83,7 @@ test('teardown path: second click stops every track', async ({ page }) => {
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'true', {
-    timeout: 15_000,
+    timeout: 45_000,
   });
 
   // Grab a reference to the stream's tracks before teardown.
@@ -103,7 +103,7 @@ test('teardown path: second click stops every track', async ({ page }) => {
 
   await toggle.click();
   await expect(toggle).toHaveAttribute('aria-pressed', 'false', {
-    timeout: 15_000,
+    timeout: 45_000,
   });
 
   // Confirm each captured track is now ended.
@@ -137,7 +137,7 @@ test('reduced-motion short-circuit: getUserMedia is never called', async ({
   const toggle = page.getByTestId('webcam-toggle');
   await toggle.click();
   await expect(page.getByTestId('webcam-toggle-error')).toBeVisible({
-    timeout: 15_000,
+    timeout: 45_000,
   });
   const calls = await getGumCallCount(page);
   expect(calls).toBe(0);

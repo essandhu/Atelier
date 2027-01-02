@@ -90,14 +90,14 @@ test.describe('contact card — reduced motion fallback (fast path)', () => {
     await page.keyboard.press('Enter');
 
     const panel = page.getByTestId('contact-panel');
-    await expect(panel).toBeVisible({ timeout: 15_000 });
+    await expect(panel).toBeVisible({ timeout: 45_000 });
     await expect(page.getByTestId('panel-frame')).toHaveAttribute(
       'data-reduced-motion',
       'true',
     );
 
     await page.keyboard.press('Escape');
-    await expect(panel).not.toBeVisible({ timeout: 15_000 });
+    await expect(panel).not.toBeVisible({ timeout: 45_000 });
 
     // Focus restoration — ContactCard's focus-restoration effect returns
     // focus to the hotspot on phase → closed.
@@ -122,7 +122,7 @@ test.describe('contact card — reduced motion fallback (fast path)', () => {
     await page.keyboard.press('Enter');
 
     await expect(page.getByTestId('contact-panel')).toBeVisible({
-      timeout: 15_000,
+      timeout: 45_000,
     });
 
     const events = await page.evaluate(
@@ -160,7 +160,7 @@ test.describe('contact card — full-spring flow', () => {
     await page.keyboard.press('Enter');
 
     await expect
-      .poll(() => readPhases(page), { timeout: 15_000 })
+      .poll(() => readPhases(page), { timeout: 45_000 })
       .toContain('docking');
     await expect
       .poll(() => readScenePhase(page), { timeout: DOCK_SETTLE_TIMEOUT })

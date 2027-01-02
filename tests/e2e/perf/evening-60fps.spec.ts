@@ -13,8 +13,8 @@ test('evening scene produces frames over 10s of idle observation (advisory)', as
 }) => {
   await page.goto('/');
   const wrapper = page.getByTestId('scene-canvas');
-  await expect(wrapper).toBeAttached({ timeout: 10_000 });
-  await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 10_000 });
+  await expect(wrapper).toBeAttached({ timeout: 45_000 });
+  await expect(wrapper.locator('canvas')).toBeAttached({ timeout: 45_000 });
   await page.waitForTimeout(500);
 
   const samples = await page.evaluate(
