@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 // A phone held upright, without the browser's bars.
 test.use({
@@ -33,6 +34,9 @@ for (const [object, title] of [
   }) => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
+    await expect(page.getByTestId('globe-hotspot')).toBeAttached({
+      timeout: SCENE_LOAD_MS,
+    });
     const toggle = page.getByTestId('names-toggle');
     await toggle.tap();
     await expect
