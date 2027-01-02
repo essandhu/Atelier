@@ -147,10 +147,11 @@ test('reduced-motion short-circuit: getUserMedia is never called', async ({
 test('head control opens, scrolls and closes a page without mouse or keys', async ({
   page,
 }) => {
-  // Four gestures in a row, each with its own limit below. Together they can
-  // take longer than the usual two minutes where the scene is drawn without a
-  // graphics card.
-  test.setTimeout(240_000);
+  // Holding still takes about ten pictures to recognise. Without a graphics
+  // card the slowest machines draw one every two or three seconds, so each
+  // gesture gets a minute, and a smaller window makes drawing quicker.
+  test.setTimeout(360_000);
+  await page.setViewportSize({ width: 900, height: 600 });
   await page.emulateMedia({ reducedMotion: 'no-preference' });
   await dismissIntro(page);
   await installFaceWebcam(page);
@@ -180,29 +181,19 @@ test('head control opens, scrolls and closes a page without mouse or keys', asyn
     );
 
   await moveFace(page, { x: -24 });
-  await expect.poll(offsetX).toBeGreaterThan(0.05);
-  await expect.poll(phase, { timeout: 30_000 }).toBe('open');
+  await expect.poll(offsetX, { timeout: 60_000 }).toBeGreaterThan(0.05);
+  await expect.poll(phase, { timeout: 60_000 }).toBe('open');
 
   await moveFace(page, { x: 0 });
-  await expect.poll(offsetX).toBeLessThan(0.02);
+  await expect.poll(offsetX, { timeout: 60_000 }).toBeLessThan(0.02);
   const scrolled = () =>
     page.locator('[data-head-scroll]').evaluate((el) => el.scrollTop);
   await page.waitForTimeout(1000);
   await moveFace(page, { y: 24 });
-  await expect.poll(scrolled, { timeout: 30_000 }).toBeGreaterThan(50);
+  await expect.poll(scrolled, { timeout: 60_000 }).toBeGreaterThan(50);
 
   await moveFace(page, { x: -44, y: 0 });
-  // Also says what the head control saw, should this ever fail.
-  await expect
-    .poll(
-      async () => ({
-        phase: await phase(),
-        offsetX: await offsetX(),
-        status: await sign.getAttribute('data-status'),
-      }),
-      { timeout: 30_000 },
-    )
-    .toMatchObject({ phase: 'closed' });
+  await expect.poll(phase, { timeout: 60_000 }).toBe('closed');
 });
 
 test('the sign says when the face is gone, and switches the camera off', async ({
