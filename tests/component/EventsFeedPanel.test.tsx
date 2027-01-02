@@ -33,6 +33,7 @@ const snapshot = (overrides: Partial<GithubSnapshot> = {}): GithubSnapshot => ({
   avatarUrl: 'https://github.com/essandhu.png?size=460',
   topRepo: null,
   publicRepos: 0,
+  repositories: [],
   contributions: [],
   events: [
     {

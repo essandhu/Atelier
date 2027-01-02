@@ -6,18 +6,25 @@ import {
   GITHUB_ACTIVITY_TAG,
   githubFetchOptions,
 } from '@/data/github/cache';
-import { UserActivity, UserContributions } from '@/data/github/queries';
+import {
+  UserActivity,
+  UserContributions,
+  UserRepositories,
+} from '@/data/github/queries';
 import { retryFetch } from '@/data/github/retry';
 import {
   selectPublicRepoCount,
   selectTopRepo,
   toActivityEvents,
   toContributionDays,
+  toRepositoryFacts,
 } from '@/data/github/transform';
 import type {
   GithubSnapshot,
+  RepositoryFacts,
   UserActivityResponse,
   UserContributionsResponse,
+  UserRepositoriesResponse,
 } from '@/data/github/types';
 
 const GITHUB_GRAPHQL = 'https://api.github.com/graphql';
@@ -102,13 +109,31 @@ export const loadFixtureSnapshot = async (): Promise<GithubSnapshot> => {
   return (mod.default ?? mod) as unknown as GithubSnapshot;
 };
 
+// The project pages read well without these, so a failure only leaves them out.
+const fetchRepositoryFacts = async (
+  username: string,
+): Promise<RepositoryFacts[]> => {
+  try {
+    return toRepositoryFacts(
+      await postGraphQL<UserRepositoriesResponse>(
+        UserRepositories,
+        { login: username },
+        GITHUB_ACTIVITY_TAG,
+      ),
+    );
+  } catch (err) {
+    logger.warn({ err, username }, 'github.repository_facts_unavailable');
+    return [];
+  }
+};
+
 export const fetchGithubSnapshot = async (
   username: string,
 ): Promise<GithubSnapshot> => {
   const to = new Date();
   const from = new Date(to.getTime() - WINDOW_DAYS * 24 * 60 * 60 * 1000);
 
-  const [contributions, activity] = await Promise.all([
+  const [contributions, activity, repositories] = await Promise.all([
     postGraphQL<UserContributionsResponse>(
       UserContributions,
       { login: username, from: from.toISOString(), to: to.toISOString() },
@@ -119,6 +144,7 @@ export const fetchGithubSnapshot = async (
       { login: username },
       GITHUB_ACTIVITY_TAG,
     ),
+    fetchRepositoryFacts(username),
   ]);
 
   return {
@@ -129,6 +155,7 @@ export const fetchGithubSnapshot = async (
     avatarUrl: avatarRedirectUrl(username),
     topRepo: selectTopRepo(activity),
     publicRepos: selectPublicRepoCount(activity),
+    repositories,
   };
 };
 

@@ -1,4 +1,5 @@
 import { z } from 'zod';
+import type { RepositoryFacts } from '@/data/github/types';
 
 export const Project = z.object({
   id: z.string(),
@@ -32,4 +33,5 @@ export const Project = z.object({
     accent: z.boolean().default(false),
   }),
 });
-export type Project = z.infer<typeof Project>;
+// `github` is never written by hand. `withRepositoryFacts` adds it from GitHub.
+export type Project = z.infer<typeof Project> & { github?: RepositoryFacts };

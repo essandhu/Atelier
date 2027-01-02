@@ -15,6 +15,43 @@ export const UserContributions = /* GraphQL */ `
   }
 `;
 
+// What a project page shows about its repository. Asked for on its own, so a
+// failure here leaves the pinboard and the feed alone.
+export const UserRepositories = /* GraphQL */ `
+  query UserRepositories($login: String!) {
+    user(login: $login) {
+      repositories(
+        first: 100
+        ownerAffiliations: OWNER
+        privacy: PUBLIC
+        orderBy: { field: PUSHED_AT, direction: DESC }
+      ) {
+        nodes {
+          nameWithOwner
+          stargazerCount
+          pushedAt
+          defaultBranchRef {
+            target {
+              ... on Commit {
+                committedDate
+              }
+            }
+          }
+          languages(first: 5, orderBy: { field: SIZE, direction: DESC }) {
+            totalSize
+            edges {
+              size
+              node {
+                name
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+`;
+
 export const UserActivity = /* GraphQL */ `
   query UserActivity($login: String!) {
     user(login: $login) {

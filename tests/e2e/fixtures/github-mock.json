@@ -572,5 +572,37 @@
     "nameWithOwner": "octocat/atelier",
     "stars": 321
   },
-  "publicRepos": 5
+  "publicRepos": 5,
+  "repositories": [
+    {
+      "nameWithOwner": "essandhu/Atelier",
+      "updatedAt": "2026-03-28T09:00:00.000Z",
+      "languages": [
+        {
+          "name": "TypeScript",
+          "percent": 84
+        },
+        {
+          "name": "Python",
+          "percent": 11
+        },
+        {
+          "name": "CSS",
+          "percent": 3
+        }
+      ],
+      "stars": 12
+    },
+    {
+      "nameWithOwner": "essandhu/artisan",
+      "updatedAt": "2026-02-11T09:00:00.000Z",
+      "languages": [
+        {
+          "name": "TypeScript",
+          "percent": 100
+        }
+      ],
+      "stars": 0
+    }
+  ]
 }

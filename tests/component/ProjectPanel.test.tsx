@@ -42,6 +42,28 @@ describe('<ProjectPanel>', () => {
     ).toBeInTheDocument();
   });
 
+  it('shows what GitHub knows about the repository, when there is one', () => {
+    openPanel();
+    const { rerender } = render(
+      <ProjectPanel project={fixtures.public} onClose={() => {}} />,
+    );
+    expect(screen.queryByText('On GitHub')).toBeNull();
+    const github = {
+      nameWithOwner: 'a/b',
+      updatedAt: '2026-12-05T00:00:00Z',
+      languages: [{ name: 'Go', percent: 100 }],
+      stars: 0,
+    };
+    rerender(
+      <ProjectPanel
+        project={{ ...fixtures.public, github }}
+        onClose={() => {}}
+      />,
+    );
+    expect(screen.getByText('December 2026')).toBeInTheDocument();
+    expect(screen.getByText('Go 100%')).toBeInTheDocument();
+  });
+
   it('shows role / problem / approach / outcome text', () => {
     openPanel();
     render(<ProjectPanel project={fixtures.public} onClose={() => {}} />);
