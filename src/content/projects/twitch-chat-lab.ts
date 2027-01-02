@@ -37,7 +37,7 @@ export const twitchChatLabProject: Project = {
       {
         src: '/projects/twitch-chat-lab/chart.webp',
         width: 1400,
-        height: 803,
+        height: 814,
         alt: 'Line chart of messages per second over 50 seconds. Dashed lines mark a subscription and a raid, after which the line jumps from 4 to 10.',
         title: 'The busy moments, marked',
         caption:
@@ -46,7 +46,7 @@ export const twitchChatLabProject: Project = {
       {
         src: '/projects/twitch-chat-lab/streams.webp',
         width: 1400,
-        height: 1148,
+        height: 1169,
         alt: 'Three live chats in columns beside each other, each with its own filters.',
         title: 'Three streams at once',
         caption:
@@ -55,8 +55,8 @@ export const twitchChatLabProject: Project = {
     ],
     outcome: {
       src: '/projects/twitch-chat-lab/numbers.webp',
-      width: 787,
-      height: 452,
+      width: 762,
+      height: 437,
       alt: 'The overlay on top of a running chat, showing messages rendered per second, render time, page size, memory and delay.',
     },
   },

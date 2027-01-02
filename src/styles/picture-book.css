@@ -479,28 +479,14 @@
   margin-top: 0;
 }
 
-/*
- * On the book in the scene, the right page is ready first. The left one is
- * there once the cover has come down under it.
- */
+/* On the book in the scene, which has opened by then. */
 .picture-book-on-object {
-  animation: spread-opens 1000ms backwards;
+  animation: spread-appears 220ms ease-out;
 }
 
-@keyframes spread-opens {
+@keyframes spread-appears {
   from {
     opacity: 0;
-    clip-path: inset(-12% -6% -12% 50%);
-  }
-  30% {
-    opacity: 1;
-  }
-  55% {
-    clip-path: inset(-12% -6% -12% 50%);
-    animation-timing-function: cubic-bezier(0.3, 0, 0.2, 1);
-  }
-  to {
-    clip-path: inset(-12% -6%);
   }
 }
 
