@@ -5,12 +5,14 @@ export const paycomExperience: ExperienceEntry = {
   company: 'Paycom',
   title: 'Software Developer',
   start: '2024-11',
-  end: '2026-03',
+  end: '2026-02',
   summary:
-    'Triaged bugs, maintenance work, and feature requests across a 100+ component internal UI library; built full-stack data-management modules behind weekly release trains; provided architecture guidance to product teams on SPA setup, front-end patterns, and cross-browser support.',
+    'Built and maintained the shared design system used by product teams across the company, and worked with those teams on the features they built with it.',
   highlights: [
-    'Migrated a 100+ component UI library off Material UI v4 — reduced bundle size ~40 % and removed the JSS runtime dependency across dozens of product teams.',
-    'Architected a three-tier design token system (brand → semantic → component) via theme providers, cutting component development time ~25 % and unifying consistency across multiple codebases.',
-    'Built full-stack modules in PHP, C#, and MVC with REST API controllers and database bundles; deployed via Docker on weekly release cycles in lockstep with design, product, and QA.',
+    'Built 100+ reusable React and TypeScript components used by 1,300+ developers across 50+ product teams, and owned several of the most complex.',
+    'Redesigned the high-traffic employee landing page in React, cutting load times by up to 80% for the largest client accounts.',
+    'Moved the component library off runtime CSS-in-JS in a redesign of how every component is styled, cutting the JavaScript bundle by about 40%.',
+    'Designed and built a scheduling assistant with drag-and-drop placement and logic that rearranges overlapping events.',
+    'Resolved dozens of accessibility audit findings, and added automated accessibility checks to merge requests.',
   ],
 };

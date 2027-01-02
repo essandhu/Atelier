@@ -1,8 +1,13 @@
 import type { ExperienceEntry } from '@/content/experience/schemas';
-import { atelierExperience } from './atelier';
 import { paycomExperience } from './paycom';
+import { reactAriaExperience } from './react-aria';
+import { rtxExperience } from './rtx';
 
-// Ordered most-recent-start-date first.
-const experience: ExperienceEntry[] = [atelierExperience, paycomExperience];
+// Most recent first. Undated work goes last.
+const experience: ExperienceEntry[] = [
+  paycomExperience,
+  rtxExperience,
+  reactAriaExperience,
+];
 
 export default experience;

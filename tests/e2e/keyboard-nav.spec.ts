@@ -1,6 +1,10 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
 import { SCENE_LOAD_MS } from './fixtures/scene-load';
+import projects from '../../src/content/projects';
+
+// Atelier is the open book; the others are the stack, in this order.
+const BOOK_IDS = projects.slice(1).map((project) => project.id);
 
 // P10-16 wired ProjectBook / HeroBook / ContactCard / SkillsCatalog through
 // `useDockDriver`, whose spring settle takes ~15s under SwiftShader on CI.
@@ -119,7 +123,7 @@ test('After dismissing intro, Tab walks skip → hero book → project books in 
 
   // Then the remaining project books in the stack, in src/content/projects
   // manifest order minus the hero (Atelier lives exclusively on the HeroBook).
-  const expectedBookIds = ['synapse-oms', 'sentinel', 'aurora-ui'] as const;
+  const expectedBookIds = BOOK_IDS;
   for (const id of expectedBookIds) {
     await page.keyboard.press('Tab');
     const focused = await focusedTestId(page);
@@ -160,7 +164,7 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
 
   await resetFocusToBody(page);
 
-  // Skip → hero-book (10) → 3 project books (100..102) → contact-card (110)
+  // Skip → hero-book (10) → project books (100 and up) → contact-card (110)
   // → skills-catalog (150) → globe (160) → pinboard hotspot (170).
   // The contact-card slot was added by P10-11 between the project-book
   // range (100..107) and skills-catalog (150).
@@ -168,7 +172,7 @@ test('Tab continues hero → project books → contact-card → skills-catalog �
   expect(await focusedTestId(page)).toBe('skip-to-fallback');
   await page.keyboard.press('Tab');
   expect(await focusedTestId(page)).toBe('hero-book');
-  for (const id of ['synapse-oms', 'sentinel', 'aurora-ui']) {
+  for (const id of BOOK_IDS) {
     await page.keyboard.press('Tab');
     expect(await focusedTestId(page)).toBe(`project-book-${id}`);
   }
@@ -292,26 +296,26 @@ for (const { object, testId, tabs, name } of [
   {
     object: 'project book',
     testId: 'project-book-sentinel',
-    tabs: 4,
+    tabs: 3 + BOOK_IDS.indexOf('sentinel'),
     name: 'Sentinel',
   },
   {
     object: 'contact card',
     testId: 'contact-card',
-    tabs: 6,
+    tabs: 3 + BOOK_IDS.length,
     name: 'Contact',
   },
   {
     object: 'card catalogue',
     testId: 'skills-catalog-hotspot',
-    tabs: 7,
+    tabs: 4 + BOOK_IDS.length,
     name: 'Skills',
   },
-  { object: 'globe', testId: 'globe-hotspot', tabs: 8, name: 'Location' },
+  { object: 'globe', testId: 'globe-hotspot', tabs: 5 + BOOK_IDS.length, name: 'Location' },
   {
     object: 'pinboard',
     testId: 'pinboard-hotspot',
-    tabs: 9,
+    tabs: 6 + BOOK_IDS.length,
     name: 'GitHub activity',
   },
 ]) {

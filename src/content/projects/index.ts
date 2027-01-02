@@ -1,7 +1,10 @@
 import { atelierProject } from '@/content/projects/atelier';
-import { synapseOmsProject } from '@/content/projects/synapse-oms';
+import { clarityProject } from '@/content/projects/clarity';
+import { ledgerServiceProject } from '@/content/projects/ledger-service';
+import { notchProject } from '@/content/projects/notch';
 import { sentinelProject } from '@/content/projects/sentinel';
-import { auroraUiProject } from '@/content/projects/aurora-ui';
+import { synapseOmsProject } from '@/content/projects/synapse-oms';
+import { twitchChatLabProject } from '@/content/projects/twitch-chat-lab';
 import type { Project } from '@/content/projects/schemas';
 
 // Order is the on-desk Tab order: stack[0] gets tabIndex 100, stack[1] → 101,
@@ -9,9 +12,12 @@ import type { Project } from '@/content/projects/schemas';
 // TAB_ORDER.projectBookMax).
 const projects: Project[] = [
   atelierProject,
-  synapseOmsProject,
+  clarityProject,
+  twitchChatLabProject,
+  notchProject,
   sentinelProject,
-  auroraUiProject,
+  synapseOmsProject,
+  ledgerServiceProject,
 ];
 
 export default projects;

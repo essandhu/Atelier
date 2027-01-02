@@ -203,10 +203,12 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
                   {group.skills.map((skill) => (
                     <li key={skill.id} className="text-sm font-mono">
                       {skill.label}
-                      <span className="opacity-70">
-                        {' · '}
-                        {skill.years}y
-                      </span>
+                      {skill.years === undefined ? null : (
+                        <span className="opacity-70">
+                          {' · '}
+                          {skill.years}y
+                        </span>
+                      )}
                     </li>
                   ))}
                 </ul>
@@ -229,9 +231,11 @@ const FallbackPage = async (): Promise<React.ReactElement> => {
               <div className="flex flex-wrap items-baseline gap-3 mb-2">
                 <h3 className="text-lg font-semibold">{entry.title}</h3>
                 <span className="opacity-70">— {entry.company}</span>
-                <span className="ml-auto text-sm opacity-60 font-mono">
-                  {entry.start} – {entry.end ?? 'present'}
-                </span>
+                {entry.start === null ? null : (
+                  <span className="ml-auto text-sm opacity-60 font-mono">
+                    {entry.start} – {entry.end ?? 'present'}
+                  </span>
+                )}
               </div>
               <p className="leading-relaxed mb-2">{entry.summary}</p>
               {entry.highlights.length > 0 && (

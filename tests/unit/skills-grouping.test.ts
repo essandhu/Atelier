@@ -37,7 +37,7 @@ describe('groupSkills', () => {
     expect(result.map((g) => g.category)).toEqual(['frontend']);
   });
 
-  it('orders skills within a group by years descending, then label ascending', () => {
+  it('keeps the order the skills are listed in', () => {
     const skills: Skill[] = [
       { ...make('alpha', 'frontend', 3), label: 'Alpha' },
       { ...make('bravo', 'frontend', 5), label: 'Bravo' },
@@ -45,8 +45,8 @@ describe('groupSkills', () => {
     ];
     const group = groupSkills(skills)[0];
     expect(group.skills.map((s) => s.label)).toEqual([
-      'Bravo',
       'Alpha',
+      'Bravo',
       'Charlie',
     ]);
   });

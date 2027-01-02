@@ -4,31 +4,27 @@ export const sentinelProject: Project = {
   id: 'sentinel',
   title: 'Sentinel',
   summary:
-    'Open-source CLI for visual regression: captures screenshots, diffs against baselines via pixel + SSIM + ML classification, and detects design drift against Figma/Sketch sources across Chromium, Firefox, and WebKit.',
+    'An open-source command-line tool that catches unintended visual changes. It captures your pages and components in three browser engines and compares them with approved versions, with no servers to set up.',
   role: 'Author, maintainer.',
   problem:
-    'Pixel-diff-only visual regression flags every legitimate spacing tweak as a failure; teams either lower their threshold until real bugs slip through, or stop running the gate entirely. There\'s no widely-adopted middle-ground that distinguishes "designer changed the padding" from "regression broke the layout."',
+    'Comparing screenshots pixel by pixel flags every harmless spacing change as a failure. Teams either loosen the threshold until real bugs slip through, or stop running the check.',
   approach:
-    'Three-tier classifier: cheap pixel diff first, SSIM for structural similarity second, ML model for semantic equivalence third. Drift detection compares the rendered DOM against the source-of-truth design file. Bundle a local dashboard, ship a GitHub Action with PR comments + status checks, ship a VS Code extension for in-editor review, ship a watch mode for local dev.',
+    'Each difference goes through a pixel comparison, a structural one and a trained classifier, so a deliberate change can be told from a broken layout. Sentinel finds routes by itself, learns a threshold for each, and hides content that always changes. It also compares live pages with design images from Figma, Sketch or Penpot. Differences are reviewed in a local dashboard, in VS Code, or on the pull request through a GitHub Action.',
   stack: [
     'TypeScript',
     'Playwright',
+    'SQLite',
+    'Drizzle ORM',
+    'ONNX Runtime',
+    'React',
+    'Fastify',
     'GitHub Actions',
-    'VS Code Extension API',
-    'ML Classification',
   ],
   outcome:
-    'Single CLI covers local dev (watch mode), CI (Action with PR comments), and review (VS Code extension). Cross-browser via Playwright. Open source under MIT.',
+    'The same tool covers local development, continuous integration and review. It captures Storybook, Ladle and Histoire components as well as full pages, in Chromium, Firefox and WebKit.',
   screenshots: [],
   links: [
-    {
-      label: 'Source on GitHub',
-      href: 'https://github.com/essandhu/Sentinel',
-    },
+    { label: 'Source on GitHub', href: 'https://github.com/essandhu/Sentinel' },
   ],
-  spine: {
-    color: '#5a3d8a',
-    material: 'cloth',
-    accent: false,
-  },
+  spine: { color: '#5a3d8a', material: 'cloth', accent: false },
 };
