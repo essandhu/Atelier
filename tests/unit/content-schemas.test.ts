@@ -34,6 +34,9 @@ describe('content schemas', () => {
       for (const ending of ['.mp4', '.webm']) {
         expect(existsSync(`public${demo.video}${ending}`)).toBe(true);
       }
+      for (const ending of ['.mp4', '.webm', '.webp']) {
+        expect(existsSync(`public${demo.card}${ending}`)).toBe(true);
+      }
       for (const picture of [demo, ...how, ...(outcome ? [outcome] : [])]) {
         const { width, height } = await sharp(
           `public${picture.src}`,

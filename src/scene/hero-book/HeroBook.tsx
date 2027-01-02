@@ -96,11 +96,12 @@ export const HeroBook = ({
     return registerMarked(project.id, {
       name: project.title,
       kind: 'Project',
+      demo: project.pictures?.demo,
       target: { kind: 'project', id: project.id },
       object: liftRef.current,
       ring: { size: [bookWidth, 0.022, bookDepth], centre: [0, 0.005, 0] },
     });
-  }, [project.id, project.title, bookWidth, bookDepth]);
+  }, [project, bookWidth, bookDepth]);
 
   useFrame((_, delta) => {
     const goal = isPointedOut && phase === 'closed' ? 1 : 0;

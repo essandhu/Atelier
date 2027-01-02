@@ -26,6 +26,7 @@ export const clarityProject: Project = {
   pictures: {
     demo: {
       video: '/projects/clarity/demo',
+      card: '/projects/clarity/card',
       src: '/projects/clarity/demo.webp',
       width: 1200,
       height: 960,

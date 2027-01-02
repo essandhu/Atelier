@@ -26,6 +26,7 @@ export const ledgerServiceProject: Project = {
   pictures: {
     demo: {
       video: '/projects/ledger-service/demo',
+      card: '/projects/ledger-service/card',
       src: '/projects/ledger-service/demo.webp',
       width: 1200,
       height: 960,

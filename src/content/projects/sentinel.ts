@@ -26,6 +26,7 @@ export const sentinelProject: Project = {
   pictures: {
     demo: {
       video: '/projects/sentinel/demo',
+      card: '/projects/sentinel/card',
       src: '/projects/sentinel/demo.webp',
       width: 1200,
       height: 960,

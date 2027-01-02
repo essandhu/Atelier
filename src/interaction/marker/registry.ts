@@ -1,4 +1,5 @@
 import type * as THREE from 'three';
+import type { Pictures } from '@/content/projects/schemas';
 import type { Target } from '@/interaction/choose';
 
 /** A box in an object's own axes, in metres. */
@@ -13,6 +14,8 @@ export interface MarkedObject {
   name: string;
   /** What kind of thing it is, in a word or two. */
   kind: string;
+  /** Shown with the name when it is pointed out. */
+  demo?: Pictures['demo'] | undefined;
   /** What opens when it is chosen. */
   target: Target;
   /** Group that moves with the object. */
