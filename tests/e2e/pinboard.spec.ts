@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 /**
  * P10-19 — Pinboard (wall, non-dockable).
@@ -22,10 +23,10 @@ test.describe('pinboard', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('pinboard-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -41,10 +42,10 @@ test.describe('pinboard', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('pinboard-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -70,7 +71,7 @@ test.describe('pinboard', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     // Pinboard only mounts when the fixture snapshot derives ActivityStats.
     // Assert all four cards expose the tooltip handle — §5.11 contract.
@@ -84,7 +85,7 @@ test.describe('pinboard', () => {
     ];
     for (const { testid, re } of cards) {
       const card = page.getByTestId(testid);
-      await expect(card).toBeAttached({ timeout: 15_000 });
+      await expect(card).toBeAttached({ timeout: SCENE_LOAD_MS });
       const ariaLabel = await card.getAttribute('aria-label');
       const title = await card.getAttribute('title');
       expect(ariaLabel ?? '').toMatch(re);
@@ -100,10 +101,10 @@ test.describe('pinboard', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const globe = page.getByTestId('globe-hotspot');
-    await expect(globe).toBeAttached({ timeout: 15_000 });
+    await expect(globe).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await globe.focus();
     await page.keyboard.press('Enter');

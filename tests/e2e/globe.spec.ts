@@ -1,5 +1,6 @@
 import { expect, test } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 test.beforeEach(async ({ page }) => {
   await dismissIntro(page);
@@ -9,10 +10,10 @@ test.describe('globe interaction', () => {
   test('focus → Enter opens the location panel', async ({ page }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('globe-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -26,10 +27,10 @@ test.describe('globe interaction', () => {
   test('opening the panel fires panel.opened telemetry', async ({ page }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('globe-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await hotspot.focus();
     await page.keyboard.press('Enter');
@@ -54,10 +55,10 @@ test.describe('globe interaction', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('globe-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     // Click at the hotspot's centre — exercises browser-native click
     // classification (pointerdown + pointerup at same coords). Before the
@@ -76,10 +77,10 @@ test.describe('globe interaction', () => {
   }) => {
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('globe-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     // The hotspot is a 1×1 focus anchor at the centre of the 240×240 drag
     // pad. Dragging from its centre 80 px to the right qualifies as a drag
@@ -116,10 +117,10 @@ test.describe('globe interaction', () => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const hotspot = page.getByTestId('globe-hotspot');
-    await expect(hotspot).toBeAttached({ timeout: 15_000 });
+    await expect(hotspot).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await expect(hotspot).toHaveAttribute('data-reduced-motion', 'true');
     await page.waitForTimeout(1500);

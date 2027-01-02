@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 /**
  * P10-19 — ContactCard dockable flow.
@@ -76,10 +77,10 @@ test.describe('contact card — reduced motion fallback (fast path)', () => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await expect(page.getByTestId('contact-card')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
 
     await page.evaluate(() => document.body.focus());
@@ -112,10 +113,10 @@ test.describe('contact card — reduced motion fallback (fast path)', () => {
     await dismissIntro(page);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     const card = page.getByTestId('contact-card');
-    await expect(card).toBeAttached({ timeout: 15_000 });
+    await expect(card).toBeAttached({ timeout: SCENE_LOAD_MS });
 
     await card.focus();
     await page.keyboard.press('Enter');
@@ -146,10 +147,10 @@ test.describe('contact card — full-spring flow', () => {
     test.setTimeout(240_000);
     await page.goto('/?time=evening');
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await expect(page.getByTestId('contact-card')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
 
     await page.evaluate(() => document.body.focus());
@@ -168,7 +169,7 @@ test.describe('contact card — full-spring flow', () => {
     // Diegetic body surfaces on `contactCard:face` — same ContactPanel
     // body DOM, same testid, different mount site.
     await expect(page.getByTestId('contact-panel')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
 
     await page.keyboard.press('Escape');

@@ -1,5 +1,6 @@
 import { expect, test, type Page } from '@playwright/test';
 import { dismissIntro } from './fixtures/dismiss-intro';
+import { SCENE_LOAD_MS } from './fixtures/scene-load';
 
 test.beforeEach(async ({ page }) => {
   // P10-16 dock driver: the `project-panel-${id}` testid sits behind a
@@ -41,10 +42,10 @@ test.describe('project book open flow', () => {
     await page.goto('/');
 
     await expect(page.getByTestId('scene-canvas')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
     await expect(page.getByTestId('project-book-stack')).toBeAttached({
-      timeout: 15_000,
+      timeout: SCENE_LOAD_MS,
     });
 
     await page.evaluate(() => document.body.focus());
