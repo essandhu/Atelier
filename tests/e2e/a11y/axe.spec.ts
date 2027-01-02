@@ -103,14 +103,14 @@ test.describe('Accessibility — page on a 3D object', () => {
     return surface;
   };
 
-  test('open book page is readable, scrolls by keyboard and wheel, and passes axe', async ({
+  test('page on the card catalogue is readable, scrolls by keyboard and wheel, and passes axe', async ({
     page,
   }) => {
     test.setTimeout(240_000);
     await dismissIntro(page);
     await page.goto('/?time=night');
     await waitForScene(page);
-    const surface = await openInScene(page, 'project-book-notch');
+    const surface = await openInScene(page, 'skills-catalog-hotspot');
 
     const scrollTop = (): Promise<number> =>
       surface.evaluate((el) => el.scrollTop);
@@ -122,7 +122,7 @@ test.describe('Accessibility — page on a 3D object', () => {
     await expect(page.getByTestId('scroll-cue')).toBeHidden();
     expect(await scrollTop()).toBeGreaterThan(200);
 
-    await runAxe(page, 'page on an open book');
+    await runAxe(page, 'page on the card catalogue');
   });
 
   test('both pages of the open hero book are readable and pass axe', async ({
@@ -151,38 +151,25 @@ test.describe('Accessibility — panels', () => {
     await page.emulateMedia({ reducedMotion: 'reduce' });
   });
 
-  test('project panel open — zero serious/critical', async ({ page }) => {
-    await dismissIntro(page);
-    await page.goto('/?time=evening');
-    await waitForScene(page);
-    // The project without pictures, whose page is one text.
-    const book = page.getByTestId('project-book-notch');
-    await expect(book).toBeAttached({ timeout: SCENE_LOAD_MS });
-    await book.focus();
-    await page.keyboard.press('Enter');
-    await expect(page.getByTestId('project-panel-notch')).toBeVisible();
-    await runAxe(page, 'project panel open');
-  });
-
-  test('every page of a picture book — zero serious/critical', async ({
-    page,
-  }) => {
-    await dismissIntro(page);
-    await page.goto('/?time=evening');
-    await waitForScene(page);
-    const book = page.getByTestId('project-book-twitch-chat-lab');
-    await expect(book).toBeAttached({ timeout: SCENE_LOAD_MS });
-    await book.focus();
-    await page.keyboard.press('Enter');
-    await expect(
-      page.getByTestId('project-panel-twitch-chat-lab'),
-    ).toBeVisible();
-    for (const name of ['See it', 'How it works', 'Details']) {
-      await expect(page.getByRole('group', { name })).toBeVisible();
-      await runAxe(page, `picture book: ${name}`);
-      await page.keyboard.press('ArrowRight');
-    }
-  });
+  for (const id of ['twitch-chat-lab', 'notch']) {
+    test(`every page of the ${id} book — zero serious/critical`, async ({
+      page,
+    }) => {
+      await dismissIntro(page);
+      await page.goto('/?time=evening');
+      await waitForScene(page);
+      const book = page.getByTestId(`project-book-${id}`);
+      await expect(book).toBeAttached({ timeout: SCENE_LOAD_MS });
+      await book.focus();
+      await page.keyboard.press('Enter');
+      await expect(page.getByTestId(`project-panel-${id}`)).toBeVisible();
+      for (const name of ['See it', 'How it works', 'Details']) {
+        await expect(page.getByRole('group', { name })).toBeVisible();
+        await runAxe(page, `${id} book: ${name}`);
+        await page.keyboard.press('ArrowRight');
+      }
+    });
+  }
 
   test('skills-catalog panel open — zero serious/critical', async ({
     page,
