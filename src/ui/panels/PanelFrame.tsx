@@ -176,7 +176,11 @@ const DialogPanelFrame = ({
                   aria-label="Close panel"
                   data-head-target="close"
                   onClick={onClose}
-                  style={{ backgroundColor: PAPER }}
+                  style={{
+                    backgroundColor: PAPER,
+                    // Big enough for a thumb.
+                    ...(narrow && { width: '2.75rem', height: '2.75rem' }),
+                  }}
                 >
                   <XIcon />
                 </Button>

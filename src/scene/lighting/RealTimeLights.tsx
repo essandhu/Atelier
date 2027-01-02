@@ -2,6 +2,7 @@
 
 import { useMemo } from 'react';
 import * as THREE from 'three';
+import { ShadowRefresh } from '@/scene/lighting/ShadowRefresh';
 import { useLightmap } from '@/scene/lighting/Lightmaps';
 import {
   DESK_TOP_Y,
@@ -68,6 +69,7 @@ export const RealTimeLights = ({
 
   return (
     <>
+      <ShadowRefresh />
       {fallback && (
         <>
           <ambientLight

@@ -119,7 +119,14 @@ const RoomModel = (): React.ReactElement => {
           material.metalnessMap = bindings.armMap;
           material.metalness = 1;
         }
-        if (source.name === 'enamel') material.emissive.set(LAMP_COLOR);
+        if (source.name === 'enamel') {
+          material.emissive.set(LAMP_COLOR);
+          // The lining sits just inside the shade. Where it is seen edge-on,
+          // rounding can bring it to the front as a row of bright dots.
+          material.polygonOffset = true;
+          material.polygonOffsetFactor = 2;
+          material.polygonOffsetUnits = 2;
+        }
         // The far side of the thin lampshade would glint along its outline.
         if (source.name === 'enamel' || source.name === 'shade') {
           material.side = THREE.FrontSide;

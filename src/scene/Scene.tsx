@@ -11,6 +11,7 @@ import {
 } from '@/scene/adaptive-resolution';
 import { Camera } from '@/scene/Camera';
 import { Lamp } from '@/scene/Lamp';
+import { PhonePlace } from '@/scene/phone-layout';
 import { Room } from '@/scene/room/Room';
 import { WindowView } from '@/scene/room/WindowView';
 import { ContactShadow } from '@/scene/lighting/ContactShadow';
@@ -220,10 +221,16 @@ const ResolvedSceneContent = ({
       {hero ? (
         <HeroBook project={hero} tabIndex={TAB_ORDER.liveActivityBook} />
       ) : null}
-      <ProjectBookStack projects={stackProjects} />
+      <PhonePlace of="books">
+        <ProjectBookStack projects={stackProjects} />
+      </PhonePlace>
       <SkillsCatalog />
-      <Globe />
-      <CoffeeCup />
+      <PhonePlace of="globe">
+        <Globe />
+      </PhonePlace>
+      <PhonePlace of="cup">
+        <CoffeeCup />
+      </PhonePlace>
       <Plant />
       <Pen />
       <ContactCard profile={profile} tabIndex={TAB_ORDER.contactCard} />
@@ -242,16 +249,20 @@ const DeskContactShadows = (): React.ReactElement => (
       size={[0.2, 0.2]}
       radius={0.1}
     />
-    <ContactShadow
-      at={[GLOBE_POSITION[0], GLOBE_POSITION[2]]}
-      size={[0.11, 0.11]}
-      radius={0.055}
-    />
-    <ContactShadow
-      at={[COFFEE_CUP_POSITION[0], COFFEE_CUP_POSITION[2]]}
-      size={[0.11, 0.11]}
-      radius={0.055}
-    />
+    <PhonePlace of="globe">
+      <ContactShadow
+        at={[GLOBE_POSITION[0], GLOBE_POSITION[2]]}
+        size={[0.11, 0.11]}
+        radius={0.055}
+      />
+    </PhonePlace>
+    <PhonePlace of="cup">
+      <ContactShadow
+        at={[COFFEE_CUP_POSITION[0], COFFEE_CUP_POSITION[2]]}
+        size={[0.11, 0.11]}
+        radius={0.055}
+      />
+    </PhonePlace>
     <ContactShadow
       at={[PEN_POSITION[0], PEN_POSITION[2]]}
       y={DESK_MAT.top}
@@ -260,7 +271,9 @@ const DeskContactShadows = (): React.ReactElement => (
       radius={0.004}
       opacity={0.4}
     />
-    <ContactShadow at={[STACK_CENTER_X, STACK_Z]} size={[0.2, 0.16]} />
+    <PhonePlace of="books">
+      <ContactShadow at={[STACK_CENTER_X, STACK_Z]} size={[0.2, 0.16]} />
+    </PhonePlace>
   </>
 );
 
