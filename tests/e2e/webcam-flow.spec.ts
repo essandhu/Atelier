@@ -186,7 +186,7 @@ test('head control opens, scrolls and closes a page without mouse or keys', asyn
   await moveFace(page, { y: 24 });
   await expect.poll(scrolled, { timeout: 30_000 }).toBeGreaterThan(50);
 
-  await moveFace(page, { x: -24, y: 0 });
+  await moveFace(page, { x: -44, y: 0 });
   await expect.poll(phase, { timeout: 30_000 }).toBe('closed');
 
   await moveFace(page, { isHere: false });

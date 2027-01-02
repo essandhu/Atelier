@@ -96,6 +96,7 @@ import {
   disableWebcam,
   useWebcamStreamStore,
 } from '@/store/webcam-stream-store';
+import { headStore } from '@/store/head-store';
 import { parallaxStore } from '@/store/parallax-store';
 import { FaceTracker } from '@/interaction/webcam/FaceTracker';
 import { HandsFree } from '@/interaction/webcam/HandsFree';
@@ -351,6 +352,7 @@ export const Scene = (props: SceneProps): React.ReactElement => {
       scenePhase: () => sceneStore.getState().phase,
       scenePhases: () => phases,
       activePanel: () => sceneStore.getState().activePanel,
+      headPointer: () => headStore.getState().pointer,
       presentationMode: () => prefsStore.getState().presentationMode,
     };
     return () => {
