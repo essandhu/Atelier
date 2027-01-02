@@ -4,23 +4,32 @@ import type { Project } from '@/content/projects/schemas';
 
 type Binding = Project['spine']['material'];
 
-// Waxed bindings are polished leather, so they share its grain.
-const GRAIN: Record<Binding, string> = {
-  cloth: 'cloth',
-  leather: 'leather',
-  paper: 'paper',
-  wax: 'leather',
-};
+type GrainFiles = Record<'normalMap' | 'detailMap', string>;
 
-/** Files for a binding: its relief, and its brightness, gloss and hollows. */
-export const grainMaps = (
-  binding: Binding,
-): { normalMap: string; detailMap: string } => ({
-  normalMap: `/scene/textures/${GRAIN[binding]}/normal.webp`,
-  detailMap: `/scene/textures/${GRAIN[binding]}/detail.webp`,
+const filesFor = (grain: string): GrainFiles => ({
+  normalMap: `/scene/textures/${grain}/normal.webp`,
+  detailMap: `/scene/textures/${grain}/detail.webp`,
 });
 
+// Waxed bindings are polished leather, so they share its grain.
+const GRAIN_FILES: Record<Binding, GrainFiles> = {
+  cloth: filesFor('cloth'),
+  leather: filesFor('leather'),
+  paper: filesFor('paper'),
+  wax: filesFor('leather'),
+};
+
+/**
+ * Files for a binding: its relief, and its brightness, gloss and hollows.
+ * Always the same object for a binding: `useTexture` returns new textures for
+ * a new object, and the book would then be built again on every render.
+ */
+export const grainMaps = (binding: Binding): GrainFiles =>
+  GRAIN_FILES[binding];
+
 export const asGrainMap = (texture: THREE.Texture): void => {
+  // Books share these. Setting one up again would upload it again.
+  if (texture.wrapS === THREE.RepeatWrapping && !texture.flipY) return;
   texture.wrapS = THREE.RepeatWrapping;
   texture.wrapT = THREE.RepeatWrapping;
   texture.flipY = false;

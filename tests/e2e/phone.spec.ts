@@ -53,3 +53,54 @@ for (const [object, title] of [
     await expect(dialog).toBeHidden();
   });
 }
+
+test('opening and closing an object builds no graphics program again', async ({
+  page,
+}) => {
+  // Each one holds a phone up for a tenth of a second or more. The books once
+  // built theirs again at every step, and the movement could not be seen.
+  await page.addInitScript(() => {
+    const counter = window as unknown as { programsBuilt: number };
+    counter.programsBuilt = 0;
+    const gl = WebGL2RenderingContext.prototype;
+    const link = gl.linkProgram;
+    gl.linkProgram = function (program) {
+      counter.programsBuilt += 1;
+      link.call(this, program);
+    };
+  });
+  const programsBuilt = (): Promise<number> =>
+    page.evaluate(
+      () => (window as unknown as { programsBuilt: number }).programsBuilt,
+    );
+
+  await dismissIntro(page);
+  await page.goto('/?time=evening');
+  const card = page.getByTestId('contact-card');
+  await expect(card).toBeAttached({ timeout: SCENE_LOAD_MS });
+  // The scene is complete once no program was added for a few seconds.
+  let before = -1;
+  await expect(async () => {
+    const last = before;
+    before = await programsBuilt();
+    expect(before).toBeGreaterThan(0);
+    expect(before).toBe(last);
+  }).toPass({ intervals: [4000], timeout: SCENE_LOAD_MS });
+
+  await card.focus();
+  await page.keyboard.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Erick Sandhu' });
+  await expect(dialog).toBeVisible({ timeout: 45_000 });
+  await dialog.getByRole('button', { name: 'Close panel' }).tap();
+  await expect(dialog).toBeHidden();
+  await expect
+    .poll(() =>
+      page.evaluate(() =>
+        (
+          window as unknown as { __atelier?: { scenePhase?: () => string } }
+        ).__atelier?.scenePhase?.(),
+      ),
+    )
+    .toBe('closed');
+  expect(await programsBuilt()).toBe(before);
+});
