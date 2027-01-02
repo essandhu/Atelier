@@ -10,7 +10,7 @@ import { usePrefsStore } from '@/store/prefs-store';
 import { TAB_ORDER } from '@/interaction/tab-order';
 import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
-import { POSES } from '@/interaction/camera-dock/poses';
+import { useReadingPose } from '@/interaction/camera-dock/useReadingPose';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
 import { useDockPhaseTimers } from '@/interaction/camera-dock/phase-timers';
 import { usePointedOut } from '@/interaction/marker/usePointedOut';
@@ -52,7 +52,8 @@ export const SkillsCatalog = (): React.ReactElement => {
   const presentation = useDiegeticPresentation();
   const { hover, handlers, control } = usePointedOut(PANEL, groupRef, MARKED);
   useReturnFocus(PANEL, anchorRef);
-  useDockDriver(groupRef, POSES.skillsCatalog, HOME, reducedMotion, isActive);
+  const pose = useReadingPose('skillsCatalog');
+  useDockDriver(groupRef, pose, HOME, reducedMotion, isActive);
 
   const isOnObject = isActive && presentation === 'diegetic';
   // No PanelFrame runs the phase timers when the text is on the card.
@@ -61,7 +62,7 @@ export const SkillsCatalog = (): React.ReactElement => {
     isOnObject &&
     (phase === 'docked' || phase === 'opening' || phase === 'open') ? (
       <DiegeticSurface
-        pose={POSES.skillsCatalog}
+        pose={pose}
         worldWidth={INDEX_CARD.size[0]}
       >
         <SkillsCatalogPanel onClose={() => sceneStore.getState().close()} />

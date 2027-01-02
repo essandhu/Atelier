@@ -3,6 +3,7 @@
 import { useMemo } from 'react';
 import * as THREE from 'three';
 import { ShadowRefresh } from '@/scene/lighting/ShadowRefresh';
+import { useIsSmallScreen } from '@/scene/small-screen';
 import { useLightmap } from '@/scene/lighting/Lightmaps';
 import {
   DESK_TOP_Y,
@@ -42,6 +43,10 @@ export const RealTimeLights = ({
   const preset = presets[state];
   const setup = lightSetup(state);
   const fallback = useLightmap() === null;
+  const isSmall = useIsSmallScreen();
+  // Half as many pixels each way; the softness is counted in pixels too, so it
+  // halves with them and looks the same.
+  const shadowScale = isSmall ? 0.5 : 1;
 
   const sunPosition = useMemo(
     () =>
@@ -87,6 +92,8 @@ export const RealTimeLights = ({
       )}
       <primitive object={sunTarget} />
       <directionalLight
+        // A light keeps the shadow map it starts with.
+        key={`sun-${shadowScale}`}
         position={sunPosition}
         target={sunTarget}
         color={setup.sun}
@@ -94,8 +101,8 @@ export const RealTimeLights = ({
         castShadow
         // Wide enough for the bookcase too. The wall shades it from the sun, and
         // anything outside this view would be lit as if the wall were not there.
-        shadow-mapSize-width={2800}
-        shadow-mapSize-height={2048}
+        shadow-mapSize-width={2800 * shadowScale}
+        shadow-mapSize-height={2048 * shadowScale}
         shadow-camera-left={-3.3}
         shadow-camera-right={1.9}
         shadow-camera-top={1.9}
@@ -104,10 +111,11 @@ export const RealTimeLights = ({
         shadow-camera-far={9}
         shadow-bias={-0.0004}
         shadow-normalBias={0.008}
-        shadow-radius={5}
+        shadow-radius={5 * shadowScale}
       />
       <primitive object={lampTarget} />
       <spotLight
+        key={`lamp-${shadowScale}`}
         position={[LAMP_BULB[0], LAMP_BULB[1] - 0.015, LAMP_BULB[2]]}
         target={lampTarget}
         color={LAMP_COLOR}
@@ -116,14 +124,14 @@ export const RealTimeLights = ({
         penumbra={0.6}
         decay={2}
         castShadow
-        shadow-mapSize-width={1024}
-        shadow-mapSize-height={1024}
+        shadow-mapSize-width={1024 * shadowScale}
+        shadow-mapSize-height={1024 * shadowScale}
         // Starts below the shade, so the shade does not shadow its own light.
         shadow-camera-near={0.15}
         shadow-camera-far={4}
         shadow-bias={-0.0006}
         shadow-normalBias={0.01}
-        shadow-radius={7}
+        shadow-radius={7 * shadowScale}
       />
       <pointLight
         position={LAMP_BULB}

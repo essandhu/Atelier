@@ -32,7 +32,7 @@ export const DiegeticSurface = ({
   const fov = useThree((s) => (s.camera as PerspectiveCamera).fov);
   const domSize = fitDomSize(
     pose.domSize,
-    projectedWidthPx(worldWidth, pose, viewportHeight, fov),
+    projectedWidthPx(worldWidth, pose.distance, viewportHeight, fov),
   );
   return (
     <group scale={worldWidth / domSize.w}>

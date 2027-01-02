@@ -13,7 +13,7 @@ import { createPointerHandlers } from '@/interaction/pointer';
 import { createFocusHandlers } from '@/interaction/marker/focus-handlers';
 import { registerMarked } from '@/interaction/marker/registry';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
-import { POSES } from '@/interaction/camera-dock/poses';
+import { useReadingPose } from '@/interaction/camera-dock/useReadingPose';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
 import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockPhaseTimers } from '@/interaction/camera-dock/phase-timers';
@@ -85,9 +85,10 @@ export const HeroBook = ({
 
   useReturnFocus({ kind: 'project', id: project.id }, anchorRef);
 
+  const pose = useReadingPose('heroBook');
   useDockDriver(
     groupRef,
-    POSES.heroBook,
+    pose,
     { position: HERO_BOOK_POSITION, rotation: HERO_BOOK_ROTATION },
     reducedMotion,
     isActive,
@@ -174,7 +175,7 @@ export const HeroBook = ({
                 rotation={[-Math.PI / 2, 0, 0]}
               >
                 <DiegeticSurface
-                  pose={POSES.heroBook}
+                  pose={pose}
                   worldWidth={HERO_PAGE.width}
                 >
                   <ProjectPanel

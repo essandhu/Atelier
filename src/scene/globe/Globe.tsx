@@ -23,7 +23,8 @@ import {
   spinShowing,
 } from '@/scene/globe/positions';
 import { locationCoordinates } from '@/content/profile-location';
-import { HOME_CAMERA_POSITION } from '@/interaction/camera-dock/poses';
+import { framingFor } from '@/scene/framing';
+import { usePhoneShift } from '@/scene/phone-layout';
 import { track } from '@/telemetry/events';
 
 const DECAY = 0.9;
@@ -49,12 +50,6 @@ const MARKED = {
     centre: [0, (GLOBE_RADIUS - GLOBE_STAND_HEIGHT) / 2, 0],
   },
 } as const;
-// The visitor's first look at the globe shows where the site's owner lives.
-const START = spinShowing(
-  locationCoordinates.lon,
-  GLOBE_POSITION,
-  HOME_CAMERA_POSITION,
-);
 const SHOW_RATE = 3.5;
 
 type PointerInfo = {
@@ -85,7 +80,24 @@ type PointerInfo = {
  */
 export const Globe = (): React.ReactElement => {
   const groupRef = useRef<THREE.Group>(null);
-  const spinRef = useRef(START);
+  const size = useThree((s) => s.size);
+  const aspect = size.width / Math.max(size.height, 1);
+  const shift = usePhoneShift();
+  const { start, padPx } = useMemo(() => {
+    const { fov, position: eye } = framingFor(aspect);
+    const at = new THREE.Vector3(...GLOBE_POSITION).add(
+      new THREE.Vector3(...shift),
+    );
+    const distance = at.distanceTo(new THREE.Vector3(...eye));
+    const visible = 2 * distance * Math.tan((fov * Math.PI) / 360);
+    const across = ((2 * GLOBE_RADIUS) / visible) * size.height;
+    return {
+      // The first look at the globe shows where the site's owner lives.
+      start: spinShowing(locationCoordinates.lon, at.toArray(), eye),
+      padPx: Math.round(Math.max(MIN_PAD_PX, across * PAD_SCALE)),
+    };
+  }, [aspect, size.height, shift]);
+  const spinRef = useRef(start);
   const anchorRef = useRef<HTMLDivElement>(null);
   const angularVelocityRef = useRef(IDLE_SPIN_RATE);
   const rotationRef = useRef(0);
@@ -109,16 +121,6 @@ export const Globe = (): React.ReactElement => {
 
   const { hover, control } = usePointedOut(PANEL, groupRef, MARKED);
   const isOpen = useSceneStore((s) => s.activePanel?.kind === 'globe');
-
-  const size = useThree((s) => s.size);
-  const camera = useThree((s) => s.camera);
-  const padPx = useMemo(() => {
-    const { fov, position } = camera as THREE.PerspectiveCamera;
-    const distance = position.distanceTo(new THREE.Vector3(...GLOBE_POSITION));
-    const visible = 2 * distance * Math.tan((fov * Math.PI) / 360);
-    const across = ((2 * GLOBE_RADIUS) / visible) * size.height;
-    return Math.round(Math.max(MIN_PAD_PX, across * PAD_SCALE));
-  }, [camera, size]);
 
   useEffect(() => {
     reducedMotionRef.current = prefsStore.getState().reducedMotion;
@@ -160,7 +162,7 @@ export const Globe = (): React.ReactElement => {
     } else if (!pointerRef.current.captured) {
       rotationRef.current += effectiveVelocity * delta;
     }
-    spinRef.current = START + rotationRef.current;
+    spinRef.current = start + rotationRef.current;
 
     const anchor = anchorRef.current;
     if (anchor) {

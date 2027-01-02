@@ -1,5 +1,6 @@
 'use client';
 
+import { createContext, useContext } from 'react';
 import { useThree } from '@react-three/fiber';
 import { COFFEE_CUP_POSITION } from '@/scene/ambient/positions';
 import { GLOBE_POSITION } from '@/scene/globe/positions';
@@ -33,6 +34,12 @@ export const PHONE_MOVES = {
   ),
 } satisfies Record<string, Vec3>;
 
+const STAYS: Vec3 = [0, 0, 0];
+const Shift = createContext<Vec3>(STAYS);
+
+/** How far the `PhonePlace` around a component has moved it. */
+export const usePhoneShift = (): Vec3 => useContext(Shift);
+
 /** Shifts what is inside it to its place on a phone. */
 export const PhonePlace = ({
   of: object,
@@ -42,9 +49,10 @@ export const PhonePlace = ({
   children: React.ReactNode;
 }): React.ReactElement => {
   const isPhone = useThree((s) => s.size.width / s.size.height < PHONE_ASPECT);
+  const shift = isPhone ? PHONE_MOVES[object] : STAYS;
   return (
-    <group position={isPhone ? PHONE_MOVES[object] : [0, 0, 0]}>
-      {children}
-    </group>
+    <Shift.Provider value={shift}>
+      <group position={shift}>{children}</group>
+    </Shift.Provider>
   );
 };

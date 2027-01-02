@@ -15,13 +15,20 @@ const median = (values: readonly number[]): number => {
   return sorted[Math.floor(sorted.length / 2)] ?? 0;
 };
 
+/** For machines without a usable graphics card. */
+const CRAWL_RESOLUTION = 0.5;
+/** A step down has to make frames at least this much faster to be worth it. */
+const WORTHWHILE = 0.85;
+
 /**
  * Watches frame times and answers with a resolution the machine can keep up
  * with. A smooth scene that is a little soft beats a sharp one that stutters.
  *
- * It mostly goes down. Loading can look like a slow machine, so it returns to
- * full resolution once if frames turn out smooth, and only once, so a machine
- * on the edge does not switch back and forth.
+ * It mostly goes down, and takes back a step that did not help: a phone that
+ * saves power draws 30 frames a second whatever the resolution, and would only
+ * get blurry. Loading can look like a slow machine too, so it also returns to
+ * full resolution once when frames turn out fast enough, and only once, so a
+ * machine on the edge does not switch back and forth.
  */
 export const createResolutionGovernor = (
   screenDpr: number,
@@ -29,8 +36,16 @@ export const createResolutionGovernor = (
   const full = Math.min(2, Math.max(1, screenDpr));
   let current = full;
   let mayRestore = true;
+  let isSettled = false;
+  /** The last step down, until it has proved its worth. */
+  let trial: { from: number; typical: number } | null = null;
   let frames: number[] = [];
   let elapsed = 0;
+
+  const change = (next: number): Resolution => {
+    current = next;
+    return next === full ? FULL_RESOLUTION : next;
+  };
 
   return (frameMs) => {
     frames.push(frameMs);
@@ -40,17 +55,33 @@ export const createResolutionGovernor = (
     frames = [];
     elapsed = 0;
 
-    if (typical < SMOOTH_MS && current < full && mayRestore) {
-      mayRestore = false;
-      current = full;
-      return FULL_RESOLUTION;
+    if (typical > CRAWLING_MS) {
+      trial = null;
+      return current > CRAWL_RESOLUTION ? change(CRAWL_RESOLUTION) : null;
     }
-    if (typical <= SLOW_MS) return null;
-    const floor = typical > VERY_SLOW_MS ? 0.75 : 1;
-    const next =
-      typical > CRAWLING_MS ? 0.5 : Math.max(floor, current * 0.75);
+    const isFastEnough =
+      typical < (current === CRAWL_RESOLUTION ? VERY_SLOW_MS : SMOOTH_MS);
+    if (isFastEnough && current < full && mayRestore) {
+      mayRestore = false;
+      trial = null;
+      return change(full);
+    }
+    if (trial) {
+      const { from, typical: before } = trial;
+      trial = null;
+      if (typical > before * WORTHWHILE) {
+        isSettled = true;
+        return change(from);
+      }
+    }
+    if (isSettled || typical <= SLOW_MS) return null;
+    const floor = Math.max(
+      typical > VERY_SLOW_MS ? 0.75 : 1,
+      full * (typical > VERY_SLOW_MS ? 0.5 : 0.75),
+    );
+    const next = Math.max(floor, current * 0.75);
     if (next >= current) return null;
-    current = next;
-    return next;
+    trial = { from: current, typical };
+    return change(next);
   };
 };

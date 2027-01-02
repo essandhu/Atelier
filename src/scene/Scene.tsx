@@ -11,6 +11,7 @@ import {
 } from '@/scene/adaptive-resolution';
 import { Camera } from '@/scene/Camera';
 import { Lamp } from '@/scene/Lamp';
+import { RestBehindPanel } from '@/scene/RestBehindPanel';
 import { PhonePlace } from '@/scene/phone-layout';
 import { Room } from '@/scene/room/Room';
 import { WindowView } from '@/scene/room/WindowView';
@@ -439,7 +440,12 @@ export const Scene = (props: SceneProps): React.ReactElement => {
           <AdaptiveResolution onChange={lowerResolution} />
           <ObjectMarkerTracker elements={markerElements} />
           <ObjectNamesTracker container={namesRef} />
-          {isHeadControlOn && <HandsFree dot={headDotRef} />}
+          {/* The head's pointer moves with every frame, behind a panel too. */}
+          {isHeadControlOn ? (
+            <HandsFree dot={headDotRef} />
+          ) : (
+            <RestBehindPanel />
+          )}
           <ResolvedSceneContent
             lampBulbRef={lampBulbRef}
             pageMeshRef={pageMeshRef}
