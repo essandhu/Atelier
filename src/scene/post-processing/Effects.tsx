@@ -11,6 +11,7 @@ import {
 } from '@react-three/postprocessing';
 import { BlendFunction, ToneMappingMode } from 'postprocessing';
 import * as THREE from 'three';
+import { useIsSmallScreen } from '@/scene/small-screen';
 import { ColorGrade } from '@/scene/post-processing/ColorGrade';
 import { effectsParamsFor } from '@/scene/post-processing/effects-tuning';
 import type { TimeOfDayState } from '@/time-of-day/types';
@@ -33,8 +34,10 @@ export const Effects = ({
   useEffect(() => {
     gl.toneMappingExposure = 2 ** params.exposure;
   }, [gl, params.exposure]);
+  // Smooth edges cost the most of all on a phone, whose pixels are tiny.
+  const samples = useIsSmallScreen() ? 4 : 8;
   return (
-    <EffectComposer>
+    <EffectComposer multisampling={samples}>
       <Bloom
         intensity={params.bloomStrength}
         luminanceThreshold={params.luminanceThreshold}

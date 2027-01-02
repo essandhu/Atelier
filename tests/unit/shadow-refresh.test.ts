@@ -34,4 +34,14 @@ describe('createShadowClock', () => {
     const clock = createShadowClock();
     expect(drawnIn(clock, 6, true)).toBeGreaterThanOrEqual(360);
   });
+
+  it('draws them in every second frame on a phone, moving or not', () => {
+    const clock = createShadowClock(2);
+    const drawn = drawnIn(clock, 2, true);
+    expect(drawn).toBeGreaterThanOrEqual(59);
+    expect(drawn).toBeLessThanOrEqual(61);
+    drawnIn(clock, 4);
+    const atRest = drawnIn(clock, 2);
+    expect(atRest).toBeGreaterThanOrEqual(3);
+  });
 });

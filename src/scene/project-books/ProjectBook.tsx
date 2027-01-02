@@ -19,7 +19,7 @@ import {
   type MarkedObject,
 } from '@/interaction/marker/registry';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
-import { POSES } from '@/interaction/camera-dock/poses';
+import { useReadingPose } from '@/interaction/camera-dock/useReadingPose';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
 import { ProjectPanel } from '@/ui/panels/ProjectPanel';
 import {
@@ -129,9 +129,10 @@ export const ProjectBook = ({
   // for them, which freezes `step()` inside the driver). Home = the
   // passed-in `position` (stack seat), target = the shared project-book
   // dock pose.
+  const pose = useReadingPose('projectBook');
   useDockDriver(
     dockRef,
-    POSES.projectBook,
+    pose,
     { position, rotation: stackRotation },
     reducedMotion,
     isActive,
@@ -320,7 +321,7 @@ export const ProjectBook = ({
           {showDiegeticBody ? (
             <group rotation={[-Math.PI / 2, 0, 0]}>
               <DiegeticSurface
-                pose={POSES.projectBook}
+                pose={pose}
                 worldWidth={dims.width * 0.95}
               >
                 <ProjectPanel

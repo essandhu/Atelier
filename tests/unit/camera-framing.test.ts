@@ -4,8 +4,7 @@ import {
   WALL_PICTURE_SIZE,
 } from '@/scene/background/positions';
 import * as THREE from 'three';
-import { framingFor } from '@/scene/Camera';
-import { HOME_CAMERA_POSITION } from '@/interaction/camera-dock/poses';
+import { framingFor, LANDSCAPE } from '@/scene/framing';
 import { GLOBE_POSITION, GLOBE_RADIUS } from '@/scene/globe/positions';
 import { DESK, DESK_TOP_Y } from '@/scene/room/layout';
 import { LAMP_BULB_POSITION } from '@/scene/lamp/positions';
@@ -28,9 +27,9 @@ const screenPosition = (
 };
 
 describe('framingFor', () => {
-  it('keeps the view the reading poses are placed for, from square up', () => {
+  it('keeps the landscape view from square up', () => {
     for (const aspect of [1, 1.33, 1.6, 2.4]) {
-      expect(framingFor(aspect).position).toEqual([...HOME_CAMERA_POSITION]);
+      expect(framingFor(aspect)).toEqual(LANDSCAPE);
     }
   });
 

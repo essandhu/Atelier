@@ -1,5 +1,10 @@
+import { CONTACT_CARD_SIZE } from '@/scene/ambient/positions';
+import { framingFor, LANDSCAPE } from '@/scene/framing';
+import { HERO_PAGE } from '@/scene/hero-book/positions';
 import { INDEX_CARD } from '@/scene/skills/positions';
 import type { ReadingPose } from '@/interaction/camera-dock/pose';
+
+type Vec3 = [number, number, number];
 
 // Dockable object kinds (§5.5). The non-dockable pair (globe, pinboard)
 // does not appear here — they route directly to the 2D PanelFrame.
@@ -9,71 +14,45 @@ export type DockableKind =
   | 'contactCard'
   | 'skillsCatalog';
 
-// Every dockable lands on the camera's line of sight, facing it. The camera
-// looks down at the desk by about 15 degrees;
-// an object on that line with its reading face turned back along it is seen
-// square-on.
-const CAMERA_Y = 1.46;
-const CAMERA_Z = 1.98;
-const TARGET_Y = 0.92;
-export const HOME_CAMERA_POSITION: [number, number, number] = [
-  0,
-  CAMERA_Y,
-  CAMERA_Z,
-];
-export const HOME_CAMERA_TARGET: [number, number, number] = [0, TARGET_Y, 0];
-const VIEW_PITCH = Math.atan2(CAMERA_Y - TARGET_Y, CAMERA_Z);
+interface Reading {
+  /** From the camera to the page, in a landscape window. */
+  distance: number;
+  /** Width of the page to read, which has to fit on the screen. */
+  width: number;
+  /** Which way the page faces at rest: up off the desk, or to the front. */
+  faces: 'up' | 'front';
+  /** Moves the object sideways, to bring a page that is off-centre to the middle. */
+  aside?: number;
+  surface?: readonly [number, number, number];
+  surfaceNode: string;
+  domSize: ReadingPose['domSize'];
+}
 
-const onSightLine = (
-  distance: number,
-  x = 0,
-): [number, number, number] => [
-  x,
-  CAMERA_Y - Math.sin(VIEW_PITCH) * distance,
-  CAMERA_Z - Math.cos(VIEW_PITCH) * distance,
-];
-
-// For reading faces whose normal is local +Y (books and the contact card lie
-// flat at rest): stand them up to face the camera.
-const FACE_UP_TO_CAMERA = Math.PI / 2 - VIEW_PITCH;
-// For reading faces whose normal is already local +Z (the catalog drawer).
-const FACE_FRONT_TO_CAMERA = -VIEW_PITCH;
-
-/** Where to put the origin so that `surface` comes to lie at `at`. */
-const withSurfaceAt = (
-  at: [number, number, number],
-  surface: readonly [number, number, number],
-  pitch: number,
-): [number, number, number] => {
-  const [x, y, z] = surface;
-  return [
-    at[0] - x,
-    at[1] - (y * Math.cos(pitch) - z * Math.sin(pitch)),
-    at[2] - (y * Math.sin(pitch) + z * Math.cos(pitch)),
-  ];
-};
-
-export const POSES: Record<DockableKind, ReadingPose> = {
+const READINGS: Record<DockableKind, Reading> = {
   // Aspect matches the 0.19 x 0.15 m page so text stays inside the book.
   projectBook: {
-    position: onSightLine(0.42),
-    rotation: [FACE_UP_TO_CAMERA, 0, 0],
+    distance: 0.42,
+    width: 0.2,
+    faces: 'up',
     surfaceNode: 'projectBook:page',
     domSize: { w: 590, h: 462 },
   },
 
   // Shifted left so the right-hand page, which carries the text, is centred.
   heroBook: {
-    position: onSightLine(0.55, -0.1),
-    rotation: [FACE_UP_TO_CAMERA, 0, 0],
+    distance: 0.55,
+    width: HERO_PAGE.width,
+    faces: 'up',
+    aside: -HERO_PAGE.centre[0],
     surfaceNode: 'heroBook:page',
     domSize: { w: 450, h: 688 },
   },
 
   // Small object, so it comes closest. Portrait, like the card itself.
   contactCard: {
-    position: onSightLine(0.31),
-    rotation: [FACE_UP_TO_CAMERA, 0, 0],
+    distance: 0.31,
+    width: CONTACT_CARD_SIZE[0],
+    faces: 'up',
     surfaceNode: 'contactCard:face',
     domSize: { w: 340, h: 510 },
   },
@@ -81,14 +60,62 @@ export const POSES: Record<DockableKind, ReadingPose> = {
   // Presents the index card that stands up out of the top drawer. Only that
   // drawer stays in view, under the card.
   skillsCatalog: {
-    position: withSurfaceAt(
-      onSightLine(0.39),
-      INDEX_CARD.centreWhenOpen,
-      FACE_FRONT_TO_CAMERA,
-    ),
+    distance: 0.39,
+    width: INDEX_CARD.size[0],
+    faces: 'front',
     surface: INDEX_CARD.centreWhenOpen,
-    rotation: [FACE_FRONT_TO_CAMERA, 0, 0],
     surfaceNode: 'skillsCatalog:card',
     domSize: { w: 620, h: 394 },
   },
-} as const;
+};
+
+/** Share of a narrow screen's width that a page takes up. */
+const WIDEST_SHARE = 0.92;
+
+const halfTan = (fovDeg: number): number =>
+  Math.tan((fovDeg * Math.PI) / 360);
+
+/** Where to put the origin so that `surface` comes to lie at `at`. */
+const withSurfaceAt = (
+  at: Vec3,
+  [x, y, z]: readonly [number, number, number],
+  pitch: number,
+): Vec3 => [
+  at[0] - x,
+  at[1] - (y * Math.cos(pitch) - z * Math.sin(pitch)),
+  at[2] - (y * Math.sin(pitch) + z * Math.cos(pitch)),
+];
+
+/**
+ * Where an object goes to be read, in a window of this shape. It lands on the
+ * camera's line of sight with its page turned back along it, so it is seen
+ * square-on. The camera stands elsewhere on a phone, so the pose does too.
+ */
+export const readingPose = (
+  kind: DockableKind,
+  aspect: number,
+): ReadingPose => {
+  const { position: eye, lookAt, fov } = framingFor(aspect);
+  const reading = READINGS[kind];
+  const down = Math.atan2(eye[1] - lookAt[1], eye[2] - lookAt[2]);
+  // As tall on the screen as in landscape, unless that is too wide for it.
+  const distance = Math.max(
+    (reading.distance * halfTan(LANDSCAPE.fov)) / halfTan(fov),
+    reading.width / (2 * halfTan(fov) * aspect * WIDEST_SHARE),
+  );
+  const at: Vec3 = [
+    eye[0] + (reading.aside ?? 0),
+    eye[1] - Math.sin(down) * distance,
+    eye[2] - Math.cos(down) * distance,
+  ];
+  const pitch = reading.faces === 'up' ? Math.PI / 2 - down : -down;
+  const { surface, surfaceNode, domSize } = reading;
+  return {
+    position: surface ? withSurfaceAt(at, surface, pitch) : at,
+    distance,
+    ...(surface && { surface }),
+    rotation: [pitch, 0, 0],
+    surfaceNode,
+    domSize,
+  };
+};

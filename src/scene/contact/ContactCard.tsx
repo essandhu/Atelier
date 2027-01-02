@@ -12,7 +12,7 @@ import { sceneStore, useSceneStore } from '@/store/scene-store';
 import { usePrefsStore } from '@/store/prefs-store';
 import { DiegeticSurface } from '@/interaction/camera-dock/DiegeticSurface';
 import { useDockDriver } from '@/interaction/camera-dock/driver';
-import { POSES } from '@/interaction/camera-dock/poses';
+import { useReadingPose } from '@/interaction/camera-dock/useReadingPose';
 import { useDiegeticPresentation } from '@/interaction/camera-dock/presentation';
 import { useDockPhaseTimers } from '@/interaction/camera-dock/phase-timers';
 import { usePointedOut } from '@/interaction/marker/usePointedOut';
@@ -89,7 +89,8 @@ export const ContactCard = ({
   const presentation = useDiegeticPresentation();
   const { hover, handlers, control } = usePointedOut(PANEL, groupRef, MARKED);
   useReturnFocus(PANEL, anchorRef);
-  useDockDriver(groupRef, POSES.contactCard, HOME, reducedMotion, isActive);
+  const pose = useReadingPose('contactCard');
+  useDockDriver(groupRef, pose, HOME, reducedMotion, isActive);
 
   const isOnObject = isActive && presentation === 'diegetic';
   // No PanelFrame runs the phase timers when the text is on the card.
@@ -140,7 +141,7 @@ export const ContactCard = ({
             position={[0, TEXT_CLEARANCE, 0]}
             rotation={[-Math.PI / 2, 0, 0]}
           >
-            <DiegeticSurface pose={POSES.contactCard} worldWidth={WIDTH}>
+            <DiegeticSurface pose={pose} worldWidth={WIDTH}>
               <ContactPanel
                 profile={profile}
                 onClose={() => sceneStore.getState().close()}

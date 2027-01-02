@@ -2,6 +2,7 @@
 
 import { useEffect, useMemo } from 'react';
 import { useFrame, useThree } from '@react-three/fiber';
+import { useIsSmallScreen } from '@/scene/small-screen';
 import { sceneStore } from '@/store/scene-store';
 
 /** Longer than any object takes to lift, open, close or settle. */
@@ -16,9 +17,11 @@ export interface ShadowClock {
   isDue: (delta: number, isMoving: boolean) => boolean;
 }
 
-export const createShadowClock = (): ShadowClock => {
+/** With `every` at 2, shadows that move are drawn in every second frame. */
+export const createShadowClock = (every = 1): ShadowClock => {
   let busyFor = BUSY_SECONDS;
   let sinceLast = 0;
+  let skipped = every;
   return {
     wake: () => {
       busyFor = BUSY_SECONDS;
@@ -29,6 +32,9 @@ export const createShadowClock = (): ShadowClock => {
       if (!isMoving && busyFor <= 0 && sinceLast < IDLE_INTERVAL_SECONDS) {
         return false;
       }
+      skipped += 1;
+      if (skipped < every) return false;
+      skipped = 0;
       sinceLast = 0;
       return true;
     },
@@ -38,12 +44,14 @@ export const createShadowClock = (): ShadowClock => {
 /**
  * Draws the shadows again only while something moves. They cost as much as
  * the picture itself, and a desk that nobody touches casts the same ones in
- * every frame.
+ * every frame. On a phone they would slow down the very movement they follow,
+ * so there they are drawn half as often.
  */
 export const ShadowRefresh = (): null => {
   const gl = useThree((s) => s.gl);
   const size = useThree((s) => s.size);
-  const clock = useMemo(createShadowClock, []);
+  const isSmall = useIsSmallScreen();
+  const clock = useMemo(() => createShadowClock(isSmall ? 2 : 1), [isSmall]);
 
   useEffect(() => {
     gl.shadowMap.autoUpdate = false;

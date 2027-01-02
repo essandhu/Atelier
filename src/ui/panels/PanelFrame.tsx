@@ -106,6 +106,7 @@ const DialogPanelFrame = ({
         <DialogPrimitive.Overlay style={overlayStyle} />
         <div style={contentWrapperStyleFor(narrow)}>
           <DialogPrimitive.Content
+            className="panel-dialog"
             data-testid="panel-frame"
             data-head-scroll
             data-reduced-motion={reducedMotion ? 'true' : 'false'}
