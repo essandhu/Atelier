@@ -52,7 +52,7 @@ export const atelierProject: Project = {
         width: 1400,
         height: 899,
         alt: 'Three phone screens: the desk, the desk with a name on each object, and a page of a book.',
-        title: 'Mouse, touch, keys, or a nod',
+        title: 'Mouse, touch, keys, or your head',
         caption:
           'Everything works by mouse, touch and keyboard, and an optional mode lets you choose and read by moving your head, with the camera picture kept on your device.',
       },
