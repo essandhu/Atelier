@@ -157,8 +157,9 @@ jobs:
 
   lighthouse:
     name: Lighthouse (night state)
-    # Needs a Vercel preview of the pull request, which does not exist yet. Set the
-    # repository variable VERCEL_PREVIEWS to true once it does.
+    # Paused: it looks up the Vercel preview in GitHub's list of deployments, and
+    # Vercel does not add this project's previews there. Set the repository
+    # variable VERCEL_PREVIEWS to true once the preview can be found.
     if: github.event_name == 'pull_request' && vars.VERCEL_PREVIEWS == 'true'
     needs: install
     runs-on: ubuntu-latest
